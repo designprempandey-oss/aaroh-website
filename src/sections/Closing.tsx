@@ -1,154 +1,41 @@
 import * as React from 'react'
-import { motion, AnimatePresence, useScroll, useTransform, type MotionValue } from 'motion/react'
+import { motion, AnimatePresence, animate, useMotionValue, useMotionTemplate } from 'motion/react'
 import { DistortionWave } from 'distortion-waves'
 import { useTheme } from '@/lib/theme'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { QuoteDownIcon, HelpCircleIcon, Video01Icon, FileValidationIcon, Calendar03Icon, Shield01Icon, FigmaIcon } from '@hugeicons/core-free-icons'
+import { QuoteDownIcon, HelpCircleIcon, Video01Icon, FileValidationIcon, Calendar03Icon, Shield01Icon, FigmaIcon, UserIcon } from '@hugeicons/core-free-icons'
 import { Query } from '@lucasmarkes/hairline/react'
-import { StudioLine } from '@/components/StudioLine'
+import { StudioScene } from '@/components/figures'
 import { testimonials, faq, finalCta, footer } from '@/content'
 import { Rail, SectionHead, Reveal, RevealItem, AButton, TextLink, Logo, Arrow, asset, spring, CAL } from '@/components/primitives'
 import { Ticker } from '@/components/Ticker'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 
-/* ---------------- Testimonials: three layouts to choose from ---------------- */
-type T = (typeof testimonials.items)[number]
-const LAYOUTS = [['tickers', 'Tickers'], ['bento', 'Bento'], ['stack', 'Stack']] as const
-type Layout = (typeof LAYOUTS)[number][0]
-
-function Person({ t, size = 40 }: { t: T; size?: number }) {
-  return (
-    <figcaption className="flex items-center gap-3">
-      <img src={asset('images/' + t.avatar)} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} draggable={false} />
-      <span className="text-[15px] leading-tight"><span className="block font-semibold">{t.name}</span><span className="text-[13.5px] text-muted">{t.role}</span></span>
-    </figcaption>
-  )
-}
-const Stars = () => <span className="flex gap-[3px]" aria-label="Rated 5 out of 5">{[0, 1, 2, 3, 4].map((s) => <svg key={s} viewBox="0 0 12 12" width="13" height="13"><path d="M6 .8l1.5 3.2 3.5.4-2.6 2.4.7 3.5L6 8.6 2.9 10.3l.7-3.5L1 4.4l3.5-.4z" fill="var(--amber)" /></svg>)}</span>
-
-function Tickers() {
-  return (
-    <div className="flex flex-col gap-3.5" style={{ maskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)', WebkitMaskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)' }}>
-      {[false, true].map((rev) => (
-        <Ticker key={String(rev)} velocity={rev ? 30 : 36} reverse={rev} hoverFactor={0.25} draggable gap={14}>
-          {(rev ? [...testimonials.items].reverse() : testimonials.items).map((t) => (
-            <figure key={t.name} className="flex w-[min(82vw,420px)] shrink-0 flex-col justify-between rounded-[20px] border border-line bg-card p-6">
-              <div>
-                <img src={asset('svg/' + t.logo)} alt="" className="h-8 w-auto opacity-80 dark:invert-[.85]" draggable={false} />
-                <p className="mt-6 text-[19px] font-semibold leading-snug tracking-[-0.025em]">“{t.heading}”</p>
-                <blockquote className="mt-3 line-clamp-4 text-[14.5px] leading-[1.6] text-muted">{t.text}</blockquote>
-              </div>
-              <div className="mt-8 border-t border-line pt-5"><Person t={t} /></div>
-            </figure>
-          ))}
-        </Ticker>
-      ))}
-    </div>
-  )
-}
-
-/** Bento: one big quote, two smaller ones, and the numbers between them. */
-function Bento() {
-  const [a, b, c] = testimonials.items
-  const card = 'relative overflow-hidden rounded-[22px] border border-line bg-card p-6 md:p-7'
-  return (
-    <Reveal className="grid gap-3 px-5 md:grid-cols-6 md:px-10" stagger={0.07}>
-      <RevealItem className={cn(card, 'flex flex-col justify-between md:col-span-4 md:row-span-2')}>
-        <div>
-          <div className="flex items-center justify-between"><img src={asset('svg/' + a.logo)} alt="" className="h-8 w-auto opacity-80 dark:invert-[.85]" /><Stars /></div>
-          <p className="mt-8 max-w-[24ch] text-[clamp(24px,2.6vw,34px)] font-semibold leading-[1.12] tracking-[-0.04em]">“{a.heading}”</p>
-          <blockquote className="mt-4 max-w-[60ch] text-[16px] leading-[1.65] text-muted">{a.text}</blockquote>
-        </div>
-        <div className="mt-8"><Person t={a} size={46} /></div>
-        <HugeiconsIcon icon={QuoteDownIcon} size={140} strokeWidth={0.6} className="pointer-events-none absolute -bottom-6 -right-4 text-line" />
-      </RevealItem>
-      <RevealItem className={cn(card, 'flex flex-col justify-between md:col-span-2')}>
-        <span className="text-[13px] text-muted">Average rating</span>
-        <div><p className="text-[56px] font-semibold leading-none tracking-[-0.06em]">5.0<span className="text-[22px] text-muted">/5</span></p><div className="mt-3"><Stars /></div></div>
-        <div className="mt-6 flex -space-x-2">{testimonials.items.map((t) => <img key={t.name} src={asset('images/' + t.avatar)} alt="" className="size-9 rounded-full border-2 border-card object-cover" />)}</div>
-      </RevealItem>
-      <RevealItem className={cn(card, 'flex flex-col justify-between md:col-span-2')}>
-        <span className="text-[13px] text-muted">Would hire us again</span>
-        <p className="mt-3 text-[56px] font-semibold leading-none tracking-[-0.06em]">100<span className="text-[22px] text-muted">%</span></p>
-        <div className="mt-5 h-2 overflow-hidden rounded-full bg-paper-2"><motion.i initial={{ width: 0 }} whileInView={{ width: '100%' }} viewport={{ once: true }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }} className="block h-full rounded-full bg-green" /></div>
-      </RevealItem>
-      {[b, c].map((t) => (
-        <RevealItem key={t.name} className={cn(card, 'flex flex-col justify-between md:col-span-3')}>
-          <div>
-            <img src={asset('svg/' + t.logo)} alt="" className="h-7 w-auto opacity-80 dark:invert-[.85]" />
-            <p className="mt-6 text-[20px] font-semibold leading-snug tracking-[-0.03em]">“{t.heading}”</p>
-            <blockquote className="mt-3 text-[15px] leading-[1.6] text-muted">{t.text}</blockquote>
-          </div>
-          <div className="mt-7"><Person t={t} /></div>
-        </RevealItem>
-      ))}
-    </Reveal>
-  )
-}
-
-/** Stack: each quote pins to the screen and the next one slides over it;
- *  the ones underneath shrink back like a deck. */
-function StackCard({ t, i, n, progress }: { t: T; i: number; n: number; progress: MotionValue<number> }) {
-  const start = i / n
-  const scale = useTransform(progress, [start, 1], [1, 1 - (n - i - 1) * 0.05])
-  const dim = useTransform(progress, [start, Math.min(1, start + 1 / n)], [0, i === n - 1 ? 0 : 0.1])
-  const tones = ['var(--blue)', 'var(--green)', 'var(--violet)']
-  return (
-    <div className="sticky top-[110px] flex h-[min(78vh,560px)] items-start justify-center" style={{ paddingTop: i * 22 }}>
-      <motion.figure style={{ scale, transformOrigin: '50% 0' }} className="relative grid w-full max-w-[980px] overflow-hidden rounded-[26px] border border-line bg-card shadow-[var(--shadow-lg)] md:grid-cols-[1.3fr_1fr]">
-        <div className="flex flex-col justify-between p-7 md:p-10">
-          <div>
-            <div className="flex items-center justify-between"><img src={asset('svg/' + t.logo)} alt="" className="h-8 w-auto opacity-80 dark:invert-[.85]" /><span className="text-[13px] tabular-nums text-muted">0{i + 1} / 0{n}</span></div>
-            <p className="mt-8 text-[clamp(22px,2.4vw,32px)] font-semibold leading-[1.15] tracking-[-0.04em]">“{t.heading}”</p>
-            <blockquote className="mt-4 text-[15.5px] leading-[1.65] text-muted">{t.text}</blockquote>
-          </div>
-          <div className="mt-8"><Person t={t} size={44} /></div>
-        </div>
-        <div className="relative hidden items-center justify-center md:flex" style={{ background: `color-mix(in oklab, ${tones[i % 3]} 12%, var(--card))` }}>
-          <img src={asset('images/' + t.avatar)} alt="" className="size-40 rounded-full object-cover shadow-[var(--shadow-lg)]" />
-          <span className="absolute bottom-6 left-6 rounded-full bg-card px-3 py-1.5 text-[13px] font-medium shadow-[var(--shadow)]"><Stars /></span>
-        </div>
-        <motion.span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: dim }} />
-      </motion.figure>
-    </div>
-  )
-}
-function Stack() {
-  const ref = React.useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 110px', 'end end'] })
-  const items = testimonials.items
-  return (
-    <div ref={ref} className="relative px-5 md:px-10" style={{ height: `${items.length * 70}vh` }}>
-      {items.map((t, i) => <StackCard key={t.name} t={t} i={i} n={items.length} progress={scrollYProgress} />)}
-    </div>
-  )
-}
-
+/* ---------------- Testimonials: two tickers ---------------- */
 export function Testimonials() {
-  const [layout, setLayout] = React.useState<Layout>(() => {
-    try { return (localStorage.getItem('aaroh-quotes') as Layout) || 'tickers' } catch { return 'tickers' }
-  })
-  const pick = (l: Layout) => { setLayout(l); try { localStorage.setItem('aaroh-quotes', l) } catch { /* ignore */ } }
   return (
     <Rail id="testimonials" inner="py-16 md:py-24">
       <div className="px-5 md:px-10"><SectionHead label={testimonials.eyebrow} icon={<HugeiconsIcon icon={QuoteDownIcon} size={16} />} title={testimonials.title} /></div>
-      {/* layout switcher, to compare the three versions */}
-      <div className="mt-8 flex justify-center">
-        <div role="tablist" aria-label="Testimonial layout" className="flex gap-1 rounded-full border border-line bg-card p-1">
-          {LAYOUTS.map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={layout === id} onClick={() => pick(id)} className={cn('relative h-8 rounded-full px-4 text-[13.5px] font-medium transition-colors', layout === id ? 'text-paper' : 'text-muted hover:text-ink')}>
-              {layout === id && <motion.span layoutId="quotes-pill" transition={{ type: 'spring', duration: 0.45, bounce: 0.15 }} className="absolute inset-0 rounded-full bg-ink" />}
-              <span className="relative">{label}</span>
-            </button>
-          ))}
-        </div>
+      <div className="mt-12 flex flex-col gap-3.5" style={{ maskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)', WebkitMaskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)' }}>
+        {[false, true].map((rev) => (
+          <Ticker key={String(rev)} velocity={rev ? 30 : 36} reverse={rev} hoverFactor={0.25} draggable gap={14}>
+            {(rev ? [...testimonials.items].reverse() : testimonials.items).map((t) => (
+              <figure key={t.name} className="flex w-[min(82vw,420px)] shrink-0 flex-col justify-between rounded-[20px] border border-line bg-card p-6">
+                <div>
+                  <img src={asset('svg/' + t.logo)} alt="" className="h-8 w-auto opacity-80 dark:invert-[.85]" draggable={false} />
+                  <p className="mt-6 text-[19px] font-semibold leading-snug tracking-[-0.025em]">“{t.heading}”</p>
+                  <blockquote className="mt-3 line-clamp-4 text-[14.5px] leading-[1.6] text-muted">{t.text}</blockquote>
+                </div>
+                <figcaption className="mt-8 flex items-center gap-3 border-t border-line pt-5">
+                  <img src={asset('images/' + t.avatar)} alt="" className="size-10 rounded-full object-cover" draggable={false} />
+                  <span className="text-[15px]"><span className="font-semibold">{t.name}</span> <span className="text-muted">· {t.role}</span></span>
+                </figcaption>
+              </figure>
+            ))}
+          </Ticker>
+        ))}
       </div>
-      <AnimatePresence mode="wait">
-        <motion.div key={layout} className="mt-10" initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }} transition={{ duration: 0.4 }}>
-          {layout === 'tickers' ? <Tickers /> : layout === 'bento' ? <Bento /> : <Stack />}
-        </motion.div>
-      </AnimatePresence>
     </Rail>
   )
 }
@@ -231,50 +118,78 @@ function loadCal(): CalFn {
   return w.Cal!
 }
 
-/* A small board of what happens when you book. The cards drift on their
-   own and can be picked up and moved around the grid. */
+/* A board of equal blocks (Almanac-style). Some blocks hold a card, the
+   rest are hatched and empty. Cards bob on their own; pick one up and
+   drop it on any block: it snaps in, and swaps if the block is taken. */
 const CTA_CARDS = [
-  { icon: Video01Icon, tone: 'var(--blue)', title: '15-minute call', body: 'Your site, on screen. No slides.', x: 4, y: 6, w: 230, r: -3 },
-  { icon: FileValidationIcon, tone: 'var(--green)', title: 'Proposal in 24h', body: 'Fixed scope, fixed price', x: 56, y: 2, w: 210, r: 2.5 },
-  { icon: Calendar03Icon, tone: 'var(--violet)', title: 'Start this week', body: 'First direction in days', x: 36, y: 38, w: 250, r: -1, cal: true },
-  { icon: Shield01Icon, tone: 'var(--red)', title: 'Week-one refund', body: 'Not right? Every dollar back', x: 2, y: 66, w: 220, r: 2 },
-  { icon: FigmaIcon, tone: 'var(--orange)', title: 'Every file is yours', body: 'Figma, Framer, source', x: 62, y: 72, w: 210, r: -2.5 },
+  { icon: Video01Icon, tone: 'var(--blue)', title: '15-minute call', body: 'Your site, on screen. No slides.' },
+  { icon: FileValidationIcon, tone: 'var(--green)', title: 'Proposal in 24h', body: 'Fixed scope, fixed price' },
+  { icon: Calendar03Icon, tone: 'var(--violet)', title: 'Start this week', body: 'First direction in days' },
+  { icon: Shield01Icon, tone: 'var(--red)', title: 'Week-one refund', body: 'Not right? Every dollar back' },
+  { icon: FigmaIcon, tone: 'var(--orange)', title: 'Every file is yours', body: 'Figma, Framer, source' },
+  { icon: UserIcon, tone: 'var(--blue)', title: 'Founder-led', body: 'You work with Prem, not a rep' },
 ]
-function MiniCal() {
-  const on = [3, 4, 8, 10, 11]
+const START = [0, 2, 3, 5, 7, 10] // which block each card starts in (3 x 4 grid)
+
+function BoardCard({ c, i, rect, cell, onDrop, onLift, z }: { c: (typeof CTA_CARDS)[number]; i: number; rect: { x: number; y: number; w: number; h: number }; cell: number; onDrop: (i: number, px: number, py: number) => void; onLift: () => void; z: number }) {
+  const x = useMotionValue(0), y = useMotionValue(0)
+  const prev = React.useRef(rect)
+  /* when the card moves to a new block, start from where it was and glide in */
+  React.useLayoutEffect(() => {
+    const dx = prev.current.x - rect.x, dy = prev.current.y - rect.y
+    prev.current = rect
+    if (dx || dy) { x.set(x.get() + dx); y.set(y.get() + dy) }
+    animate(x, 0, { type: 'spring', stiffness: 320, damping: 26 }); animate(y, 0, { type: 'spring', stiffness: 320, damping: 26 })
+  }, [rect.x, rect.y, cell]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="mt-4 grid grid-cols-7 gap-1">
-      {Array.from({ length: 14 }, (_, d) => (
-        <span key={d} className={cn('grid aspect-square place-items-center rounded-[6px] text-[10.5px] tabular-nums', d === 8 ? 'bg-violet font-semibold text-white' : on.includes(d) ? 'bg-paper-2 text-ink' : 'text-faint')}>{d + 7}</span>
-      ))}
-    </div>
+    <motion.div drag dragMomentum={false} style={{ x, y, left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z }}
+      onDragStart={() => { onLift(); sfx('grab') }}
+      onDragEnd={(_, info) => { onDrop(i, info.point.x, info.point.y); sfx('tap') }}
+      whileDrag={{ scale: 1.06, rotate: i % 2 ? 2 : -2 }}
+      initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ type: 'spring', duration: 0.7, bounce: 0.25, delay: 0.1 + i * 0.07 }}
+      className="absolute cursor-grab touch-none select-none active:cursor-grabbing">
+      <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 3.2 + (i % 3) * 0.6, repeat: Infinity, ease: 'easeInOut', delay: i * 0.35 }}
+        className="flex h-full flex-col rounded-[20px] border border-line bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/.04),0_16px_32px_-16px_rgb(0_0_0/.25)] transition-shadow hover:shadow-[0_1px_2px_rgb(0_0_0/.05),0_22px_40px_-16px_rgb(0_0_0/.3)] md:p-5">
+        <span className="grid size-10 place-items-center rounded-[12px]" style={{ background: `color-mix(in oklab, ${c.tone} 14%, var(--card))`, color: c.tone }}><HugeiconsIcon icon={c.icon} size={19} strokeWidth={1.7} /></span>
+        <span className="mt-auto">
+          <span className="block text-[15px] font-semibold leading-tight tracking-[-0.02em] md:text-[16px]">{c.title}</span>
+          <span className="mt-1 block text-[13px] leading-snug text-muted">{c.body}</span>
+        </span>
+      </motion.div>
+    </motion.div>
   )
 }
+
 function CtaBoard() {
   const area = React.useRef<HTMLDivElement>(null)
-  const [top, setTop] = React.useState(-1)
+  const [size, setSize] = React.useState({ w: 640, h: 560 })
+  const [cells, setCells] = React.useState(START)
+  const [order, setOrder] = React.useState<number[]>(CTA_CARDS.map((_, i) => i))
+  React.useLayoutEffect(() => {
+    const el = area.current!; const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight })); ro.observe(el); return () => ro.disconnect()
+  }, [])
+  const COLS = size.w < 520 ? 2 : 3, ROWS = size.w < 520 ? 6 : 4, GAP = 12
+  const cw = (size.w - GAP * (COLS - 1)) / COLS, ch = (size.h - GAP * (ROWS - 1)) / ROWS
+  const at = (k: number) => ({ x: (k % COLS) * (cw + GAP), y: Math.floor(k / COLS) * (ch + GAP), w: cw, h: ch })
+  const total = COLS * ROWS
+  const drop = (i: number, px: number, py: number) => {
+    const r = area.current!.getBoundingClientRect()
+    const col = Math.max(0, Math.min(COLS - 1, Math.floor((px - r.left) / (cw + GAP))))
+    const row = Math.max(0, Math.min(ROWS - 1, Math.floor((py - r.top) / (ch + GAP))))
+    const k = row * COLS + col
+    setCells((cs) => { const n = [...cs]; const other = n.indexOf(k); if (other >= 0 && other !== i) n[other] = n[i]; n[i] = k; return n })
+  }
+  const used = new Set(cells.map((c) => c % total))
   return (
-    <div ref={area} className="relative h-[460px] md:h-[540px]">
-      {/* the grid it all sits on */}
-      <div aria-hidden="true" className="absolute -inset-x-6 -inset-y-10 md:-inset-x-4" style={{ backgroundImage: 'linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px)', backgroundSize: '44px 44px', backgroundPosition: 'center', maskImage: 'radial-gradient(closest-side, #000 55%, transparent)', WebkitMaskImage: 'radial-gradient(closest-side, #000 55%, transparent)' }} />
-      {[['left-[6%] top-[22%]', 'h-[120px] w-[150px]'], ['right-[4%] top-[34%]', 'h-[110px] w-[140px]'], ['left-[30%] bottom-[2%]', 'h-[96px] w-[130px]']].map(([pos, size]) => (
-        <span key={pos} aria-hidden="true" className={cn('absolute rounded-[18px] border border-dashed border-line-2', pos, size)} style={{ backgroundImage: 'repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 9px)' }} />
-      ))}
-      {['left-0 top-0', 'right-0 top-0', 'left-0 bottom-0', 'right-0 bottom-0'].map((p) => <span key={p} aria-hidden="true" className={cn('absolute text-[18px] font-light leading-none text-faint', p)}>+</span>)}
+    <div ref={area} className="relative h-[860px] min-[520px]:h-[620px] md:h-[560px]">
+      {Array.from({ length: total }, (_, k) => {
+        const r = at(k)
+        return (
+          <span key={k} aria-hidden="true" className="absolute rounded-[20px] border border-line transition-opacity duration-300" style={{ left: r.x, top: r.y, width: r.w, height: r.h, opacity: used.has(k) ? 0.4 : 1, backgroundImage: 'repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 10px)' }} />
+        )
+      })}
       {CTA_CARDS.map((c, i) => (
-        <motion.div key={c.title} drag dragConstraints={area} dragElastic={0.12} dragMomentum dragTransition={{ bounceStiffness: 300, bounceDamping: 22 }}
-          onPointerDown={() => { setTop(i); sfx('grab') }} onDragEnd={() => sfx('tap')}
-          whileDrag={{ scale: 1.05, rotate: 0, boxShadow: '0 30px 60px -20px rgb(0 0 0 / .35)' }}
-          initial={{ opacity: 0, y: 30, rotate: c.r }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ type: 'spring', duration: 0.9, bounce: 0.25, delay: 0.1 + i * 0.08 }}
-          className="absolute cursor-grab touch-none select-none active:cursor-grabbing" style={{ left: `${c.x}%`, top: `${c.y}%`, width: `min(${c.w}px, 50vw)`, zIndex: top === i ? 5 : 1, rotate: c.r }}>
-          <motion.div animate={{ y: [0, -7, 0], rotate: [0, i % 2 ? 0.8 : -0.8, 0] }} transition={{ duration: 5 + i * 0.7, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 }}
-            className="rounded-[20px] border border-line bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/.04),0_14px_34px_-14px_rgb(0_0_0/.22)]">
-            <span className="grid size-10 place-items-center rounded-[12px]" style={{ background: `color-mix(in oklab, ${c.tone} 14%, var(--card))`, color: c.tone }}><HugeiconsIcon icon={c.icon} size={19} strokeWidth={1.7} /></span>
-            <p className="mt-5 text-[16px] font-semibold tracking-[-0.02em]">{c.title}</p>
-            <p className="mt-1 text-[13.5px] leading-snug text-muted">{c.body}</p>
-            {c.cal && <MiniCal />}
-          </motion.div>
-        </motion.div>
+        <BoardCard key={c.title} c={c} i={i} cell={cells[i] % total} rect={at(cells[i] % total)} onDrop={drop} onLift={() => setOrder((o) => [...o.filter((v) => v !== i), i])} z={1 + order.indexOf(i)} />
       ))}
     </div>
   )
@@ -302,8 +217,16 @@ export function FinalCta() {
     Cal.ns['15min']('ui', { hideEventTypeDetails: false, layout: 'month_view', theme, cssVarsPerTheme: { light: { 'cal-brand': '#171717' }, dark: { 'cal-brand': '#fafafa' } } })
   }, [revealed, pageDark])
 
+  const mx = useMotionValue(-999), my = useMotionValue(-999)
+  const spot = useMotionTemplate`radial-gradient(180px circle at ${mx}px ${my}px, #000, transparent 70%)`
+  const glow = useMotionTemplate`radial-gradient(420px circle at ${mx}px ${my}px, color-mix(in oklab, var(--orange) 9%, transparent), transparent 70%)`
   const front = (
-    <div className="relative grid min-h-[640px] items-center gap-10 overflow-hidden bg-card px-6 py-14 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:px-12 md:py-16">
+    <div onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); mx.set(e.clientX - r.left); my.set(e.clientY - r.top) }} onPointerLeave={() => { mx.set(-999); my.set(-999) }}
+      className="relative grid min-h-[640px] items-center gap-10 overflow-hidden px-6 py-14 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:px-12 md:py-16" style={{ background: 'color-mix(in oklab, var(--orange) 3%, var(--paper-2))' }}>
+      {/* the grid floor, and an orange glow that follows the pointer and lights it up */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px)', backgroundSize: '48px 48px', opacity: 0.55 }} />
+      <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'linear-gradient(color-mix(in oklab, var(--orange) 55%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--orange) 55%, transparent) 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: spot, WebkitMaskImage: spot }} />
+      <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: glow }} />
       <div className="relative z-[2] flex flex-col items-start">
         <span className="inline-flex h-8 items-center gap-2 rounded-full border border-line bg-paper px-3 text-[13px] text-ink-2 shadow-[var(--shadow)]"><span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-green opacity-60" /><span className="relative size-2 rounded-full bg-green" /></span>Taking 2 new projects this month</span>
         <h2 className="mt-6 max-w-[14ch] text-[clamp(34px,4.4vw,58px)] font-semibold leading-[1.02] tracking-[-0.05em]">
@@ -367,11 +290,16 @@ export function Footer() {
 
 /** What's under the page: scroll past the footer and the site lifts off
  *  the orange studio floor, where the work keeps moving down the line. */
+const UNDER = { '--hairline-plate': '#ff5600', '--hairline-hi': '#ffffff', '--hairline-edge': 'rgb(255 255 255 / .95)', '--hairline-mid': 'rgb(255 255 255 / .62)', '--hairline-lo': 'rgb(255 255 255 / .32)', '--accent': '#ffffff', '--hairline-stroke': '1' } as React.CSSProperties
 export function Underlay() {
   return (
-    <div aria-hidden="true" className="fixed inset-x-0 bottom-0 -z-10 flex h-[48vh] flex-col overflow-hidden bg-orange">
-      <div className="relative mt-auto flex justify-center overflow-hidden">
-        <StudioLine className="block w-full min-w-[1100px] shrink-0" />
+    <div aria-hidden="true" className="fixed inset-x-0 bottom-0 -z-10 flex h-[48vh] flex-col overflow-hidden bg-orange" style={UNDER}>
+      <div className="wrap relative mx-auto flex w-full items-end justify-between gap-6 px-6 pt-[10vh] md:px-10">
+        <p className="text-[clamp(22px,2.6vw,36px)] font-semibold leading-[1.05] tracking-[-0.045em] text-white">Meanwhile, the work <span className="font-serif italic">never stops moving.</span></p>
+        <p className="hidden shrink-0 pb-1 text-[13px] text-white/75 md:block">Research → Strategy → Brand → Design → Build → Launch</p>
+      </div>
+      <div className="relative mt-auto overflow-hidden px-2 pb-3 md:px-6">
+        <StudioScene className="mx-auto w-full min-w-[900px] max-w-[1800px]" />
       </div>
     </div>
   )

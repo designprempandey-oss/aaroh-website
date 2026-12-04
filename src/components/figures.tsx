@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { motion, useAnimationFrame } from 'motion/react'
-import { Iso, Box, Plane, WallX, Line, Ring, Cylinder, iso, ax, ay, ring, tint, useIsoHover, type V3 } from '@/components/iso'
+import { Iso, Box, Plane, WallX, WallY, Line, Ring, Cylinder, iso, ax, ay, ring, tint, useIsoHover, type V3 } from '@/components/iso'
 
 /* Hairline figures drawn for Aaroh. Every one moves on its own and
    answers the pointer (or its card's hover). */
@@ -655,6 +655,212 @@ export function Factory(p: FigProps) {
       {[[130, -122, 2], [138, -122, 2], [130, -114, 2], [134, -118, 8]].map(([x, y, z], k) => <Box key={k} x={x} y={y} z={z} w={7} d={6} h={6} tone="edge" top={k === 3 ? tint(28) : undefined} />)}
       <Box x={144} y={-110} w={2} d={2} h={18} tone="edge" />
       <motion.g animate={{ opacity: [0.4, 1, 0.4] }} transition={loop(1.2)}><Ring c={[145, -109, 21]} r={2.4} plane="x" tone="accent" fill="color-mix(in oklab, #22c55e 55%, var(--hairline-plate))" /></motion.g>
+    </F>
+  )
+}
+
+/* ==========================================================================
+   The studio line (under the footer): one long zig-zag conveyor across the
+   whole width, carrying work past six stations of the design process:
+   research, strategy, brand, design, build, launch. Hairline isometric,
+   plates only (no fills), lots of small things moving.
+   ========================================================================== */
+const ZIG: V3[] = [[-60, 60, 3], [0, 60, 3], [0, 0, 3], [60, 0, 3], [60, -60, 3], [120, -60, 3], [120, -120, 3], [180, -120, 3], [180, -180, 3], [240, -180, 3]]
+function Belt({ a, b }: { a: V3; b: V3 }) {
+  const alongX = a[1] === b[1]
+  const len = Math.abs(alongX ? b[0] - a[0] : b[1] - a[1])
+  const x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1])
+  return (
+    <g>
+      {alongX ? <Box x={x0 - 4} y={a[1] - 4} w={len + 8} d={8} h={3} tone="mid" /> : <Box x={a[0] - 4} y={y0 - 4} w={8} d={len + 8} h={3} tone="mid" />}
+      {Array.from({ length: Math.floor(len / 6) }, (_, k) => alongX
+        ? <Line key={k} p={[[x0 + k * 6, a[1] - 4, 3], [x0 + k * 6, a[1] + 4, 3]]} tone="lo" />
+        : <Line key={k} p={[[a[0] - 4, y0 + k * 6, 3], [a[0] + 4, y0 + k * 6, 3]]} tone="lo" />)}
+      {/* legs */}
+      {[0, 0.5, 1].map((t) => { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; return <Line key={t} p={[[x, y + 3, 0], [x, y + 3, -6]]} tone="lo" /> })}
+    </g>
+  )
+}
+const Tree3 = ({ x, y, h = 12, k = 0 }: { x: number; y: number; h?: number; k?: number }) => (
+  <g>
+    <Line p={[[x, y, 0], [x, y, h]]} tone="mid" />
+    <motion.g animate={{ rotate: [-2, 2, -2] }} transition={loop(4 + k, k * 0.3)} style={{ originX: `${sp([x, y, h])[0]}px`, originY: `${sp([x, y, h])[1]}px` }}>
+      <Ring c={[x, y, h + 4]} r={4.5} plane="x" tone="edge" />
+      <Ring c={[x, y, h + 4]} r={4.5} plane="y" tone="mid" />
+    </motion.g>
+  </g>
+)
+const Person3 = ({ x, y, k = 0 }: { x: number; y: number; k?: number }) => (
+  <motion.g animate={{ y: [0, -0.8, 0] }} transition={loop(0.6, k * 0.2)}>
+    <Line p={[[x, y, 0], [x, y, 6]]} tone="edge" />
+    <Ring c={[x, y, 8]} r={1.6} plane="x" tone="edge" />
+    <Line p={[[x - 1.5, y, 5], [x + 1.5, y, 5]]} tone="mid" />
+  </motion.g>
+)
+
+export function StudioScene(p: FigProps) {
+  const t = track(ZIG)
+  return (
+    <F label="The Aaroh studio line: work moves past research, strategy, brand, design, build and launch" ratio={4.4} pad={0.02} {...p}>
+      {/* the ground the whole line stands on */}
+      <Line p={[[-20, 26, 0], [-20, -14, 0]]} tone="lo" dash />
+      <Line p={[[200, -100, 0], [200, -140, 0]]} tone="lo" dash />
+
+      {/* cable car line overhead, far back */}
+      <Line p={[[-10, -40, 70], [200, -250, 70]]} tone="lo" />
+      {[0, 1, 2].map((k) => (
+        <motion.g key={k} animate={track([[-10, -40, 70], [200, -250, 70]])} transition={{ duration: 22, delay: -k * 7.3, repeat: Infinity, ease: 'linear' }}>
+          <Line p={[[-10, -40, 70], [-10, -40, 64]]} tone="mid" />
+          <Box x={-14} y={-44} z={56} w={8} d={8} h={8} tone="edge" />
+          <WallX x={-13} y={-36} z={59} w={6} h={3} tone="mid" />
+        </motion.g>
+      ))}
+      {/* sun */}
+      <motion.g animate={{ rotate: 360 }} transition={{ duration: 60, repeat: Infinity, ease: 'linear' }} style={{ originX: `${sp([150, -210, 60])[0]}px`, originY: `${sp([150, -210, 60])[1]}px` }}>
+        {Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return <Line key={i} p={[[150 + Math.cos(a) * 10, -210, 60 + Math.sin(a) * 10], [150 + Math.cos(a) * 13, -210, 60 + Math.sin(a) * 13]]} tone="mid" /> })}
+      </motion.g>
+      <Ring c={[150, -210, 60]} r={7} plane="y" tone="edge" />
+
+      {/* 1 research: an observatory and a magnifier */}
+      <Plane x={8} y={-40} w={40} d={30} tone="lo" />
+      <Box x={14} y={-32} w={18} d={16} h={14} tone="edge" />
+      {[0, 1].map((k) => <motion.g key={k} animate={{ opacity: [0.3, 1, 0.3] }} transition={loop(2.4, k * 0.8)}><WallX x={16 + k * 8} y={-16} z={4} w={5} h={6} tone="mid" fill={tint(30)} /></motion.g>)}
+      <Cylinder x={23} y={-24} z={14} r={7} h={4} tone="edge" />
+      <Line p={ring(23, -24, 18, 7, 'x').filter((q) => q[2] >= 18)} tone="edge" />
+      <motion.g animate={{ rotate: [-12, 8, -12] }} transition={loop(6)} style={{ originX: `${sp([23, -24, 22])[0]}px`, originY: `${sp([23, -24, 22])[1]}px` }}>
+        <Line p={[[23, -24, 22], [36, -30, 30]]} tone="accent" />
+        <Ring c={[36, -30, 30]} r={1.6} plane="x" tone="accent" />
+      </motion.g>
+      <motion.g animate={{ y: [0, -3, 0] }} transition={loop(3.2)}>
+        <Ring c={[40, -12, 16]} r={4} plane="x" tone="accent" fill={tint(20)} />
+        <Line p={[[40, -9, 12.5], [40, -6, 8]]} tone="accent" />
+      </motion.g>
+      <Tree3 x={6} y={-6} k={0} /><Tree3 x={46} y={-36} h={10} k={1} />
+
+      {/* 2 strategy: a board of notes and bars that grow */}
+      <Plane x={26} y={-58} w={30} d={30} tone="lo" />
+      <Box x={30} y={-54} w={24} d={2} h={2} tone="mid" />
+      <WallX x={30} y={-52} z={2} w={24} h={20} tone="edge" />
+      {[0, 1, 2, 3].map((k) => <motion.g key={k} animate={{ y: [0, k % 2 ? -1 : 0.6, 0] }} transition={loop(2.2 + k * 0.4)}><WallX x={32 + (k % 2) * 8} y={-51.8} z={12 + Math.floor(k / 2) * 6} w={6} h={4} tone={k === 1 ? 'accent' : 'mid'} fill={k === 1 ? tint(30) : undefined} /></motion.g>)}
+      {[0, 1, 2].map((k) => (
+        <motion.g key={k} animate={{ y: [0, -(4 + k * 3), 0] }} transition={{ ...loop(4, k * 0.3), times: [0, 0.5, 1] }}>
+          <Box x={48 + k * 0} y={-48 + k * 6} w={4} d={4} h={4 + k * 3} tone={k === 2 ? 'accent' : 'edge'} top={k === 2 ? tint(30) : undefined} />
+        </motion.g>
+      ))}
+      <Person3 x={44} y={-30} k={1} />
+
+      {/* 3 brand: a giant pen drawing the mark, a swatch fan */}
+      <Plane x={70} y={-100} w={42} d={30} tone="lo" />
+      <Box x={76} y={-94} w={22} d={16} h={2} tone="mid" />
+      <Line p={[[80, -86, 2], [87, -92, 2], [94, -86, 2]]} tone="accent" />
+      <Line p={[[83, -88.5, 2], [91, -88.5, 2]]} tone="accent" />
+      <motion.g animate={track([[80, -86, 2], [87, -92, 2], [94, -86, 2], [80, -86, 2]])} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}>
+        <Line p={[[80, -86, 2], [80, -86, 6]]} tone="accent" />
+        <Box x={78.5} y={-87.5} z={6} w={3} d={3} h={18} tone="edge" />
+        <Line p={[[80, -86, 24], [80, -86, 28]]} tone="mid" />
+      </motion.g>
+      {[0, 1, 2, 3, 4].map((k) => (
+        <motion.g key={k} animate={{ rotate: [k * 9 - 18, k * 9 - 6, k * 9 - 18] }} transition={loop(4, k * 0.1)} style={{ originX: `${sp([106, -78, 2])[0]}px`, originY: `${sp([106, -78, 2])[1]}px` }}>
+          <WallX x={104.5} y={-78} z={2} w={3} h={16} tone={k === 2 ? 'accent' : 'edge'} fill={k === 2 ? tint(28) : undefined} />
+        </motion.g>
+      ))}
+      <Tree3 x={72} y={-70} h={9} k={2} />
+
+      {/* 4 design: a big screen with a layout and two cursors */}
+      <Plane x={84} y={-118} w={32} d={34} tone="lo" />
+      <Box x={92} y={-112} w={14} d={8} h={2} tone="mid" />
+      <Line p={[[99, -108, 2], [99, -108, 8]]} tone="mid" />
+      <Box x={86} y={-110} z={8} w={30} d={2} h={22} tone="edge" />
+      <Line p={[[88, -108, 27], [114, -108, 27]]} tone="mid" />
+      <Line p={[[89, -108, 24], [96, -108, 24], [96, -108, 12], [89, -108, 12]]} close tone="mid" />
+      {[0, 1, 2].map((k) => <Line key={k} p={[[99, -108, 22 - k * 3.5], [112 - k * 2, -108, 22 - k * 3.5]]} tone="lo" />)}
+      <motion.g animate={{ x: [0, 14, 4, 0], y: [0, -4, 3, 0] }} transition={loop(5)}><Line p={[[100, -108, 12], [104, -108, 10], [102, -108, 9], [100, -108, 12]]} close tone="accent" fill={tint(40)} /><Line p={[[104, -108, 10], [112, -108, 10]]} tone="accent" /></motion.g>
+      <motion.g animate={{ x: [0, -10, -2, 0], y: [0, 3, -4, 0] }} transition={loop(6, 1)}><Line p={[[108, -108, 18], [112, -108, 16], [110, -108, 15], [108, -108, 18]]} close tone="edge" /></motion.g>
+      <Person3 x={104} y={-96} k={2} />
+
+      {/* 5 build: the press, two gears and a robot arm */}
+      <Plane x={128} y={-160} w={44} d={34} tone="lo" />
+      <Box x={130} y={-140} w={3} d={3} h={24} tone="edge" /><Box x={146} y={-140} w={3} d={3} h={24} tone="edge" />
+      <Box x={130} y={-140} z={24} w={19} d={3} h={4} tone="edge" />
+      <motion.g animate={{ y: [0, 0, 8, 0, 0] }} transition={{ ...loop(2.4), times: [0, 0.4, 0.5, 0.65, 1] }}><Box x={135} y={-142} z={14} w={9} d={7} h={6} tone="edge" /></motion.g>
+      {[[158, -150, 22, 8, 1], [166, -150, 12, 5.5, -1]].map(([gx, gy, gz, r, dir], k) => (
+        <motion.g key={k} animate={{ rotate: 360 * dir }} transition={{ duration: 6 - k * 2, repeat: Infinity, ease: 'linear' }} style={{ originX: `${sp([gx, gy, gz])[0]}px`, originY: `${sp([gx, gy, gz])[1]}px` }}>
+          <Ring c={[gx, gy, gz]} r={r} plane="y" tone="edge" />
+          {Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return <Line key={i} p={[[gx + Math.cos(a) * r, gy, gz + Math.sin(a) * r], [gx + Math.cos(a) * (r + 2), gy, gz + Math.sin(a) * (r + 2)]]} tone="edge" /> })}
+          <Ring c={[gx, gy, gz]} r={r * 0.35} plane="y" tone="mid" />
+        </motion.g>
+      ))}
+      <Cylinder x={152} y={-128} r={3} h={3} tone="edge" />
+      <motion.g animate={{ rotate: [-14, 12, -14] }} transition={loop(3)} style={{ originX: `${sp([152, -128, 3])[0]}px`, originY: `${sp([152, -128, 3])[1]}px` }}>
+        <Line p={[[152, -128, 3], [152, -128, 16], [148, -122, 20], [148, -120, 14]]} tone="edge" />
+        <Ring c={[148, -120, 13]} r={1.5} tone="accent" />
+      </motion.g>
+
+      {/* 6 launch: a gantry and a rocket that lifts off */}
+      <Plane x={182} y={-140} w={26} d={30} tone="lo" />
+      <Cylinder x={194} y={-126} r={6} h={2} tone="mid" />
+      {[0, 1, 2, 3].map((k) => <Line key={k} p={[[186, -120, k * 9], [186, -120, k * 9 + 9], [186, -126, k * 9 + 4.5], [186, -120, k * 9]]} tone="lo" />)}
+      <Box x={185} y={-127} w={2} d={2} h={36} tone="edge" />
+      <motion.g animate={{ y: [0, 0, -120, -120, 0], opacity: [1, 1, 1, 0, 0] }} transition={{ duration: 8, repeat: Infinity, ease: [0.5, 0, 0.75, 0], times: [0, 0.35, 0.8, 0.81, 1] }}>
+        <Cylinder x={194} y={-126} z={2} r={3} h={16} tone="edge" />
+        <Line p={[[191.5, -123.5, 18], [194, -126, 25], [196.5, -128.5, 18]]} tone="edge" />
+        <Ring c={[194, -123, 12]} r={1.3} plane="x" tone="accent" />
+        <motion.g animate={{ scaleY: [0.6, 1.2, 0.6] }} transition={loop(0.25)} style={{ originX: `${sp([194, -126, 2])[0]}px`, originY: `${sp([194, -126, 2])[1]}px` }}>
+          <Line p={[[192.5, -124.5, 2], [194, -126, -4], [195.5, -127.5, 2]]} tone="accent" />
+        </motion.g>
+      </motion.g>
+      <Line p={[[202, -112, 0], [202, -112, 20]]} tone="edge" />
+      <motion.g animate={{ skewY: [-4, 4, -4] }} transition={loop(1.6)}><WallX x={202} y={-112} z={14} w={8} h={6} tone="accent" fill={tint(30)} /></motion.g>
+      <Tree3 x={176} y={-104} k={3} /><Tree3 x={206} y={-150} h={9} k={4} />
+
+      {/* 0 brief: a mailbox, letters flying in, a bench */}
+      <Plane x={-52} y={30} w={36} d={24} tone="lo" />
+      <Box x={-44} y={36} w={8} d={6} h={10} tone="edge" />
+      <Line p={[[-40, 39, 0], [-40, 39, -4]]} tone="mid" />
+      <motion.g animate={{ rotate: [0, -50, -50, 0] }} transition={{ ...loop(5), times: [0, 0.2, 0.7, 1] }} style={{ originX: `${sp([-36, 36, 10])[0]}px`, originY: `${sp([-36, 36, 10])[1]}px` }}>
+        <Line p={[[-36, 36, 10], [-36, 36, 16]]} tone="accent" /><WallY x={-36} y={36} z={13} d={4} h={3} tone="accent" fill={tint(40)} />
+      </motion.g>
+      {[0, 1, 2].map((k) => (
+        <motion.g key={k} animate={{ x: [0, 22, 38], y: [-18, -30, -6], opacity: [0, 1, 0] }} transition={{ duration: 4, delay: k * 1.3, repeat: Infinity, ease: 'easeInOut' }}>
+          <WallX x={-44} y={36} z={22} w={6} h={4} tone="edge" />
+          <Line p={[[-44, 36, 26], [-41, 36, 24], [-38, 36, 26]]} tone="mid" />
+        </motion.g>
+      ))}
+      <Box x={-30} y={22} w={12} d={3} h={4} tone="mid" />
+      <Line p={[[-30, 22, 4], [-30, 22, 8], [-18, 22, 8], [-18, 22, 4]]} tone="mid" />
+      <Person3 x={-24} y={26} k={7} />
+      <Tree3 x={-56} y={20} h={13} k={7} /><Tree3 x={-10} y={40} h={9} k={8} />
+      {/* lamp posts along the line */}
+      {[[-20, 70], [40, 12], [100, -48], [160, -108], [220, -168]].map(([lx, ly], k) => (
+        <g key={k}><Line p={[[lx, ly, 0], [lx, ly, 18], [lx + 3, ly, 20]]} tone="mid" />
+          <motion.g animate={{ opacity: [0.35, 1, 0.35] }} transition={loop(3, k * 0.5)}><Ring c={[lx + 3, ly, 19]} r={1.3} plane="x" tone="accent" fill={tint(45)} /></motion.g></g>
+      ))}
+
+      {/* 7 grow: a chart that keeps rising, the shipped stack and a flag */}
+      <Plane x={190} y={-224} w={46} d={36} tone="lo" />
+      {[0, 1, 2, 3].map((k) => (
+        <motion.g key={k} animate={{ y: [0, -(3 + k * 4), -(3 + k * 4), 0] }} transition={{ ...loop(5, k * 0.25), times: [0, 0.35, 0.8, 1] }}>
+          <Box x={196 + k * 7} y={-214} w={5} d={5} h={6 + k * 5} tone={k === 3 ? 'accent' : 'edge'} top={k === 3 ? tint(35) : undefined} />
+        </motion.g>
+      ))}
+      <motion.g animate={{ opacity: [0, 1, 1, 0] }} transition={{ ...loop(5), times: [0, 0.4, 0.8, 1] }}><Line p={[[198, -212, 14], [205, -212, 20], [212, -212, 24], [221, -212, 36]]} tone="accent" /></motion.g>
+      {[[214, -196, 0], [221, -196, 0], [214, -190, 0], [217.5, -193, 6]].map(([x, y, z], k) => <Box key={k} x={x} y={y} z={z} w={6} d={5} h={6} tone="edge" top={k === 3 ? tint(28) : undefined} />)}
+      <Line p={[[232, -200, 0], [232, -200, 26]]} tone="edge" />
+      <motion.g animate={{ skewY: [-5, 5, -5] }} transition={loop(1.8)}><WallX x={232} y={-200} z={19} w={10} h={7} tone="accent" fill={tint(30)} /></motion.g>
+      <Person3 x={226} y={-186} k={9} /><Tree3 x={192} y={-188} h={10} k={9} /><Tree3 x={238} y={-226} h={12} k={10} />
+
+      {/* the belt itself, and the work moving along it */}
+      {ZIG.slice(0, -1).map((a, i) => <Belt key={i} a={a} b={ZIG[i + 1]} />)}
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => (
+        <motion.g key={k} animate={t} transition={{ duration: 46, delay: -k * 4.6, repeat: Infinity, ease: 'linear' }}>
+          <motion.g animate={{ y: [0, -0.8, 0] }} transition={loop(0.7, k * 0.1)}>
+            <Box x={-3} y={-3} z={3} w={6} d={6} h={5} tone="edge" top={k % 3 === 1 ? tint(30) : undefined} />
+          </motion.g>
+        </motion.g>
+      ))}
+      {/* people along the front */}
+      <Person3 x={28} y={14} k={0} /><Person3 x={88} y={-44} k={3} /><Person3 x={146} y={-104} k={4} />
+      <Tree3 x={62} y={16} h={10} k={5} /><Tree3 x={124} y={-44} h={11} k={6} />
     </F>
   )
 }

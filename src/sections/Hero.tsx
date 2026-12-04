@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
    ========================================================================== */
 const PHRASES = ['SaaS and AI startups', 'founders who ship fast', 'seed to Series A teams', 'AI-native products', 'B2B and dev tools']
 const FONTS = [
-  { id: 'serif', label: 'Serif', css: '"Newsreader Variable", Georgia, serif', ls: '-0.035em', size: '1.04em' },
+  { id: 'serif', label: 'Serif', css: 'var(--font-serif)', ls: '-0.04em', size: '1em' },
   { id: 'sans', label: 'Display', css: 'var(--font-sans)', ls: '-0.05em', size: '1em' },
   { id: 'hand', label: 'Hand', css: 'var(--font-hand)', ls: '0em', size: '1.1em' },
   { id: 'mono', label: 'Mono', css: '"Geist Mono Variable", ui-monospace, monospace', ls: '-0.07em', size: '0.84em' },
@@ -24,11 +24,11 @@ const COLORS = [
   { n: 'Orange', v: 'var(--orange)' }, { n: 'Blue', v: 'var(--blue)' }, { n: 'Green', v: 'var(--green)' },
   { n: 'Purple', v: 'var(--violet)' }, { n: 'Red', v: 'var(--red)' }, { n: 'Ink', v: 'var(--ink)' },
 ]
-const TYPE_MS = 42, HOLD_MS = 2600, SELECT_MS = 520
+const TYPE_MS = 24, HOLD_MS = 2400, DEL_MS = 12
 const silk = { type: 'spring' as const, duration: 0.45, bounce: 0.12 }
 
 type Style = { font: (typeof FONTS)[number]['id']; color: string; b: boolean; i: boolean; u: boolean; s: boolean }
-type Phase = 'type' | 'hold' | 'select'
+type Phase = 'type' | 'hold' | 'out'
 
 function EditorTitle() {
   const [k, setK] = React.useState(0)
@@ -36,34 +36,29 @@ function EditorTitle() {
   const [phase, setPhase] = React.useState<Phase>('type')
   const [busy, setBusy] = React.useState(false)
   const [st, setSt] = React.useState<Style>({ font: 'serif', color: COLORS[0].v, b: true, i: true, u: false, s: false })
-  const [touched, setTouched] = React.useState(false)
   const phrase = PHRASES[k % PHRASES.length]
 
   React.useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(phrase.length); setPhase('hold'); return }
     let t = 0
     if (phase === 'type') {
-      if (n < phrase.length) t = window.setTimeout(() => setN(n + 1), n === 0 ? 420 : TYPE_MS + (phrase[n - 1] === ' ' ? 40 : 0))
+      if (n < phrase.length) t = window.setTimeout(() => setN(n + 1), n === 0 ? 160 : TYPE_MS)
       else setPhase('hold')
-    } else if (phase === 'hold' && !busy) t = window.setTimeout(() => setPhase('select'), HOLD_MS)
-    else if (phase === 'select') t = window.setTimeout(() => { setN(0); setK((v) => v + 1); setPhase('type') }, SELECT_MS)
+    } else if (phase === 'hold' && !busy) t = window.setTimeout(() => setPhase('out'), HOLD_MS)
+    else if (phase === 'out') {
+      if (n > 0) t = window.setTimeout(() => setN(n - 1), DEL_MS)
+      else { setK((v) => v + 1); setPhase('type') }
+    }
     return () => clearTimeout(t)
   }, [n, phase, busy, phrase])
 
-  /* Until the visitor edits it, the toolbar plays along: each new phrase
-     picks the next colour and changes one style. */
-  React.useEffect(() => {
-    if (touched || k === 0) return
-    setSt((s) => ({ ...s, color: COLORS[k % (COLORS.length - 1)].v, u: k % 3 === 1, b: k % 4 !== 3 }))
-  }, [k, touched])
-
-  const set = React.useCallback((p: Partial<Style>) => { setTouched(true); setSt((s) => ({ ...s, ...p })) }, [])
+  const set = React.useCallback((p: Partial<Style>) => setSt((s) => ({ ...s, ...p })), [])
   React.useEffect(() => {
     if (!busy) return
     const on = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return
       const key = e.key.toLowerCase()
-      if (key === 'b' || key === 'i' || key === 'u') { e.preventDefault(); setTouched(true); setSt((s) => ({ ...s, [key]: !s[key as 'b' | 'i' | 'u'] })) }
+      if (key === 'b' || key === 'i' || key === 'u') { e.preventDefault(); setSt((s) => ({ ...s, [key]: !s[key as 'b' | 'i' | 'u'] })) }
     }
     window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on)
   }, [busy])
@@ -78,24 +73,24 @@ function EditorTitle() {
         <motion.span aria-hidden="true" initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.9, ease, delay: 0.1 }} className="block">
           Product and brand design
         </motion.span>
-        <motion.span aria-hidden="true" initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.9, ease, delay: 0.2 }} className="mt-1 inline-flex min-h-[1.2em] items-center justify-center gap-[0.25em] whitespace-nowrap">
+        <motion.span aria-hidden="true" initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.9, ease, delay: 0.2 }} className="mt-1 inline-flex min-h-[1.2em] items-baseline justify-center gap-[0.25em] whitespace-nowrap">
           for
-          <span className="relative inline-flex items-center">
+          <span className="relative inline-flex items-baseline">
             <span className="relative inline-block" style={{
-              fontFamily: font.css, fontSize: font.size, letterSpacing: font.ls, color: st.color,
-              fontStyle: st.i ? 'italic' : 'normal', fontWeight: st.b ? 700 : 380,
+              fontFamily: font.id === 'serif' && !st.i ? '"Newsreader Variable", Georgia, serif' : font.css, fontSize: font.size, letterSpacing: font.ls, color: st.color,
+              fontStyle: st.i ? 'italic' : 'normal', fontWeight: st.b ? 600 : 400,
               fontSynthesis: 'weight style', transition: 'color .45s ease, font-weight .35s ease',
             }}>
-              {[...shown].map((ch, i) => (
-                <motion.span key={`${k}-${i}`} className="inline-block whitespace-pre" initial={{ opacity: 0, filter: 'blur(8px)', y: '0.08em' }} animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }} transition={{ duration: 0.26, ease: 'easeOut' }}>{ch}</motion.span>
-              ))}
-              {/* the selection before a phrase is replaced */}
-              <motion.span aria-hidden="true" className="pointer-events-none absolute inset-y-[0.06em] -inset-x-[0.04em] -z-10 rounded-[0.08em]" style={{ background: 'color-mix(in oklab, var(--blue) 26%, transparent)', transformOrigin: '100% 50%' }} initial={false} animate={{ scaleX: phase === 'select' ? 1 : 0, opacity: phase === 'select' ? 1 : 0 }} transition={{ duration: phase === 'select' ? 0.32 : 0.12, ease: [0.22, 1, 0.36, 1] }} />
+              <AnimatePresence initial={false} mode="popLayout">
+                {[...shown].map((ch, i) => (
+                  <motion.span key={`${k}-${i}`} className="inline-block whitespace-pre" initial={{ opacity: 0, filter: 'blur(6px)', y: '0.06em' }} animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }} exit={{ opacity: 0, filter: 'blur(6px)', transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>{ch}</motion.span>
+                ))}
+              </AnimatePresence>
               {/* underline + strike are drawn, so they grow in and work on every font */}
               <motion.i aria-hidden="true" className="absolute inset-x-0 bottom-[0.02em] block h-[0.065em] rounded-full bg-current" style={{ transformOrigin: '0 50%' }} initial={false} animate={{ scaleX: st.u && n ? 1 : 0 }} transition={silk} />
               <motion.i aria-hidden="true" className="absolute inset-x-0 top-[54%] block h-[0.06em] rounded-full bg-current" style={{ transformOrigin: '0 50%' }} initial={false} animate={{ scaleX: st.s && n ? 1 : 0 }} transition={silk} />
             </span>
-            <span aria-hidden="true" className="ml-[0.05em] inline-block h-[0.9em] w-[3px] rounded-full bg-orange md:w-[4px]" style={{ animation: typing ? 'none' : 'caret 1.05s steps(1) infinite' }} />
+            <span aria-hidden="true" className="ml-[0.06em] inline-block h-[0.95em] w-[4px] translate-y-[0.14em] self-baseline rounded-full bg-orange md:w-[6px]" style={{ animation: typing || phase === 'out' ? 'none' : 'caret 1.05s steps(1) infinite' }} />
           </span>
         </motion.span>
       </h1>
@@ -136,7 +131,7 @@ function Toolbar({ st, set }: { st: Style; set: (p: Partial<Style>) => void }) {
   return (
     <motion.div initial={{ opacity: 0, y: 14, scale: 0.96, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }} transition={{ ...silk, delay: 0.7 }}
       onPointerLeave={() => setOpen(false)}
-      role="toolbar" aria-label="Edit the highlighted words" className="relative z-20 mt-6 flex items-center rounded-[16px] border border-line bg-card/90 p-1.5 text-ink shadow-[0_1px_0_rgb(255_255_255/.06)_inset,var(--shadow-lg)] backdrop-blur-xl">
+      role="toolbar" aria-label="Edit the highlighted words" className="relative z-20 mt-3 flex items-center rounded-[16px] border border-line bg-card/90 p-1.5 text-ink shadow-[0_1px_0_rgb(255_255_255/.06)_inset,var(--shadow-lg)] backdrop-blur-xl">
       <div className="relative hidden sm:block">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="listbox" className={cn('flex h-9 items-center gap-2 rounded-[10px] pl-2.5 pr-2 text-[13.5px] font-medium transition-colors', open ? 'bg-paper-2 text-ink' : 'text-ink-2 hover:bg-paper-2 hover:text-ink')}>
           <span className="grid size-6 place-items-center rounded-[6px] border border-line bg-paper text-[13px] leading-none" style={{ fontFamily: font.css }}>Aa</span>
@@ -249,7 +244,8 @@ function Row({ shots, dir, frame }: { shots: string[]; dir: 1 | -1; frame: React
         const x = k.offsetLeft + off + k.offsetWidth / 2
         const n = Math.max(-1.3, Math.min(1.3, (x - cx) / (W / 2)))
         const a = Math.abs(n)
-        k.style.transform = `perspective(1000px) rotateY(${(-n * 36).toFixed(2)}deg) translateZ(${(a * a * 70).toFixed(1)}px) scale(${(1 + a * 0.07).toFixed(3)})`
+        k.style.transform = `perspective(820px) rotateY(${(-n * 46).toFixed(2)}deg) translateZ(${(a * a * 150).toFixed(1)}px) scale(${(1 + a * a * 0.22).toFixed(3)})`
+        k.style.filter = a > 0.55 ? `blur(${((a - 0.55) * 9).toFixed(2)}px)` : ''
       }
       raf = requestAnimationFrame(tick)
     }
@@ -264,11 +260,11 @@ function Row({ shots, dir, frame }: { shots: string[]; dir: 1 | -1; frame: React
   }, [dir, frame, shots.length])
   const items = [...shots, ...shots]
   return (
-    <div ref={root} className="relative h-[150px] cursor-grab touch-pan-y select-none md:h-[230px]" style={{ transformStyle: 'preserve-3d' }}>
+    <div ref={root} className="relative h-[180px] cursor-grab touch-pan-y select-none md:h-[300px]" style={{ transformStyle: 'preserve-3d' }}>
       <div ref={track} className="absolute inset-y-0 left-0 flex items-center gap-3 will-change-transform md:gap-4" style={{ transformStyle: 'preserve-3d' }}>
         {items.map((id, i) => (
           <div key={i} className="shrink-0 overflow-hidden rounded-[12px] will-change-transform md:rounded-[16px]">
-            <img src={asset(`images/${id}.png`)} alt="" draggable={false} loading="lazy" className="h-[136px] w-[218px] object-cover md:h-[212px] md:w-[340px]" />
+            <img src={asset(`images/${id}.png`)} alt="" draggable={false} loading="lazy" className="h-[130px] w-[200px] object-cover md:h-[210px] md:w-[320px]" />
           </div>
         ))}
       </div>
@@ -278,33 +274,32 @@ function Row({ shots, dir, frame }: { shots: string[]; dir: 1 | -1; frame: React
 
 const FADE = 'linear-gradient(to right, transparent, #000 12%, #000 88%, transparent)'
 
-/** Thick liquid glass at both ends of the reel: whatever slides under it
- *  is refracted, blurred and brightened, like looking through a lens. */
+/** Thick liquid glass at both ends of the window (Align canvas): what
+ *  slides under it is magnified, blurred and split into a cool fringe. */
 function GlassEdge({ side }: { side: 'l' | 'r' }) {
   const l = side === 'l'
-  const fade = `linear-gradient(to ${l ? 'right' : 'left'}, #000 30%, transparent)`
+  const dir = l ? 'right' : 'left'
+  const fade = `linear-gradient(to ${dir}, #000 0%, #000 22%, transparent 100%)`
   return (
-    <div aria-hidden="true" className={cn('pointer-events-none absolute inset-y-0 z-10 w-[20%] md:w-[17%]', l ? 'left-0' : 'right-0')}>
-      <div className="absolute inset-0" style={{ backdropFilter: 'blur(16px) saturate(200%) brightness(1.05)', WebkitBackdropFilter: 'blur(16px) saturate(200%) brightness(1.05)', maskImage: fade, WebkitMaskImage: fade }} />
-      {/* the lens edge: a bright rim and a soft caustic */}
-      <div className="absolute inset-y-[6%]" style={{ [l ? 'right' : 'left']: '35%', width: 1, background: 'linear-gradient(to bottom, transparent, rgb(255 255 255 / .55), transparent)', mixBlendMode: 'plus-lighter' }} />
-      <div className="absolute inset-y-0" style={{ [l ? 'left' : 'right']: 0, width: '35%', background: `linear-gradient(to ${l ? 'right' : 'left'}, var(--paper) 0%, color-mix(in oklab, var(--paper) 60%, transparent) 55%, transparent)` }} />
+    <div aria-hidden="true" className={cn('pointer-events-none absolute inset-y-0 z-10 w-[26%]', l ? 'left-0' : 'right-0')}>
+      <div className="absolute inset-0" style={{ backdropFilter: 'blur(22px) saturate(1.9) brightness(1.06)', WebkitBackdropFilter: 'blur(22px) saturate(1.9) brightness(1.06)', maskImage: fade, WebkitMaskImage: fade }} />
+      {/* chromatic fringe: cool at the very edge, warm a little further in */}
+      <div className="absolute inset-0" style={{ background: `linear-gradient(to ${dir}, rgb(150 185 255 / .55) 0%, rgb(190 170 255 / .28) 10%, rgb(255 214 160 / .16) 22%, transparent 45%)`, mixBlendMode: 'color' }} />
+      <div className="absolute inset-0" style={{ background: `linear-gradient(to ${dir}, rgb(235 242 255 / .85) 0%, rgb(235 242 255 / .25) 7%, transparent 18%)` }} />
     </div>
   )
 }
 function CurvedReel() {
   const frame = React.useRef<HTMLDivElement>(null)
-  const half = Math.ceil(SHOTS.length / 2)
   return (
-    <div ref={frame} className="relative overflow-hidden">
-      <div className="flex flex-col gap-3 py-8 md:gap-4 md:py-12">
-        <Row shots={SHOTS.slice(0, half)} dir={1} frame={frame} />
-        <Row shots={SHOTS.slice(half)} dir={-1} frame={frame} />
+    <div ref={frame} className="relative isolate overflow-hidden rounded-[26px] bg-card shadow-[0_0_0_1px_var(--line),var(--shadow-lg)] md:rounded-[36px]">
+      <div className="py-8 md:py-12">
+        <Row shots={SHOTS} dir={1} frame={frame} />
       </div>
       <GlassEdge side="l" /><GlassEdge side="r" />
-      {/* the window is curved: the top and bottom bow in like a cylinder */}
+      {/* the window bows like the inside of a cylinder: tall at the ends, narrow in the middle */}
       <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <path fillRule="evenodd" fill="var(--paper)" d="M-1 -1H101V101H-1Z M0 2Q50 13 100 2V98Q50 87 0 98Z" />
+        <path fillRule="evenodd" fill="var(--card)" d="M-1 -1H101V101H-1Z M0 4Q50 24 100 4V96Q50 76 0 96Z" />
       </svg>
     </div>
   )

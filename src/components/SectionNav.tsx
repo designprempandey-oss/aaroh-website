@@ -6,89 +6,97 @@ const SECTIONS = [
   ['top', 'Overview'], ['problems', 'Problems'], ['services', 'Services'], ['work', 'Case studies'], ['process', 'Process'],
   ['play', 'Play'], ['pricing', 'Pricing'], ['guarantee', 'Guarantee'], ['testimonials', 'Founders'], ['faq', 'FAQ'], ['cta', 'Book a call'],
 ] as const
-const PER = 5          // ticks per section: one long, four short
-const SP = 8           // px between ticks
-const H = (SECTIONS.length - 1) * PER * SP
-const REACH = 56       // px over which the pointer swells the ticks
+const PER = 5                                   // ticks per section: one long, four short
+const SP = 9                                    // px between ticks
+const COUNT = (SECTIONS.length - 1) * PER + 1   // the last section has just its long tick
+const H = (COUNT - 1) * SP
+const OFFSET = 84                               // sections land below the floating nav
 
-/** One tick. It swells like a dock icon as the pointer comes near, and its
- *  label fades in only while the ruler is hovered. */
-function Tick({ y, major, label, my, active, onGo }: { y: number; major: boolean; label?: string; my: MotionValue<number>; active: boolean; onGo?: () => void }) {
-  const near = useTransform(my, (m) => Math.max(0, 1 - Math.abs(m - y) / REACH))
-  const w = useSpring(useTransform(near, (n) => (major ? 12 : 6) + n * n * (major ? 16 : 10)), { stiffness: 420, damping: 32, mass: 0.4 })
-  const op = useSpring(useTransform(near, (n) => (major ? 0.55 : 0.35) + n * 0.45), { stiffness: 300, damping: 30 })
-  const lab = useSpring(useTransform(my, (m) => (m < -1e5 ? 0 : 0.35 + Math.max(0, 1 - Math.abs(m - y) / (REACH * 1.6)) * 0.65)), { stiffness: 260, damping: 28 })
-  const lx = useTransform(lab, (v) => (1 - v) * 10)
-  const lb = useTransform(lab, (v) => `blur(${(1 - v) * 4}px)`)
+/**
+ * A ruler of ticks on the right edge. There is no separate marker: the
+ * ruler's own ticks light up where you are. The scroll position maps to a
+ * continuous point on the ruler (top of the page = first tick, each
+ * section's start = its long tick, everything in between interpolated),
+ * and the ticks around that point grow and turn orange with a soft
+ * falloff, so it glides with the scroll instead of jumping.
+ * Hover the ruler and the ticks swell under the pointer like a dock and
+ * the section names appear.
+ */
+function Tick({ i, pos, my, label, onGo }: { i: number; pos: MotionValue<number>; my: MotionValue<number>; label?: string; onGo?: () => void }) {
+  const major = i % PER === 0
+  const y = i * SP
+  const act = useTransform(pos, (p) => Math.max(0, 1 - Math.abs(p - i) / 1.8))
+  const near = useTransform(my, (m) => Math.max(0, 1 - Math.abs(m - y) / 54))
+  const width = useTransform([act, near], ([a, n]: number[]) => (major ? 12 : 6) + Math.max(a * a * (major ? 14 : 16), n * n * (major ? 14 : 10)))
+  const w = useSpring(width, { stiffness: 500, damping: 40, mass: 0.35 })
+  const base = useTransform(near, (n) => (major ? 0.5 : 0.28) + n * 0.5)
+  const lab = useSpring(useTransform(my, (m) => (m < -1e5 ? 0 : 0.4 + Math.max(0, 1 - Math.abs(m - y) / 80) * 0.6)), { stiffness: 300, damping: 30 })
+  const lx = useTransform(lab, (v) => (1 - v) * 8)
   return (
-    <div className="absolute right-0 flex items-center" style={{ top: y, transform: 'translateY(-50%)' }}>
+    <div className="absolute right-0 flex h-[9px] -translate-y-1/2 items-center" style={{ top: y }}>
       {label && (
-        <motion.button type="button" tabIndex={-1} onClick={onGo} style={{ opacity: lab, x: lx, filter: lb }}
-          className={'mr-3 whitespace-nowrap text-[12.5px] tracking-[-0.01em] ' + (active ? 'font-medium text-ink' : 'text-muted hover:text-ink')}>{label}</motion.button>
+        <motion.button type="button" tabIndex={-1} onClick={onGo} style={{ opacity: lab, x: lx }}
+          className="mr-3 whitespace-nowrap text-[12.5px] tracking-[-0.01em] text-muted transition-colors hover:text-ink">{label}</motion.button>
       )}
-      <motion.i className={'block h-px rounded-full ' + (active && major ? 'bg-ink' : 'bg-ink')} style={{ width: w, opacity: active && major ? 1 : op }} />
+      <motion.span className="relative block h-px" style={{ width: w }}>
+        <motion.i className="absolute inset-0 block rounded-full bg-ink" style={{ opacity: base }} />
+        <motion.i className="absolute inset-0 block rounded-full bg-orange" style={{ opacity: act }} />
+      </motion.span>
     </div>
   )
 }
 
 export function SectionNav() {
-  const [active, setActive] = React.useState(0)
   const [hover, setHover] = React.useState(false)
+  const [active, setActive] = React.useState(0)
   const my = useMotionValue(-1e6)
-  const prog = useMotionValue(0)
-  const head = useSpring(prog, { stiffness: 180, damping: 30, mass: 0.6 })
+  const raw = useMotionValue(0)
+  const pos = useSpring(raw, { stiffness: 140, damping: 26, mass: 0.5 })
   const ref = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
-    const els = SECTIONS.map(([id]) => document.getElementById(id))
     let raf = 0
-    const on = () => {
+    const measure = () => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
-        const mid = window.innerHeight * 0.4
-        const tops = els.map((el) => (el ? el.getBoundingClientRect().top : Infinity))
-        let a = 0
-        tops.forEach((t, i) => { if (t < mid) a = i })
-        const next = tops[a + 1]
-        const frac = next !== undefined && Number.isFinite(next) ? Math.max(0, Math.min(1, (mid - tops[a]) / (next - tops[a]))) : 0
-        prog.set((a + frac) * PER * SP)
-        setActive(a)
+        const y = window.scrollY
+        const max = document.documentElement.scrollHeight - window.innerHeight
+        /* where each section starts, in scroll terms (clamped to what can be reached) */
+        const starts = SECTIONS.map(([id], i) => {
+          const el = document.getElementById(id)
+          if (!el || i === 0) return 0
+          return Math.min(max, el.getBoundingClientRect().top + y - OFFSET)
+        })
+        let s = 0
+        for (let i = 0; i < starts.length; i++) if (y >= starts[i] - 1) s = i
+        const a = starts[s], b = s < starts.length - 1 ? starts[s + 1] : a
+        const frac = b > a ? Math.min(1, Math.max(0, (y - a) / (b - a))) : 0
+        raw.set(Math.min(COUNT - 1, (s + frac) * PER))
+        setActive(s)
       })
     }
-    on(); window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', on)
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
-  }, [prog])
+    measure()
+    window.addEventListener('scroll', measure, { passive: true }); window.addEventListener('resize', measure)
+    const ro = new ResizeObserver(measure); ro.observe(document.body)
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('scroll', measure); window.removeEventListener('resize', measure) }
+  }, [raw])
 
-  const go = (i: number) => { sfx('tick'); document.getElementById(SECTIONS[i][0])?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+  const go = (s: number) => { sfx('tick'); const id = SECTIONS[s][0]; if (s === 0) window.scrollTo({ top: 0, behavior: 'smooth' }); else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   const local = (e: { clientY: number }) => e.clientY - ref.current!.getBoundingClientRect().top
-  const lastTick = React.useRef(-1)
-
-  const ticks: React.ReactNode[] = []
-  for (let s = 0; s < SECTIONS.length; s++) {
-    for (let k = 0; k < (s === SECTIONS.length - 1 ? 1 : PER); k++) {
-      const y = (s * PER + k) * SP
-      ticks.push(<Tick key={`${s}-${k}`} y={y} major={k === 0} my={my} active={s === active} label={k === 0 && hover ? SECTIONS[s][1] : undefined} onGo={() => go(s)} />)
-    }
-  }
+  const last = React.useRef(-1)
 
   return (
-    <nav aria-label="Sections" data-nosfx className="fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
-      {/* screen-reader / keyboard list */}
+    <nav aria-label="Sections" data-nosfx className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
       <ul className="sr-only">{SECTIONS.map(([id, l], i) => <li key={id}><a href={`#${id}`} aria-current={i === active ? 'true' : undefined}>{l}</a></li>)}</ul>
-      <div ref={ref} aria-hidden="true" className="relative w-[140px] cursor-pointer" style={{ height: H }}
+      <div ref={ref} aria-hidden="true" className="relative w-[130px] cursor-pointer" style={{ height: H }}
         onPointerEnter={() => setHover(true)}
-        onPointerMove={(e) => {
-          const y = local(e); my.set(y)
-          const t = Math.round(y / SP); if (t !== lastTick.current) { lastTick.current = t; if (t % PER === 0) sfx('tick') }
-        }}
-        onPointerLeave={() => { setHover(false); my.set(-1e6); lastTick.current = -1 }}
+        onPointerMove={(e) => { const y = local(e); my.set(y); const t = Math.round(y / SP); if (t !== last.current) { last.current = t; if (t % PER === 0) sfx('tick') } }}
+        onPointerLeave={() => { setHover(false); my.set(-1e6); last.current = -1 }}
         onClick={(e) => go(Math.max(0, Math.min(SECTIONS.length - 1, Math.round(local(e) / (PER * SP)))))}>
-        <div className="absolute -inset-y-6 -left-4 right-0" />
-        {ticks}
-        {/* the playhead glides with the scroll, between sections too */}
-        <motion.div className="pointer-events-none absolute right-0 flex items-center" style={{ top: head, y: '-50%' }}>
-          <span className="block h-[2px] w-[30px] rounded-full bg-orange shadow-[0_0_10px_rgb(255_86_0/.45)]" />
-        </motion.div>
+        <div className="absolute -inset-y-5 -left-3 right-0" />
+        {Array.from({ length: COUNT }, (_, i) => (
+          <Tick key={i} i={i} pos={pos} my={my} label={hover && i % PER === 0 ? SECTIONS[i / PER][1] : undefined} onGo={() => go(i / PER)} />
+        ))}
       </div>
     </nav>
   )

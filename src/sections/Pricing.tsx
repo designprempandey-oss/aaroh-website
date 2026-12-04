@@ -16,82 +16,59 @@ const FIGS = [Aakar, Arambh, Shilpa, Sarathi]
 const ACCENT = ['var(--blue)', 'var(--red)', 'var(--green)', 'var(--orange)']
 const IDS = ['AA-035', 'AA-045', 'AA-060', 'AA-500']
 const LEVEL = [1, 2, 3, 3]
-const ROPE = 150 // lanyard length, px: it bends, it never stretches
-/* hold-to-book washes, one per plan (Aakar blue, Arambh red, Shilpa green, Sarathi orange) */
+const STRAP = 110
+/* hold-to-book washes, one per plan: Aakar blue, Arambh red, Shilpa green, Sarathi orange */
 const WASH = [
-  'linear-gradient(to top, oklch(62% 0.19 250), oklch(72% 0.15 230) 55%, transparent)',
-  'linear-gradient(to top, oklch(60% 0.23 18), oklch(70% 0.19 30) 55%, transparent)',
-  'linear-gradient(to top, oklch(64% 0.2 150), oklch(78% 0.18 140) 55%, transparent)',
-  'linear-gradient(to top, #ff5600, #ff8a1f 55%, transparent)',
+  'linear-gradient(to top, oklch(62% 0.19 245), oklch(72% 0.15 235) 60%, transparent)',
+  'linear-gradient(to top, oklch(60% 0.23 18), oklch(70% 0.19 28) 60%, transparent)',
+  'linear-gradient(to top, oklch(63% 0.2 150), oklch(76% 0.18 145) 60%, transparent)',
+  'linear-gradient(to top, #ff5600, #ff8a1f 60%, transparent)',
 ]
 
-/** Badge physics: a card on a real lanyard. Grab it anywhere and drag it
- *  around; the strap goes slack when you lift it and pulls taut at full
- *  length, the card swings around its clip, and when you let go gravity
- *  takes it back. Hold on for a moment and the card fills up and books. */
-function useBadge(rest: number, delay: number, onHold: () => void) {
+/** Badge physics: a pendulum on a retractable lanyard. It sways on its
+ *  own; grab it and swing it sideways, or pull it down and the strap pays
+ *  out of the reel (it never stretches). Keep it pulled down and the card
+ *  fills up and books that plan; let go and it reels back with a bounce. */
+function useBadge(baseDeg: number, delay: number, onHold: () => void) {
   const card = React.useRef<HTMLDivElement>(null)
-  const strap = React.useRef<SVGGElement>(null)
+  const strap = React.useRef<HTMLDivElement>(null)
   const [hold, setHold] = React.useState(0)
   const holdRef = React.useRef(onHold); holdRef.current = onHold
   React.useEffect(() => {
-    const el = card.current!, g = strap.current!
-    const paths = [...g.querySelectorAll('path')]
+    const b = card.current!, s = strap.current!
     const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const L = ROPE
-    let x = Math.sin((rest * Math.PI) / 180) * L, y = Math.cos((rest * Math.PI) / 180) * L, vx = 0, vy = 0
-    let rot = rest, rv = 0, tilt = 0
-    let drag = false, gx = 0, gy = 0, px = 0, py = 0, downAt = 0, fill = 0, fired = false, raf = 0, last = performance.now()
+    let ang = baseDeg, vel = 0, tilt = 0, drag = false, raf = 0, px = 0, py = 0, sx = 0, sy = 0, sa = 0, prev = 0, fill = 0, fired = false, last = performance.now()
+    let pull = 0, pv = 0
     const t0 = performance.now() + delay
-    const pivot = () => { const r = el.parentElement!.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top } }
     const frame = (t: number) => {
-      const dt = Math.min(0.033, (t - last) / 1000); last = t
+      const dt = Math.min(0.05, (t - last) / 1000); last = t
       if (drag) {
-        const p = pivot()
-        let tx = px - p.x - gx, ty = py - p.y - gy
-        const d = Math.hypot(tx, ty); if (d > L) { tx *= L / d; ty *= L / d }
-        vx = (tx - x) / dt * 0.5; vy = (ty - y) / dt * 0.5
-        x += (tx - x) * 0.5; y += (ty - y) * 0.5
-        if (t - downAt > 550 && !fired) { fill = Math.min(1, fill + dt / 1.5); setHold(fill); if (fill >= 1) { fired = true; holdRef.current() } }
+        const target = Math.max(baseDeg - 35, Math.min(baseDeg + 35, sa - (px - sx) * 0.12))
+        vel = (target - ang) * 0.25; ang += vel
+        tilt += ((px - prev) * 0.4 - tilt) * 0.2; prev = px
+        const raw = Math.max(0, py - sy)
+        const want = raw < 140 ? raw : 140 + (raw - 140) * 0.35 // the reel gets stiff near the end
+        pv = (Math.min(220, want) - pull) * 0.35; pull += pv
+        if (pull > 56 && !fired) { fill = Math.min(1, fill + dt / 1.1); setHold(fill); if (fill >= 1) { fired = true; holdRef.current() } }
+        else if (!fired && fill > 0) { fill = Math.max(0, fill - dt * 2); setHold(fill) }
       } else {
-        const s = (t - t0) / 1000
-        const breeze = RM ? 0 : Math.sin(s * 0.9) * 18 + Math.sin(s * 0.37) * 9
-        vy += 2200 * dt; vx += breeze * dt
-        vx *= Math.exp(-dt * 1.1); vy *= Math.exp(-dt * 1.1)
-        x += vx * dt; y += vy * dt
-        const d = Math.hypot(x, y)
-        if (d > L) { // the strap is taut: keep length, drop the outward speed
-          const nx = x / d, ny = y / d; x = nx * L; y = ny * L
-          const out = vx * nx + vy * ny; if (out > 0) { vx -= out * nx; vy -= out * ny }
-        }
-        if (fill > 0) { fill = Math.max(0, fill - dt * 2.2); setHold(fill) }
+        const sway = RM ? 0 : Math.sin((t - t0) / 1000 * 1.1) * 0.8 + Math.sin((t - t0) / 1000 * 0.47) * 0.35
+        vel += (-(ang - baseDeg - sway) * 0.012); vel *= 0.975; ang += vel
+        tilt *= 0.9
+        pv += -pull * 0.09; pv *= 0.8; pull += pv; if (Math.abs(pull) < 0.05 && Math.abs(pv) < 0.05) pull = 0
+        if (fill > 0) { fill = Math.max(0, fill - dt * 2.5); setHold(fill) }
       }
-      /* the card hangs along the strap and lags a little behind it */
-      const d = Math.hypot(x, y)
-      const taut = Math.min(1, d / L)
-      const want = (Math.atan2(-x, y) * 180) / Math.PI * taut + rest * (1 - taut)
-      rv += (want - rot) * 0.12; rv *= 0.82; rot += rv
-      tilt += (Math.max(-22, Math.min(22, -vx * 0.03)) - tilt) * 0.12
-      el.style.transform = `translate3d(${x.toFixed(2)}px, ${(y - L).toFixed(2)}px, 0) rotate(${rot.toFixed(3)}deg) rotateY(${tilt.toFixed(2)}deg)`
-      /* the strap: straight when taut, sagging into a curve when slack */
-      const sag = Math.sqrt(Math.max(0, L * L - d * d)) * 0.62
-      const mx = x / 2, my = y / 2 + sag
-      const dd = `M0 0 Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`
-      for (const p of paths) p.setAttribute('d', dd)
+      s.style.height = `${STRAP + Math.max(-12, pull)}px`
+      b.style.transform = `rotate(${ang.toFixed(3)}deg) rotateY(${Math.max(-18, Math.min(18, tilt)).toFixed(2)}deg)`
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
-    const down = (e: PointerEvent) => {
-      if ((e.target as HTMLElement).closest('a,button')) return
-      const p = pivot(); drag = true; fired = false; downAt = performance.now(); px = e.clientX; py = e.clientY
-      gx = e.clientX - p.x - x; gy = e.clientY - p.y - y
-      el.style.cursor = 'grabbing'; el.setPointerCapture(e.pointerId); sfx('grab')
-    }
+    const down = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('a,button')) return; drag = true; fired = false; px = prev = sx = e.clientX; py = sy = e.clientY; sa = ang; b.style.cursor = 'grabbing'; b.setPointerCapture(e.pointerId); sfx('grab') }
     const move = (e: PointerEvent) => { if (drag) { px = e.clientX; py = e.clientY } }
-    const up = () => { if (!drag) return; drag = false; el.style.cursor = '' }
-    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
-    return () => { cancelAnimationFrame(raf); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up) }
-  }, [rest, delay])
+    const up = () => { if (!drag) return; drag = false; b.style.cursor = ''; vel *= 1.6; pv = -pull * 0.25 }
+    b.addEventListener('pointerdown', down); b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
+    return () => { cancelAnimationFrame(raf); b.removeEventListener('pointerdown', down); b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up) }
+  }, [baseDeg, delay])
   return { card, strap, hold }
 }
 
@@ -103,7 +80,7 @@ export function bookCall(plan?: string) {
 
 function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
   const { dark } = useTheme()
-  const base = [3, -1.5, 1.5, -3][i]
+  const base = [2.2, -1, 1, -2.2][i]
   const { card, strap, hold } = useBadge(base, i * 900, () => { sfx('success'); bookCall(p.sk) })
   const Fig = FIGS[i]
   const featured = p.featured
@@ -113,85 +90,78 @@ function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
   React.useEffect(() => { if (hold > 0 && hold < 0.05) sfx('charge') }, [hold > 0]) // eslint-disable-line react-hooks/exhaustive-deps
   const done = hold >= 1
   return (
-    <div className="relative w-[250px]" style={{ paddingTop: ROPE }}>
-      {/* lanyard: woven orange strap with stitched edges, drawn along the rope */}
-      <svg aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 z-0 overflow-visible" width="1" height="1">
-        <defs><path id={`strap-${i}`} d="M0 0" /></defs>
-        <g ref={strap} fill="none" strokeLinecap="butt">
-          <path stroke="rgb(0 0 0 / .18)" strokeWidth="30" transform="translate(1.5 3)" />
-          <path stroke="var(--orange)" strokeWidth="26" />
-          <path stroke="rgb(255 255 255 / .5)" strokeWidth="21" strokeDasharray="3 3" />
-          <path stroke="var(--orange)" strokeWidth="19" />
-          <path stroke="rgb(0 0 0 / .1)" strokeWidth="19" strokeDasharray="1 2" />
-        </g>
-      </svg>
-      <div ref={card} className="relative z-[1] flex cursor-grab touch-none select-none flex-col items-center will-change-transform" style={{ transformOrigin: '50% 0', transformStyle: 'preserve-3d' }}>
-        {/* hardware: clip, ring, buckle */}
-        <span aria-hidden="true" className="-mt-1 h-[14px] w-[26px] rounded-[4px_4px_8px_8px]" style={{ background: METAL, boxShadow: `0 2px 4px rgba(0,0,0,.3), inset 0 1px 0 ${dark ? '#a1a1aa' : '#fff'}` }} />
-        <span aria-hidden="true" className="-mt-[3px] size-4 rounded-full border-[3.5px]" style={{ borderColor: dark ? '#52525b' : '#c3c7cf', boxShadow: 'inset 0 1px 1px rgba(0,0,0,.3)' }} />
-        <span aria-hidden="true" className="relative -mt-1 h-[30px] w-[20px] rounded-[10px_10px_7px_7px]" style={{ background: METAL, boxShadow: `0 4px 8px -2px rgba(0,0,0,.4), inset 0 1px 0 ${dark ? '#a1a1aa' : '#fff'}` }}><span className="absolute left-1 top-2 h-4 w-[3px] rounded bg-black/25" /></span>
-        <span aria-hidden="true" className="-mt-[3px] h-4 w-[54px] rounded-[6px_6px_3px_3px]" style={{ background: dark ? '#3f3f46' : 'rgba(255,255,255,.85)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.15), 0 3px 6px -2px rgba(0,0,0,.25)' }} />
-        {/* the card, in a metal frame; always a light card */}
-        <div className="relative -mt-1.5 rounded-[24px] p-[7px]" style={{ background: METAL, boxShadow: `0 44px 70px -36px rgba(0,0,0,${dark ? '.9' : '.45'}), inset 0 2px 0 ${dark ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.8)'}, 0 0 0 1px rgba(0,0,0,.12)` }}>
-          <article data-theme="light" className="relative flex w-[236px] flex-col gap-3.5 overflow-hidden rounded-[18px] px-4 pb-4 pt-6 text-[#171717]" style={{ background: '#fff', ['--accent' as string]: ACCENT[i], ['--hairline-plate' as string]: '#f8f8f8' }}>
-            <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-[18px]" style={{ background: 'linear-gradient(115deg, rgb(255 255 255 / .55) 0%, rgb(255 255 255 / 0) 28%, rgb(255 255 255 / 0) 70%, rgb(255 255 255 / .25) 100%)', boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / .06)' }} />
-            <span aria-hidden="true" className="absolute left-1/2 top-2.5 h-2.5 w-14 -translate-x-1/2 rounded-full" style={{ background: '#efefef', boxShadow: 'inset 0 1px 3px rgba(0,0,0,.3)' }} />
-            <div className="mt-1 flex items-center justify-between px-1">
-              <span className="flex items-center gap-1.5"><Logo className="h-[15px] w-auto" /><span className={cn('text-[8.5px] font-semibold tracking-[1.6px]', soft)}>{featured ? 'PARTNER' : 'SPRINT'}</span></span>
-              <span className={cn('text-[10.5px] tabular-nums tracking-[1px]', soft)}>{IDS[i]}</span>
+    <div ref={card} className="flex cursor-grab touch-none select-none flex-col items-center" style={{ transformOrigin: '50% 0', transform: `rotate(${base}deg)`, transformStyle: 'preserve-3d' }}>
+      {/* lanyard: woven strap folded through the clip; it pays out of the reel */}
+      <div ref={strap} aria-hidden="true" className="relative w-[28px] overflow-hidden rounded-b-[3px]" style={{ height: STRAP, background: 'var(--orange)', boxShadow: 'inset 3px 0 4px -2px rgb(0 0 0 / .25), inset -3px 0 4px -2px rgb(0 0 0 / .25), 0 8px 14px -8px rgb(0 0 0 / .4)' }}>
+        <span className="absolute inset-0 opacity-25" style={{ backgroundImage: 'repeating-linear-gradient(0deg, rgb(0 0 0 / .35) 0 1px, transparent 1px 3px)' }} />
+        <span className="absolute inset-y-0 left-[3px] border-l border-dashed border-white/35" /><span className="absolute inset-y-0 right-[3px] border-r border-dashed border-white/35" />
+        <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[8.5px] font-bold tracking-[3px] text-white/85" style={{ writingMode: 'vertical-rl' }}>AAROH · AAROH · AAROH · AAROH · AAROH · AAROH · AAROH · AAROH</span>
+      </div>
+      {/* hardware */}
+      <span aria-hidden="true" className="-mt-1 h-[14px] w-[26px] rounded-[4px_4px_8px_8px]" style={{ background: METAL, boxShadow: `0 2px 4px rgba(0,0,0,.3), inset 0 1px 0 ${dark ? '#a1a1aa' : '#fff'}` }} />
+      <span aria-hidden="true" className="-mt-[3px] size-4 rounded-full border-[3.5px]" style={{ borderColor: dark ? '#52525b' : '#c3c7cf', boxShadow: 'inset 0 1px 1px rgba(0,0,0,.3)' }} />
+      <span aria-hidden="true" className="relative -mt-1 h-[32px] w-[20px] rounded-[10px_10px_7px_7px]" style={{ background: METAL, boxShadow: `0 4px 8px -2px rgba(0,0,0,.4), inset 0 1px 0 ${dark ? '#a1a1aa' : '#fff'}` }}><span className="absolute left-1 top-2 h-4 w-[3px] rounded bg-black/25" /></span>
+      <span aria-hidden="true" className="-mt-[3px] h-4 w-[54px] rounded-[6px_6px_3px_3px]" style={{ background: dark ? '#3f3f46' : 'rgba(255,255,255,.85)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.15), 0 3px 6px -2px rgba(0,0,0,.25)' }} />
+      {/* the card, in a metal frame; always a light card */}
+      <div className="relative -mt-1.5 rounded-[24px] p-[7px]" style={{ background: METAL, boxShadow: `0 44px 70px -36px rgba(0,0,0,${dark ? '.9' : '.45'}), inset 0 2px 0 ${dark ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.8)'}, 0 0 0 1px rgba(0,0,0,.12)` }}>
+        <article data-theme="light" className="relative flex w-[236px] flex-col gap-3.5 overflow-hidden rounded-[18px] px-4 pb-4 pt-6 text-[#171717]" style={{ background: '#fff', ['--accent' as string]: ACCENT[i], ['--hairline-plate' as string]: '#f8f8f8' }}>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-[18px]" style={{ background: 'linear-gradient(115deg, rgb(255 255 255 / .55) 0%, rgb(255 255 255 / 0) 28%, rgb(255 255 255 / 0) 70%, rgb(255 255 255 / .25) 100%)', boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / .06)' }} />
+          <span aria-hidden="true" className="absolute left-1/2 top-2.5 h-2.5 w-14 -translate-x-1/2 rounded-full" style={{ background: '#efefef', boxShadow: 'inset 0 1px 3px rgba(0,0,0,.3)' }} />
+          <div className="mt-1 flex items-center justify-between px-1">
+            <span className="flex items-center gap-1.5"><Logo className="h-[15px] w-auto" /><span className={cn('text-[8.5px] font-semibold tracking-[1.6px]', soft)}>{featured ? 'PARTNER' : 'SPRINT'}</span></span>
+            <span className={cn('text-[10.5px] tabular-nums tracking-[1px]', soft)}>{IDS[i]}</span>
+          </div>
+          <div className="relative rounded-[12px] px-2 py-1" style={{ background: 'rgba(0,0,0,.025)' }}>
+            {['-left-0.5 -top-0.5 border-l border-t rounded-tl-[6px]', '-right-0.5 -top-0.5 border-r border-t rounded-tr-[6px]', '-bottom-0.5 -left-0.5 border-b border-l rounded-bl-[6px]', '-bottom-0.5 -right-0.5 border-b border-r rounded-br-[6px]'].map((c) => <span key={c} className={cn('absolute size-3', c)} style={{ borderColor: ACCENT[i] }} />)}
+            <Fig accent={ACCENT[i]} />
+          </div>
+          <div className="flex items-end justify-between gap-2 px-1">
+            <div className="min-w-0">
+              <b className="block font-serif text-[27px] font-semibold italic leading-none tracking-[-0.03em]" style={{ color: ACCENT[i] }}>{p.sk}</b>
+              <span className={cn('mt-1 block text-[12px]', soft)}>“{p.meaning}” · {p.name}</span>
             </div>
-            <div className="relative rounded-[12px] px-2 py-1" style={{ background: 'rgba(0,0,0,.025)' }}>
-              {['-left-0.5 -top-0.5 border-l border-t rounded-tl-[6px]', '-right-0.5 -top-0.5 border-r border-t rounded-tr-[6px]', '-bottom-0.5 -left-0.5 border-b border-l rounded-bl-[6px]', '-bottom-0.5 -right-0.5 border-b border-r rounded-br-[6px]'].map((c) => <span key={c} className={cn('absolute size-3', c)} style={{ borderColor: ACCENT[i] }} />)}
-              <Fig accent={ACCENT[i]} />
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>CLEARANCE · L{LEVEL[i]}</span>
+              <span className="flex gap-1">{[0, 1, 2].map((k) => <i key={k} className="h-1.5 w-3.5 rounded-[2px]" style={{ background: k < LEVEL[i] ? ACCENT[i] : line }} />)}</span>
             </div>
-            <div className="flex items-end justify-between gap-2 px-1">
-              <div className="min-w-0">
-                <b className="block font-serif text-[27px] font-semibold italic leading-none tracking-[-0.03em]" style={{ color: ACCENT[i] }}>{p.sk}</b>
-                <span className={cn('mt-1 block text-[12px]', soft)}>“{p.meaning}” · {p.name}</span>
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>CLEARANCE · L{LEVEL[i]}</span>
-                <span className="flex gap-1">{[0, 1, 2].map((k) => <i key={k} className="h-1.5 w-3.5 rounded-[2px]" style={{ background: k < LEVEL[i] ? ACCENT[i] : line }} />)}</span>
-              </div>
+          </div>
+          <div className="flex items-end justify-between border-t border-dashed px-1 pt-3" style={{ borderColor: line }}>
+            <div>
+              <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>FEE</span>
+              <p className="text-[28px] font-semibold leading-none tracking-[-0.05em]">{p.price}<span className={cn('text-[13px] font-normal', soft)}>{p.per}</span></p>
             </div>
-            <div className="flex items-end justify-between border-t border-dashed px-1 pt-3" style={{ borderColor: line }}>
-              <div>
-                <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>FEE</span>
-                <p className="text-[28px] font-semibold leading-none tracking-[-0.05em]">{p.price}<span className={cn('text-[13px] font-normal', soft)}>{p.per}</span></p>
-              </div>
-              <div className="text-right">
-                <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>TIMELINE</span>
-                <p className="text-[12.5px]">{p.time.replace(' · pause anytime', '')}</p>
-              </div>
+            <div className="text-right">
+              <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>TIMELINE</span>
+              <p className="text-[12.5px]">{p.time.replace(' · pause anytime', '')}</p>
             </div>
-            <ul className="flex flex-col gap-1.5 px-1">
-              {p.items.map((it) => <li key={it} className="flex items-start gap-2 text-[12.5px] leading-snug text-black/75"><Check className="mt-[2px] shrink-0" />{it}</li>)}
-            </ul>
-            <div aria-hidden="true" className="flex h-6 items-end gap-[2px] px-1 opacity-60">
-              {Array.from({ length: 40 }, (_, k) => <i key={k} className="bg-black" style={{ width: (k * 7) % 5 === 0 ? 3 : 1, height: '100%' }} />)}
-            </div>
-            <button type="button" onClick={() => bookCall(p.sk)} className={cn('group/h relative z-20 flex h-10 items-center justify-center gap-1.5 overflow-hidden rounded-full text-[13.5px] font-semibold text-white transition-[background-color,box-shadow] duration-300', featured ? 'bg-orange hover:bg-[#ff6a1f]' : 'bg-[#171717] hover:bg-[#2a2a2a]')} style={{ boxShadow: 'inset 0 1px 0 rgb(255 255 255 / .18), 0 6px 14px -8px rgb(0 0 0 / .6)' }}>
-              Hire {p.sk}
-              <span className="relative inline-block h-[15px] w-[15px] overflow-hidden">
-                <Arrow className="absolute inset-0 transition-transform duration-300 group-hover/h:translate-x-[120%]" />
-                <Arrow className="absolute inset-0 -translate-x-[120%] transition-transform duration-300 group-hover/h:translate-x-0" />
-              </span>
-            </button>
+          </div>
+          <ul className="flex flex-col gap-1.5 px-1">
+            {p.items.map((it) => <li key={it} className="flex items-start gap-2 text-[12.5px] leading-snug text-black/75"><Check className="mt-[2px] shrink-0" />{it}</li>)}
+          </ul>
+          <div aria-hidden="true" className="flex h-6 items-end gap-[2px] px-1 opacity-60">
+            {Array.from({ length: 40 }, (_, k) => <i key={k} className="bg-black" style={{ width: (k * 7) % 5 === 0 ? 3 : 1, height: '100%' }} />)}
+          </div>
+          <button type="button" onClick={() => bookCall(p.sk)} className={cn('group/h relative z-20 flex h-10 items-center justify-center gap-1.5 overflow-hidden rounded-full text-[13.5px] font-semibold text-white transition-[background-color,box-shadow] duration-300', featured ? 'bg-orange hover:bg-[#ff6a1f]' : 'bg-[#171717] hover:bg-[#2a2a2a]')} style={{ boxShadow: 'inset 0 1px 0 rgb(255 255 255 / .18), 0 6px 14px -8px rgb(0 0 0 / .6)' }}>
+            Hire {p.sk}
+            <span className="relative inline-block h-[15px] w-[15px] overflow-hidden">
+              <Arrow className="absolute inset-0 transition-transform duration-300 group-hover/h:translate-x-[120%]" />
+              <Arrow className="absolute inset-0 -translate-x-[120%] transition-transform duration-300 group-hover/h:translate-x-0" />
+            </span>
+          </button>
 
-            {/* hold to book: a wash in the plan's colour rises from the bottom */}
-            <div aria-hidden={hold === 0} className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-[18px]">
-              <div className="absolute inset-x-0 bottom-0" style={{ height: `${Math.min(100, hold * 118)}%`, background: WASH[i], opacity: hold > 0 ? 0.78 : 0, mixBlendMode: 'plus-lighter', transition: 'opacity .25s' }} />
-              <div className="absolute inset-x-0 bottom-0" style={{ height: `${Math.min(100, hold * 118)}%`, background: WASH[i], opacity: hold > 0 ? 0.55 : 0, transition: 'opacity .25s' }} />
-              {hold > 0 && (
-                <div className="absolute inset-x-0 bottom-6 px-4 text-center text-white" style={{ opacity: Math.min(1, hold * 3), textShadow: '0 1px 12px rgb(0 0 0 / .2)' }}>
-                  <p className="text-[12px] font-medium uppercase tracking-[2px] opacity-85">{done ? 'Got it' : 'Keep holding'}</p>
-                  <p className="mt-1.5 text-[26px] font-semibold leading-[1.02] tracking-[-0.04em]">{done ? `Booking ${p.sk}…` : <>to book <span className="font-serif italic">{p.sk}</span></>}</p>
-                  <div className="mx-auto mt-3 h-[3px] w-24 overflow-hidden rounded-full bg-white/30"><i className="block h-full rounded-full bg-white" style={{ width: `${hold * 100}%` }} /></div>
-                </div>
-              )}
-            </div>
-          </article>
-        </div>
+          {/* pull and hold to book: a wash in the plan's colour rises from the bottom */}
+          <div aria-hidden={hold === 0} className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-[18px]">
+            <div className="absolute inset-x-0 bottom-0" style={{ height: `${Math.min(100, hold * 118)}%`, background: WASH[i], opacity: hold > 0 ? 0.55 : 0, mixBlendMode: 'plus-lighter', transition: 'opacity .25s' }} />
+            <div className="absolute inset-x-0 bottom-0" style={{ height: `${Math.min(100, hold * 118)}%`, background: WASH[i], opacity: hold > 0 ? 0.5 : 0, transition: 'opacity .25s' }} />
+            {hold > 0 && (
+              <div className="absolute inset-x-0 bottom-6 px-4 text-center text-white" style={{ opacity: Math.min(1, hold * 3), textShadow: '0 1px 14px rgb(0 0 0 / .18)' }}>
+                <p className="text-[11.5px] font-semibold uppercase tracking-[2px] opacity-85">{done ? 'Here we go' : 'Keep holding'}</p>
+                <p className="mt-1.5 text-[26px] font-semibold leading-[1.02] tracking-[-0.04em]">{done ? <>Booking <span className="font-serif italic">{p.sk}</span>…</> : <>to book <span className="font-serif italic">{p.sk}</span></>}</p>
+                <div className="mx-auto mt-3 h-[3px] w-24 overflow-hidden rounded-full bg-white/30"><i className="block h-full rounded-full bg-white" style={{ width: `${hold * 100}%` }} /></div>
+              </div>
+            )}
+          </div>
+        </article>
       </div>
     </div>
   )
@@ -209,7 +179,7 @@ export function Pricing() {
           <span aria-hidden="true" className="absolute inset-x-6 top-0 z-10 h-3 rounded-full" style={{ background: METAL, boxShadow: '0 6px 12px -4px rgba(0,0,0,.35)' }} />
           <span aria-hidden="true" className="absolute -top-1 left-4 z-10 size-5 rounded-full" style={{ background: METAL, boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
           <span aria-hidden="true" className="absolute -top-1 right-4 z-10 size-5 rounded-full" style={{ background: METAL, boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
-          <div className="relative flex flex-wrap items-start justify-center gap-x-6 gap-y-14 pt-1.5" style={{ perspective: 1200 }}>
+          <div className="relative flex flex-wrap items-start justify-center gap-x-8 gap-y-12 pt-1.5" style={{ perspective: 1200 }}>
             {pricing.plans.map((p, i) => <Badge key={p.sk} p={p} i={i} />)}
           </div>
         </div>

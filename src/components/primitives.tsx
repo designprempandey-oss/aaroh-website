@@ -45,10 +45,12 @@ export function RevealItem({ children, className, as = 'div' }: { children: Reac
 /* --------------------- Section label (beam pill) --------------------- */
 export function SectionLabel({ icon, children }: { icon?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <span className="beam">
-      <span className="relative z-[1] inline-flex h-8 items-center gap-2 rounded-full border border-line bg-card px-3.5 text-[13.5px] font-medium text-ink-2">
-        {icon && <span className="grid size-4 place-items-center text-muted">{icon}</span>}
-        {children}
+    <span className="beam group/chip cursor-default transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] hover:-translate-y-0.5">
+      <span className="relative z-[1] inline-flex h-8 items-center gap-2 overflow-hidden rounded-full border border-line bg-card px-3.5 text-[13.5px] font-medium text-ink-2 transition-[color,border-color,box-shadow] duration-300 group-hover/chip:border-line-2 group-hover/chip:text-ink group-hover/chip:shadow-[var(--shadow)]">
+        {/* a soft sheen sweeps across on hover */}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/50 to-transparent opacity-0 transition-[transform,opacity] duration-700 group-hover/chip:translate-x-[300%] group-hover/chip:opacity-100 dark:via-white/10" />
+        {icon && <span className="grid size-4 place-items-center text-muted transition-[color,transform] duration-500 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover/chip:-rotate-12 group-hover/chip:scale-115 group-hover/chip:text-orange">{icon}</span>}
+        <span className="relative">{children}</span>
       </span>
     </span>
   )

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "pullcord/pullcord.css";
 @import "./styles/fabric.css";
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /* ---------------------------------------------------------------
    Fonts — same as the original site: Inter Display + Source Serif 4

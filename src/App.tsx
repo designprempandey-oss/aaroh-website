@@ -30,7 +30,7 @@ function switchTheme(next: boolean, setDark: (v: boolean) => void) {
   root.classList.add('vt-theme')
   const vt = doc.startViewTransition(apply)
   vt.ready.then(() => {
-    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 900, easing: 'cubic-bezier(.65,0,.25,1)', pseudoElement: '::view-transition-new(root)' })
+    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 520, easing: 'cubic-bezier(.55,0,.2,1)', pseudoElement: '::view-transition-new(root)' })
   })
   vt.finished.finally(() => root.classList.remove('vt-theme'))
 }

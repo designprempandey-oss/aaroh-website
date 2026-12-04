@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { motion, animate, useInView, useMotionValue, useTransform, type MotionValue } from 'motion/react'
+import { motion, animate, useInView, useMotionValue, useTransform, useMotionTemplate } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { CheckmarkBadge01Icon } from '@hugeicons/core-free-icons'
 import { guarantee } from '@/content'
@@ -47,31 +47,6 @@ function Words({ parts, start, go }: { parts: Part[]; start: number; go: boolean
 
 const INK = '#1f1d1a', SOFT = '#6f685d'
 const PAPER: React.CSSProperties = { backgroundImage: `url(${asset('images/paper.jpg')})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-const N = 6 // the turning page bends in this many strips
-
-/** One strip of the turning page. Strips hang off each other's right
- *  edge, so small extra angles add up to a real curl. */
-function Strip({ k, r0, bend, front, back }: { k: number; r0: MotionValue<number>; bend: MotionValue<number>; front: React.ReactNode; back: React.ReactNode }) {
-  const rot = useTransform(k === 0 ? r0 : bend, (v) => -v)
-  const world = useTransform([r0, bend], ([a, b]: number[]) => a + k * b)
-  const shadeF = useTransform(world, (w) => Math.max(0, Math.sin((w * Math.PI) / 180)) * 0.28 + Math.max(0, -Math.cos((w * Math.PI) / 180)) * 0.2)
-  const shadeB = useTransform(world, (w) => Math.max(0, Math.cos((w * Math.PI) / 180)) * 0.3)
-  const face: React.CSSProperties = { position: 'absolute', inset: 0, overflow: 'hidden', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }
-  return (
-    <motion.div style={{ position: 'absolute', top: 0, left: k === 0 ? 0 : '100%', width: k === 0 ? `${100 / N}%` : '100%', height: '100%', transformOrigin: '0 50%', rotateY: rot, transformStyle: 'preserve-3d' }}>
-      <div style={face}>
-        <div style={{ position: 'absolute', top: 0, height: '100%', left: `${-k * 100}%`, width: `${N * 100}%` }}>{front}</div>
-        <motion.span style={{ position: 'absolute', inset: 0, background: '#000', opacity: shadeF, pointerEvents: 'none' }} />
-      </div>
-      <div style={{ ...face, transform: 'rotateY(180deg)' }}>
-        <div style={{ position: 'absolute', top: 0, height: '100%', left: `${-(N - 1 - k) * 100}%`, width: `${N * 100}%` }}>{back}</div>
-        <motion.span style={{ position: 'absolute', inset: 0, background: '#000', opacity: shadeB, pointerEvents: 'none' }} />
-      </div>
-      {k < N - 1 && <Strip k={k + 1} r0={r0} bend={bend} front={front} back={back} />}
-    </motion.div>
-  )
-}
-
 function Letter({ go, total, starts }: { go: boolean; total: number; starts: number[] }) {
   return (
     <article className="absolute inset-0 px-6 pb-7 pt-7 md:px-9 md:pt-9" style={{ ...PAPER, color: INK }}>
@@ -91,19 +66,8 @@ function Letter({ go, total, starts }: { go: boolean; total: number; starts: num
         </svg>
         <p className="font-hand text-[15px]" style={{ color: SOFT }}>Prem, founder of Aaroh</p>
       </div>
-      <span aria-hidden="true" className="absolute bottom-4 right-5 font-hand text-[14px]" style={{ color: SOFT }}>1 / 2</span>
+      <span aria-hidden="true" className="absolute bottom-4 left-6 font-hand text-[14px] md:left-9" style={{ color: SOFT }}>1 / 2</span>
     </article>
-  )
-}
-
-/** The back of page one: plain paper with the ink faintly showing through. */
-function PageBack({ go, total, starts }: { go: boolean; total: number; starts: number[] }) {
-  return (
-    <div className="absolute inset-0" style={PAPER}>
-      <div className="absolute inset-0 opacity-[.07] blur-[.4px]" style={{ transform: 'scaleX(-1)' }}><Letter go={go} total={total} starts={starts} /></div>
-      <div className="absolute inset-0" style={{ ...PAPER, opacity: 0.6 }} />
-      <p className="absolute bottom-8 left-8 right-8 font-hand text-[17px] leading-snug" style={{ color: SOFT }}>P.S. No small print hiding anywhere. It’s all on the next page, in plain words.</p>
-    </div>
   )
 }
 
@@ -124,66 +88,118 @@ function FinePrint() {
         ))}
       </ol>
       <p className="mt-5 font-hand text-[16px]" style={{ color: SOFT }}>No forms. No awkward call. Just tell me.</p>
-      <span aria-hidden="true" className="absolute bottom-4 right-5 font-hand text-[14px]" style={{ color: SOFT }}>2 / 2</span>
+      <span aria-hidden="true" className="absolute bottom-4 left-6 font-hand text-[14px] md:left-9" style={{ color: SOFT }}>2 / 2</span>
     </article>
+  )
+}
+
+/* A sheet in the stack. The front one can be peeled from its bottom-right
+   corner: the corner curls up over the sheet (the fold line moves in as
+   you drag) and shows the sheet underneath through the gap. */
+type Pose = { x: number; y: number; r: number; s: number }
+const FRONT: Pose = { x: 0, y: 0, r: -0.8, s: 1 }
+const BACK: Pose = { x: 16, y: 14, r: 2.2, s: 0.975 }
+
+function Sheet({ front, peel, size, children, pose }: { front: boolean; peel: ReturnType<typeof useMotionValue<number>>; size: { w: number; h: number }; children: React.ReactNode; pose: { x: ReturnType<typeof useMotionValue<number>>; y: ReturnType<typeof useMotionValue<number>>; r: ReturnType<typeof useMotionValue<number>>; s: ReturnType<typeof useMotionValue<number>> } }) {
+  const p = useTransform(peel, (v) => (front ? v : 0))
+  const clip = useMotionTemplate`polygon(0 0, 100% 0, 100% calc(100% - ${p}px), calc(100% - ${p}px) 100%, 0 100%)`
+  const { w: W, h: H } = size
+  const flap = useTransform(p, (v) => {
+    if (v < 1) return ''
+    const ax = W, ay = H - v, bx = W - v, by = H, tx = W - v * 1.02, ty = H - v * 1.02
+    return `M${ax} ${ay} Q ${W - v * 0.42} ${H - v * 0.86} ${tx} ${ty} Q ${W - v * 0.86} ${H - v * 0.42} ${bx} ${by} Z`
+  })
+  const shadow = useTransform(p, (v) => {
+    if (v < 1) return ''
+    const o = v * 0.12
+    return `M${W} ${H - v} Q ${W - v * 0.42 - o} ${H - v * 0.86 + o} ${W - v * 1.02 - o} ${H - v * 1.02 + o * 1.4} Q ${W - v * 0.86 - o} ${H - v * 0.42 + o} ${W - v} ${H} Z`
+  })
+  const fx1 = useTransform(p, (v) => W - v / 2), fy1 = useTransform(p, (v) => H - v / 2)
+  const fx2 = useTransform(p, (v) => W - v), fy2 = useTransform(p, (v) => H - v)
+  return (
+    <motion.div className="absolute inset-0" style={{ x: pose.x, y: pose.y, rotate: pose.r, scale: pose.s, zIndex: front ? 2 : 1 }}>
+      <motion.div className="absolute inset-0 rounded-[3px] shadow-[0_24px_50px_-24px_rgba(0,0,0,.45),0_2px_4px_rgba(0,0,0,.06)]" style={{ clipPath: clip, WebkitClipPath: clip }}>
+        {children}
+        {/* the sheet darkens a touch near the fold */}
+        <motion.span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: useMotionTemplate`linear-gradient(135deg, transparent calc(100% - ${p}px * 1.9), rgb(0 0 0 / .14) calc(100% - ${p}px * 0.72), transparent calc(100% - ${p}px * 0.7))` }} />
+      </motion.div>
+      {front && W > 0 && (
+        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-visible" width={W} height={H}>
+          <defs>
+            <motion.linearGradient id="curl" gradientUnits="userSpaceOnUse" x1={fx1} y1={fy1} x2={fx2} y2={fy2}>
+              <stop offset="0" stopColor="#cfc8bc" />
+              <stop offset=".35" stopColor="#f6f2ea" />
+              <stop offset=".7" stopColor="#ffffff" />
+              <stop offset="1" stopColor="#e6dfd3" />
+            </motion.linearGradient>
+            <filter id="curl-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
+          </defs>
+          <motion.path d={shadow} fill="rgb(0 0 0 / .32)" filter="url(#curl-blur)" />
+          <motion.path d={flap} fill="url(#curl)" stroke="rgb(0 0 0 / .06)" strokeWidth={0.6} />
+        </svg>
+      )}
+    </motion.div>
   )
 }
 
 export function Guarantee() {
   const ref = React.useRef<HTMLDivElement>(null)
-  const page = React.useRef<HTMLDivElement>(null)
+  const box = React.useRef<HTMLDivElement>(null)
   const inView = useInView(ref, { once: true, margin: '-20%' })
-  const [wide, setWide] = React.useState(false)
-  React.useEffect(() => { const m = window.matchMedia('(min-width: 900px)'); const on = () => setWide(m.matches); on(); m.addEventListener('change', on); return () => m.removeEventListener('change', on) }, [])
-  const a = useMotionValue(0)              // how far page one has turned, 0..180
-  const [turned, setTurned] = React.useState(false)
-  const bend = useTransform(a, (v) => Math.sin((v * Math.PI) / 180) * 9)
-  const r0 = useTransform([a, bend], ([v, b]: number[]) => Math.max(0, v - (N - 1) * b * 0.9))
-  const shift = useTransform(a, (v) => (wide ? `${-50 * (1 - v / 180)}%` : '0%'))
-  const cast = useTransform(a, (v) => Math.sin((v * Math.PI) / 180) * 0.45)
+  const [size, setSize] = React.useState({ w: 0, h: 0 })
+  React.useLayoutEffect(() => { const el = box.current!; const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight })); ro.observe(el); return () => ro.disconnect() }, [])
+  const [top, setTop] = React.useState(0) // which sheet is on top: 0 letter, 1 fine print
+  const peel = useMotionValue(0)
+  const poses = [
+    { x: useMotionValue(FRONT.x), y: useMotionValue(FRONT.y), r: useMotionValue(FRONT.r), s: useMotionValue(FRONT.s) },
+    { x: useMotionValue(BACK.x), y: useMotionValue(BACK.y), r: useMotionValue(BACK.r), s: useMotionValue(BACK.s) },
+  ]
+  const busy = React.useRef(false)
   const starts: number[] = []
   const total = PARAS.reduce((acc, p) => { starts.push(acc); return acc + p.reduce((x, y) => x + wordsOf(y), 0) }, 0)
+  const REST = 34
+  const maxPeel = () => Math.min(size.w, size.h) * 0.92
 
-  const settle = (to: boolean, v = 0) => { setTurned(to); sfx('paper'); animate(a, to ? 180 : 0, { type: 'spring', stiffness: 60, damping: 14, velocity: v }) }
-  const drag = React.useRef<{ x: number; a: number; moved: boolean; t: number; lx: number } | null>(null)
-  const down = (e: React.PointerEvent) => { drag.current = { x: e.clientX, a: a.get(), moved: false, t: performance.now(), lx: e.clientX }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) }
+  const to = (pose: (typeof poses)[number], p: Pose, o: object = {}) => Promise.all([animate(pose.x, p.x, o), animate(pose.y, p.y, o), animate(pose.r, p.r, o), animate(pose.s, p.s, o)])
+  const swap = async () => {
+    if (busy.current) return
+    busy.current = true; sfx('paper')
+    const a = poses[top], b = poses[1 - top]
+    await animate(peel, maxPeel(), { duration: 0.28, ease: [0.4, 0, 0.6, 1] })
+    /* the peeled sheet lifts off to the side… */
+    await to(a, { x: size.w * 0.62, y: -36, r: 9, s: 1.02 }, { duration: 0.34, ease: [0.3, 0, 0.3, 1] })
+    peel.set(0); setTop(1 - top)
+    /* …and slides in behind, while the other comes forward */
+    to(b, FRONT, { type: 'spring', stiffness: 220, damping: 24 })
+    await to(a, BACK, { type: 'spring', stiffness: 160, damping: 20 })
+    busy.current = false
+  }
+  const drag = React.useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const down = (e: React.PointerEvent) => { if (busy.current) return; drag.current = { x: e.clientX, y: e.clientY, moved: false }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) }
   const move = (e: React.PointerEvent) => {
     const d = drag.current; if (!d) return
-    const dx = e.clientX - d.x
-    if (Math.abs(dx) > 4) d.moved = true
-    const w = page.current?.offsetWidth || 460
-    a.set(Math.max(0, Math.min(180, d.a - (dx / w) * 160)))
-    d.lx = e.clientX; d.t = performance.now()
+    const pull = (d.x - e.clientX + d.y - e.clientY) * 0.75
+    if (Math.abs(pull) > 6) d.moved = true
+    peel.set(Math.max(REST, Math.min(maxPeel(), REST + pull)))
   }
   const up = () => {
     const d = drag.current; drag.current = null; if (!d) return
-    if (!d.moved) return settle(!turned)
-    settle(a.get() > 90)
+    if (!d.moved || peel.get() > maxPeel() * 0.4) return void swap()
+    animate(peel, REST, { type: 'spring', stiffness: 260, damping: 18 })
   }
-  const peel = (on: boolean) => { if (!drag.current && !turned) animate(a, on ? 12 : 0, { type: 'spring', stiffness: 160, damping: 18 }) }
+  const hover = (on: boolean) => { if (!drag.current && !busy.current) animate(peel, on ? REST : 0, { type: 'spring', stiffness: 260, damping: 18 }) }
 
+  const sheets = [<Letter key="l" go={inView} total={total} starts={starts} />, <FinePrint key="f" />]
   return (
     <Rail id="guarantee" inner="px-5 py-16 md:px-10 md:py-20">
       <SectionHead label={guarantee.eyebrow} icon={<HugeiconsIcon icon={CheckmarkBadge01Icon} size={16} />} title={['You shouldn’t carry the risk.', 'So we do.']} />
-
-      <motion.div ref={ref} initial={{ y: 40, opacity: 0 }} animate={inView ? { y: 0, opacity: 1 } : {}} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-        className="relative mx-auto mt-10" style={{ width: wide ? 'min(940px, 100%)' : 'min(460px, 100%)', perspective: 2200 }}>
-        <motion.div className="relative ml-auto" style={{ width: wide ? '50%' : '100%', x: shift, transformStyle: 'preserve-3d' }}>
-          <div ref={page} className="relative aspect-[1/1.85] w-full min-[420px]:aspect-[1/1.6] min-[900px]:aspect-[1/1.32]">
-            {/* page two, under page one */}
-            <div className="absolute inset-0 rounded-[2px] shadow-[0_18px_40px_-20px_rgba(0,0,0,.4),0_1px_3px_rgba(0,0,0,.08)]" style={{ transform: 'rotate(.8deg) translate(4px, 5px)' }} onClick={() => turned && settle(false)}>
-              <FinePrint />
-              <motion.span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ opacity: cast, background: 'linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,0) 45%)' }} />
-            </div>
-            {/* page one turns over around its left edge */}
-            <motion.div role="button" tabIndex={0} aria-label={turned ? 'Turn the page back' : 'Turn the page'} aria-pressed={turned} data-nosfx
-              onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerEnter={() => peel(true)} onPointerLeave={() => peel(false)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); settle(!turned) } }}
-              className="absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing" style={{ transformStyle: 'preserve-3d' }}>
-              <Strip k={0} r0={r0} bend={bend} front={<Letter go={inView} total={total} starts={starts} />} back={<PageBack go={inView} total={total} starts={starts} />} />
-            </motion.div>
-          </div>
-        </motion.div>
+      <motion.div ref={ref} initial={{ y: 40, opacity: 0 }} animate={inView ? { y: 0, opacity: 1 } : {}} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto mt-10 w-full max-w-[540px]">
+        <div ref={box} role="button" tabIndex={0} aria-label={top === 0 ? 'Peel the letter to read the fine print' : 'Peel the fine print to read the letter'} data-nosfx
+          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerEnter={() => hover(true)} onPointerLeave={() => hover(false)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); swap() } }}
+          className="relative aspect-[1/1.7] w-full cursor-grab touch-pan-y select-none active:cursor-grabbing min-[420px]:aspect-[1/1.45] sm:aspect-[1/1.15]">
+          {[0, 1].map((k) => <Sheet key={k} front={top === k} peel={peel} size={size} pose={poses[k]}>{sheets[k]}</Sheet>)}
+        </div>
       </motion.div>
     </Rail>
   )
