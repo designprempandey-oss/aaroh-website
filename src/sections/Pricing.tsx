@@ -1,0 +1,274 @@
+import * as React from 'react'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { Tag01Icon, BalanceScaleIcon, Money03Icon, Clock01Icon, Layers01Icon, Search01Icon, Shield01Icon, UserIcon, Building03Icon, UserAccountIcon, Cancel01Icon } from '@hugeicons/core-free-icons'
+import { Aakar, Arambh, Shilpa, Sarathi } from '@/components/figures'
+import { pricing, compare } from '@/content'
+import { Rail, SectionHead, Reveal, RevealItem, Check, Logo, Arrow } from '@/components/primitives'
+import { useTheme } from '@/lib/theme'
+import { sfx } from '@/lib/sfx'
+import { cn } from '@/lib/utils'
+
+/* Metal finish for the hardware (rail, clip, ring, buckle): a brushed-steel
+   ramp is the one place a gradient belongs: it IS the material. */
+const SILVER = 'linear-gradient(145deg,#ffffff 0%,#c9ccd3 22%,#f6f7f9 44%,#a9adb6 66%,#eef0f3 84%,#b9bdc6 100%)'
+const GUNMETAL = 'linear-gradient(145deg,#71717a 0%,#27272a 22%,#52525b 44%,#18181b 66%,#3f3f46 84%,#27272a 100%)'
+const FIGS = [Aakar, Arambh, Shilpa, Sarathi]
+const ACCENT = ['var(--blue)', 'var(--red)', 'var(--green)', 'var(--orange)']
+const IDS = ['AA-035', 'AA-045', 'AA-060', 'AA-500']
+const LEVEL = [1, 2, 3, 3]
+const ROPE = 150 // lanyard length, px: it bends, it never stretches
+/* hold-to-book washes, one per plan (Aakar blue, Arambh red, Shilpa green, Sarathi orange) */
+const WASH = [
+  'linear-gradient(to top, oklch(62% 0.19 250), oklch(72% 0.15 230) 55%, transparent)',
+  'linear-gradient(to top, oklch(60% 0.23 18), oklch(70% 0.19 30) 55%, transparent)',
+  'linear-gradient(to top, oklch(64% 0.2 150), oklch(78% 0.18 140) 55%, transparent)',
+  'linear-gradient(to top, #ff5600, #ff8a1f 55%, transparent)',
+]
+
+/** Badge physics: a card on a real lanyard. Grab it anywhere and drag it
+ *  around; the strap goes slack when you lift it and pulls taut at full
+ *  length, the card swings around its clip, and when you let go gravity
+ *  takes it back. Hold on for a moment and the card fills up and books. */
+function useBadge(rest: number, delay: number, onHold: () => void) {
+  const card = React.useRef<HTMLDivElement>(null)
+  const strap = React.useRef<SVGGElement>(null)
+  const [hold, setHold] = React.useState(0)
+  const holdRef = React.useRef(onHold); holdRef.current = onHold
+  React.useEffect(() => {
+    const el = card.current!, g = strap.current!
+    const paths = [...g.querySelectorAll('path')]
+    const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const L = ROPE
+    let x = Math.sin((rest * Math.PI) / 180) * L, y = Math.cos((rest * Math.PI) / 180) * L, vx = 0, vy = 0
+    let rot = rest, rv = 0, tilt = 0
+    let drag = false, gx = 0, gy = 0, px = 0, py = 0, downAt = 0, fill = 0, fired = false, raf = 0, last = performance.now()
+    const t0 = performance.now() + delay
+    const pivot = () => { const r = el.parentElement!.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top } }
+    const frame = (t: number) => {
+      const dt = Math.min(0.033, (t - last) / 1000); last = t
+      if (drag) {
+        const p = pivot()
+        let tx = px - p.x - gx, ty = py - p.y - gy
+        const d = Math.hypot(tx, ty); if (d > L) { tx *= L / d; ty *= L / d }
+        vx = (tx - x) / dt * 0.5; vy = (ty - y) / dt * 0.5
+        x += (tx - x) * 0.5; y += (ty - y) * 0.5
+        if (t - downAt > 550 && !fired) { fill = Math.min(1, fill + dt / 1.5); setHold(fill); if (fill >= 1) { fired = true; holdRef.current() } }
+      } else {
+        const s = (t - t0) / 1000
+        const breeze = RM ? 0 : Math.sin(s * 0.9) * 18 + Math.sin(s * 0.37) * 9
+        vy += 2200 * dt; vx += breeze * dt
+        vx *= Math.exp(-dt * 1.1); vy *= Math.exp(-dt * 1.1)
+        x += vx * dt; y += vy * dt
+        const d = Math.hypot(x, y)
+        if (d > L) { // the strap is taut: keep length, drop the outward speed
+          const nx = x / d, ny = y / d; x = nx * L; y = ny * L
+          const out = vx * nx + vy * ny; if (out > 0) { vx -= out * nx; vy -= out * ny }
+        }
+        if (fill > 0) { fill = Math.max(0, fill - dt * 2.2); setHold(fill) }
+      }
+      /* the card hangs along the strap and lags a little behind it */
+      const d = Math.hypot(x, y)
+      const taut = Math.min(1, d / L)
+      const want = (Math.atan2(-x, y) * 180) / Math.PI * taut + rest * (1 - taut)
+      rv += (want - rot) * 0.12; rv *= 0.82; rot += rv
+      tilt += (Math.max(-22, Math.min(22, -vx * 0.03)) - tilt) * 0.12
+      el.style.transform = `translate3d(${x.toFixed(2)}px, ${(y - L).toFixed(2)}px, 0) rotate(${rot.toFixed(3)}deg) rotateY(${tilt.toFixed(2)}deg)`
+      /* the strap: straight when taut, sagging into a curve when slack */
+      const sag = Math.sqrt(Math.max(0, L * L - d * d)) * 0.62
+      const mx = x / 2, my = y / 2 + sag
+      const dd = `M0 0 Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`
+      for (const p of paths) p.setAttribute('d', dd)
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    const down = (e: PointerEvent) => {
+      if ((e.target as HTMLElement).closest('a,button')) return
+      const p = pivot(); drag = true; fired = false; downAt = performance.now(); px = e.clientX; py = e.clientY
+      gx = e.clientX - p.x - x; gy = e.clientY - p.y - y
+      el.style.cursor = 'grabbing'; el.setPointerCapture(e.pointerId); sfx('grab')
+    }
+    const move = (e: PointerEvent) => { if (drag) { px = e.clientX; py = e.clientY } }
+    const up = () => { if (!drag) return; drag = false; el.style.cursor = '' }
+    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
+    return () => { cancelAnimationFrame(raf); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up) }
+  }, [rest, delay])
+  return { card, strap, hold }
+}
+
+/** Opens the booking: scroll to the call section and open the calendar there. */
+export function bookCall(plan?: string) {
+  window.dispatchEvent(new CustomEvent('aaroh:book', { detail: { plan } }))
+  document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
+  const { dark } = useTheme()
+  const base = [3, -1.5, 1.5, -3][i]
+  const { card, strap, hold } = useBadge(base, i * 900, () => { sfx('success'); bookCall(p.sk) })
+  const Fig = FIGS[i]
+  const featured = p.featured
+  const METAL = dark ? GUNMETAL : SILVER
+  const soft = 'text-black/50'
+  const line = 'rgba(0,0,0,.1)'
+  React.useEffect(() => { if (hold > 0 && hold < 0.05) sfx('charge') }, [hold > 0]) // eslint-disable-line react-hooks/exhaustive-deps
+  const done = hold >= 1
+  return (
+    <div className="relative w-[250px]" style={{ paddingTop: ROPE }}>
+      {/* lanyard: woven orange strap with stitched edges, drawn along the rope */}
+      <svg aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 z-0 overflow-visible" width="1" height="1">
+        <defs><path id={`strap-${i}`} d="M0 0" /></defs>
+        <g ref={strap} fill="none" strokeLinecap="butt">
+          <path stroke="rgb(0 0 0 / .18)" strokeWidth="30" transform="translate(1.5 3)" />
+          <path stroke="var(--orange)" strokeWidth="26" />
+          <path stroke="rgb(255 255 255 / .5)" strokeWidth="21" strokeDasharray="3 3" />
+          <path stroke="var(--orange)" strokeWidth="19" />
+          <path stroke="rgb(0 0 0 / .1)" strokeWidth="19" strokeDasharray="1 2" />
+        </g>
+      </svg>
+      <div ref={card} className="relative z-[1] flex cursor-grab touch-none select-none flex-col items-center will-change-transform" style={{ transformOrigin: '50% 0', transformStyle: 'preserve-3d' }}>
+        {/* hardware: clip, ring, buckle */}
+        <span aria-hidden="true" className="-mt-1 h-[14px] w-[26px] rounded-[4px_4px_8px_8px]" style={{ background: METAL, boxShadow: `0 2px 4px rgba(0,0,0,.3), inset 0 1px 0 ${dark ? '#a1a1aa' : '#fff'}` }} />
+        <span aria-hidden="true" className="-mt-[3px] size-4 rounded-full border-[3.5px]" style={{ borderColor: dark ? '#52525b' : '#c3c7cf', boxShadow: 'inset 0 1px 1px rgba(0,0,0,.3)' }} />
+        <span aria-hidden="true" className="relative -mt-1 h-[30px] w-[20px] rounded-[10px_10px_7px_7px]" style={{ background: METAL, boxShadow: `0 4px 8px -2px rgba(0,0,0,.4), inset 0 1px 0 ${dark ? '#a1a1aa' : '#fff'}` }}><span className="absolute left-1 top-2 h-4 w-[3px] rounded bg-black/25" /></span>
+        <span aria-hidden="true" className="-mt-[3px] h-4 w-[54px] rounded-[6px_6px_3px_3px]" style={{ background: dark ? '#3f3f46' : 'rgba(255,255,255,.85)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.15), 0 3px 6px -2px rgba(0,0,0,.25)' }} />
+        {/* the card, in a metal frame; always a light card */}
+        <div className="relative -mt-1.5 rounded-[24px] p-[7px]" style={{ background: METAL, boxShadow: `0 44px 70px -36px rgba(0,0,0,${dark ? '.9' : '.45'}), inset 0 2px 0 ${dark ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.8)'}, 0 0 0 1px rgba(0,0,0,.12)` }}>
+          <article data-theme="light" className="relative flex w-[236px] flex-col gap-3.5 overflow-hidden rounded-[18px] px-4 pb-4 pt-6 text-[#171717]" style={{ background: '#fff', ['--accent' as string]: ACCENT[i], ['--hairline-plate' as string]: '#f8f8f8' }}>
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-[18px]" style={{ background: 'linear-gradient(115deg, rgb(255 255 255 / .55) 0%, rgb(255 255 255 / 0) 28%, rgb(255 255 255 / 0) 70%, rgb(255 255 255 / .25) 100%)', boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / .06)' }} />
+            <span aria-hidden="true" className="absolute left-1/2 top-2.5 h-2.5 w-14 -translate-x-1/2 rounded-full" style={{ background: '#efefef', boxShadow: 'inset 0 1px 3px rgba(0,0,0,.3)' }} />
+            <div className="mt-1 flex items-center justify-between px-1">
+              <span className="flex items-center gap-1.5"><Logo className="h-[15px] w-auto" /><span className={cn('text-[8.5px] font-semibold tracking-[1.6px]', soft)}>{featured ? 'PARTNER' : 'SPRINT'}</span></span>
+              <span className={cn('text-[10.5px] tabular-nums tracking-[1px]', soft)}>{IDS[i]}</span>
+            </div>
+            <div className="relative rounded-[12px] px-2 py-1" style={{ background: 'rgba(0,0,0,.025)' }}>
+              {['-left-0.5 -top-0.5 border-l border-t rounded-tl-[6px]', '-right-0.5 -top-0.5 border-r border-t rounded-tr-[6px]', '-bottom-0.5 -left-0.5 border-b border-l rounded-bl-[6px]', '-bottom-0.5 -right-0.5 border-b border-r rounded-br-[6px]'].map((c) => <span key={c} className={cn('absolute size-3', c)} style={{ borderColor: ACCENT[i] }} />)}
+              <Fig accent={ACCENT[i]} />
+            </div>
+            <div className="flex items-end justify-between gap-2 px-1">
+              <div className="min-w-0">
+                <b className="block font-serif text-[27px] font-semibold italic leading-none tracking-[-0.03em]" style={{ color: ACCENT[i] }}>{p.sk}</b>
+                <span className={cn('mt-1 block text-[12px]', soft)}>“{p.meaning}” · {p.name}</span>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>CLEARANCE · L{LEVEL[i]}</span>
+                <span className="flex gap-1">{[0, 1, 2].map((k) => <i key={k} className="h-1.5 w-3.5 rounded-[2px]" style={{ background: k < LEVEL[i] ? ACCENT[i] : line }} />)}</span>
+              </div>
+            </div>
+            <div className="flex items-end justify-between border-t border-dashed px-1 pt-3" style={{ borderColor: line }}>
+              <div>
+                <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>FEE</span>
+                <p className="text-[28px] font-semibold leading-none tracking-[-0.05em]">{p.price}<span className={cn('text-[13px] font-normal', soft)}>{p.per}</span></p>
+              </div>
+              <div className="text-right">
+                <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>TIMELINE</span>
+                <p className="text-[12.5px]">{p.time.replace(' · pause anytime', '')}</p>
+              </div>
+            </div>
+            <ul className="flex flex-col gap-1.5 px-1">
+              {p.items.map((it) => <li key={it} className="flex items-start gap-2 text-[12.5px] leading-snug text-black/75"><Check className="mt-[2px] shrink-0" />{it}</li>)}
+            </ul>
+            <div aria-hidden="true" className="flex h-6 items-end gap-[2px] px-1 opacity-60">
+              {Array.from({ length: 40 }, (_, k) => <i key={k} className="bg-black" style={{ width: (k * 7) % 5 === 0 ? 3 : 1, height: '100%' }} />)}
+            </div>
+            <button type="button" onClick={() => bookCall(p.sk)} className={cn('group/h relative z-20 flex h-10 items-center justify-center gap-1.5 overflow-hidden rounded-full text-[13.5px] font-semibold text-white transition-[background-color,box-shadow] duration-300', featured ? 'bg-orange hover:bg-[#ff6a1f]' : 'bg-[#171717] hover:bg-[#2a2a2a]')} style={{ boxShadow: 'inset 0 1px 0 rgb(255 255 255 / .18), 0 6px 14px -8px rgb(0 0 0 / .6)' }}>
+              Hire {p.sk}
+              <span className="relative inline-block h-[15px] w-[15px] overflow-hidden">
+                <Arrow className="absolute inset-0 transition-transform duration-300 group-hover/h:translate-x-[120%]" />
+                <Arrow className="absolute inset-0 -translate-x-[120%] transition-transform duration-300 group-hover/h:translate-x-0" />
+              </span>
+            </button>
+
+            {/* hold to book: a wash in the plan's colour rises from the bottom */}
+            <div aria-hidden={hold === 0} className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-[18px]">
+              <div className="absolute inset-x-0 bottom-0" style={{ height: `${Math.min(100, hold * 118)}%`, background: WASH[i], opacity: hold > 0 ? 0.78 : 0, mixBlendMode: 'plus-lighter', transition: 'opacity .25s' }} />
+              <div className="absolute inset-x-0 bottom-0" style={{ height: `${Math.min(100, hold * 118)}%`, background: WASH[i], opacity: hold > 0 ? 0.55 : 0, transition: 'opacity .25s' }} />
+              {hold > 0 && (
+                <div className="absolute inset-x-0 bottom-6 px-4 text-center text-white" style={{ opacity: Math.min(1, hold * 3), textShadow: '0 1px 12px rgb(0 0 0 / .2)' }}>
+                  <p className="text-[12px] font-medium uppercase tracking-[2px] opacity-85">{done ? 'Got it' : 'Keep holding'}</p>
+                  <p className="mt-1.5 text-[26px] font-semibold leading-[1.02] tracking-[-0.04em]">{done ? `Booking ${p.sk}…` : <>to book <span className="font-serif italic">{p.sk}</span></>}</p>
+                  <div className="mx-auto mt-3 h-[3px] w-24 overflow-hidden rounded-full bg-white/30"><i className="block h-full rounded-full bg-white" style={{ width: `${hold * 100}%` }} /></div>
+                </div>
+              )}
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function Pricing() {
+  const { dark } = useTheme()
+  const METAL = dark ? GUNMETAL : SILVER
+  return (
+    <>
+      <Rail id="pricing" className="z-20" inner="px-5 pb-16 pt-16 md:px-6 md:pb-24 md:pt-24">
+        <SectionHead label={pricing.eyebrow} icon={<HugeiconsIcon icon={Tag01Icon} size={16} />} title={pricing.title} sub={pricing.sub} />
+        <div className="relative mx-auto mt-12 w-full max-w-[1160px]">
+          {/* the rail */}
+          <span aria-hidden="true" className="absolute inset-x-6 top-0 z-10 h-3 rounded-full" style={{ background: METAL, boxShadow: '0 6px 12px -4px rgba(0,0,0,.35)' }} />
+          <span aria-hidden="true" className="absolute -top-1 left-4 z-10 size-5 rounded-full" style={{ background: METAL, boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
+          <span aria-hidden="true" className="absolute -top-1 right-4 z-10 size-5 rounded-full" style={{ background: METAL, boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
+          <div className="relative flex flex-wrap items-start justify-center gap-x-6 gap-y-14 pt-1.5" style={{ perspective: 1200 }}>
+            {pricing.plans.map((p, i) => <Badge key={p.sk} p={p} i={i} />)}
+          </div>
+        </div>
+      </Rail>
+      <Compare />
+    </>
+  )
+}
+
+/* ---------------- Your options: icon-led comparison ---------------- */
+const COL_ICONS = [null, UserIcon, Building03Icon, UserAccountIcon]
+const ROW_ICONS = [Money03Icon, Clock01Icon, Layers01Icon, Search01Icon, Shield01Icon]
+function Compare() {
+  return (
+    <Rail id="compare" inner="px-5 py-16 md:px-10 md:py-24">
+      <SectionHead label={compare.eyebrow} icon={<HugeiconsIcon icon={BalanceScaleIcon} size={16} />} title={compare.title} />
+      <Reveal className="mt-12 overflow-x-auto">
+        <RevealItem>
+          <table className="w-full min-w-[760px] border-separate border-spacing-0 overflow-hidden rounded-[20px] border border-line bg-card text-left text-[15px] shadow-[var(--shadow)]">
+            <thead>
+              <tr>
+                <th className="w-[20%] border-b border-line p-5" />
+                {compare.cols.map((c, k) => {
+                  const I = COL_ICONS[k]
+                  return (
+                    <th key={c} className={cn('border-b border-line p-5 align-bottom text-[15px] font-semibold', k === 0 ? 'bg-orange-soft text-ink' : 'text-ink-2')}>
+                      <span className="flex flex-col items-start gap-3">
+                        <span className={cn('grid size-10 place-items-center rounded-[12px] border', k === 0 ? 'border-orange-line bg-card' : 'border-line bg-paper text-muted')}>
+                          {I ? <HugeiconsIcon icon={I} size={20} strokeWidth={1.6} /> : <Logo markOnly className="h-5 w-auto" />}
+                        </span>
+                        {c}
+                      </span>
+                    </th>
+                  )
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {compare.rows.map((r, ri) => (
+                <tr key={r.label} className="group">
+                  <td className={cn('p-5 text-ink-2', ri && 'border-t border-line')}>
+                    <span className="flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-[10px] border border-line bg-paper text-muted"><HugeiconsIcon icon={ROW_ICONS[ri]} size={16} strokeWidth={1.7} /></span>{r.label}</span>
+                  </td>
+                  {r.cells.map((c, k) => (
+                    <td key={k} className={cn('p-5 transition-colors', ri && 'border-t border-line', k === 0 ? 'bg-orange-soft font-medium text-ink' : 'text-muted group-hover:bg-paper')}>
+                      <span className="flex items-start gap-2.5">
+                        {k === 0
+                          ? <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-orange text-white"><Check className="size-3" /></span>
+                          : <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-paper-2 text-faint"><HugeiconsIcon icon={Cancel01Icon} size={11} strokeWidth={2.2} /></span>}
+                        {c}
+                      </span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </RevealItem>
+      </Reveal>
+    </Rail>
+  )
+}

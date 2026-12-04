@@ -1,0 +1,100 @@
+import * as React from 'react'
+import { flushSync } from 'react-dom'
+import { PullCord } from 'pullcord'
+import { TooltipProvider } from '@/components/fabricui/tooltip'
+import { ThemeProvider, useTheme } from '@/lib/theme'
+import { Nav } from '@/sections/Nav'
+import { SectionNav } from '@/components/SectionNav'
+import { Hero } from '@/sections/Hero'
+import { Problems } from '@/sections/Problems'
+import { Services } from '@/sections/Services'
+import { Work } from '@/sections/Work'
+import { Process } from '@/sections/Process'
+import { Game } from '@/sections/Game'
+import { Pricing } from '@/sections/Pricing'
+import { Guarantee } from '@/sections/Guarantee'
+import { Testimonials, Faq, FinalCta, Footer, Underlay } from '@/sections/Closing'
+import { installGlobalTaps, sfx } from '@/lib/sfx'
+
+/** The new theme opens as a circle from the pull cord (top right) and
+ *  grows until it covers the page. Falls back to a plain swap. */
+function switchTheme(next: boolean, setDark: (v: boolean) => void) {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } }
+  const apply = () => { flushSync(() => setDark(next)); document.documentElement.dataset.theme = next ? 'dark' : 'light' }
+  if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply()
+  const knob = document.querySelector('.pullcord-knob')?.getBoundingClientRect()
+  const x = knob ? knob.left + knob.width / 2 : window.innerWidth - 40
+  const y = knob ? knob.top + knob.height / 2 : 60
+  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+  const root = document.documentElement
+  root.classList.add('vt-theme')
+  const vt = doc.startViewTransition(apply)
+  vt.ready.then(() => {
+    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 900, easing: 'cubic-bezier(.65,0,.25,1)', pseudoElement: '::view-transition-new(root)' })
+  })
+  vt.finished.finally(() => root.classList.remove('vt-theme'))
+}
+
+function Shell() {
+  const { dark, setDark } = useTheme()
+  React.useEffect(() => installGlobalTaps(), [])
+  /* The tab calls you back when you leave. */
+  React.useEffect(() => {
+    const home = document.title
+    const away = ['Come back, we were mid-sentence', 'Psst… your brand is waiting', 'Still here when you are']
+    let n = 0
+    const on = () => { document.title = document.hidden ? away[n++ % away.length] : home }
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+  }, [])
+  /* Scroll past the footer and the page lifts off the orange sheet below;
+     let go and it settles back onto the footer. */
+  const sheet = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    let t = 0
+    const on = () => {
+      clearTimeout(t)
+      t = window.setTimeout(() => {
+        const el = sheet.current; if (!el) return
+        const end = el.offsetTop + el.offsetHeight - window.innerHeight
+        if (window.scrollY > end + 4) {
+          window.scrollTo({ top: end, behavior: 'smooth' })
+          /* a small bounce as the page lands back on the floor */
+          el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(8px)' }, { transform: 'translateY(-2px)' }, { transform: 'translateY(0)' }], { duration: 650, delay: 420, easing: 'ease-out' })
+        }
+      }, 260)
+    }
+    window.addEventListener('scroll', on, { passive: true })
+    return () => { window.removeEventListener('scroll', on); clearTimeout(t) }
+  }, [])
+  return (
+    <TooltipProvider>
+      {/* Pull-cord light switch (FeralUI): yank it to swap light/dark */}
+      <PullCord className="pullcord--sway" pulled={!dark} ariaLabel={dark ? 'Switch to light theme' : 'Switch to dark theme'} onPull={() => { sfx('toggle'); switchTheme(!dark, setDark) }} />
+      <Nav />
+      <SectionNav />
+      <div ref={sheet} className="relative z-10 rounded-b-[28px] bg-paper shadow-[0_30px_60px_-20px_rgb(0_0_0/.35)] md:rounded-b-[40px]">
+      <main className="overflow-x-clip">
+        <Hero />
+        <Problems />
+        <Services />
+        <Work />
+        <Process />
+        <Game />
+        <Pricing />
+        <Guarantee />
+        <Testimonials />
+        <Faq />
+        <FinalCta />
+      </main>
+      <Footer />
+      </div>
+      <Underlay />
+      <div aria-hidden="true" className="h-[40vh]" />
+    </TooltipProvider>
+  )
+}
+
+export default function App() {
+  return <ThemeProvider><Shell /></ThemeProvider>
+}
