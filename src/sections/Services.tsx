@@ -14,8 +14,8 @@ const AI_TAGS: [string, typeof Layers01Icon][] = [['Tokens', PaintBoardIcon], ['
 
 function Tag({ label, icon }: { label: string; icon: typeof Layers01Icon }) {
   return (
-    <li className="group/t inline-flex cursor-default items-center gap-1.5 rounded-full border border-line bg-paper py-1 pl-2 pr-3 text-[13px] text-ink-2 transition-[color,background-color,border-color,transform] duration-300 hover:-translate-y-px hover:border-line-2 hover:bg-card hover:text-ink">
-      <HugeiconsIcon icon={icon} size={14} strokeWidth={1.8} className="text-muted transition-[color,transform] duration-300 group-hover/t:-rotate-12 group-hover/t:scale-110 group-hover/t:text-orange" />{label}
+    <li className="group/t inline-flex cursor-default items-center gap-1.5 rounded-full border border-line bg-paper py-1 pl-2 pr-3 text-[13px] text-ink-2 transition-[color,background-color,border-color,transform] duration-300 hover:-translate-y-px hover:border-line-2 hover:bg-card hover:text-ink active:scale-[.97] active:border-line-2 active:bg-card active:text-ink">
+      <HugeiconsIcon icon={icon} size={14} strokeWidth={1.8} className="text-muted transition-colors duration-300 group-hover/t:text-orange group-active/t:text-orange" />{label}
     </li>
   )
 }

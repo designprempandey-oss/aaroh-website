@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { motion, AnimatePresence, animate, useMotionValue, useMotionTemplate } from 'motion/react'
+import { motion, AnimatePresence, animate, useMotionValue, useInView } from 'motion/react'
 import { DistortionWave } from 'distortion-waves'
 import { useTheme } from '@/lib/theme'
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -41,12 +41,11 @@ export function Testimonials() {
 }
 
 /* ---------------- FAQ (a hairline question mark follows the pointer) ---------------- */
-function QA({ q, a, i }: { q: string; a: string; i: number }) {
-  const [open, setOpen] = React.useState(i === 0)
+function QA({ q, a, open, toggle }: { q: string; a: string; open: boolean; toggle: () => void }) {
   return (
     <RevealItem>
       <div className={cn('rounded-[16px] border bg-card shadow-[var(--shadow)] transition-colors', open ? 'border-line-2' : 'border-line')}>
-        <button type="button" aria-expanded={open} onClick={() => { setOpen((o) => !o); sfx(open ? 'tap' : 'pop') }} className="flex w-full items-center justify-between gap-6 px-6 py-5 text-left" data-nosfx>
+        <button type="button" aria-expanded={open} onClick={() => { toggle(); sfx(open ? 'tap' : 'pop') }} className="flex w-full items-center justify-between gap-6 px-6 py-5 text-left" data-nosfx>
           <span className="text-[17px] font-medium tracking-[-0.02em]">{q}</span>
           <span className="relative grid size-8 shrink-0 place-items-center rounded-full border border-line bg-paper">
             <span className="absolute h-[2px] w-3.5 rounded bg-ink" />
@@ -65,6 +64,8 @@ function QA({ q, a, i }: { q: string; a: string; i: number }) {
   )
 }
 export function Faq() {
+  /* one answer open at a time: opening a question closes the last one */
+  const [open, setOpen] = React.useState<number | null>(0)
   return (
     <Rail id="faq" inner="px-5 py-16 md:px-10 md:py-24">
       <div className="grid gap-12 md:grid-cols-[1fr_1.5fr]">
@@ -75,7 +76,7 @@ export function Faq() {
           <div className="mt-10 hidden max-w-[280px] md:block" style={{ ['--hairline-plate' as string]: 'var(--paper)' }}><Query intensity={0.9} aria-label="A question mark that turns toward you" /></div>
         </div>
         <Reveal className="flex flex-col gap-2.5" stagger={0.05}>
-          {faq.items.map((f, i) => <QA key={f.q} q={f.q} a={f.a} i={i} />)}
+          {faq.items.map((f, i) => <QA key={f.q} q={f.q} a={f.a} open={open === i} toggle={() => setOpen((o) => (o === i ? null : i))} />)}
         </Reveal>
       </div>
     </Rail>
@@ -119,8 +120,10 @@ function loadCal(): CalFn {
 }
 
 /* A board of equal blocks (Almanac-style). Some blocks hold a card, the
-   rest are hatched and empty. Cards bob on their own; pick one up and
-   drop it on any block: it snaps in, and swaps if the block is taken. */
+   rest are hatched and empty. Every couple of seconds one card slides one
+   block up, down, left or right into a free block, so they wander without
+   ever overlapping. Pick one up and drop it on any block: it snaps in, and
+   swaps if the block is taken. */
 const CTA_CARDS = [
   { icon: Video01Icon, tone: 'var(--blue)', title: '15-minute call', body: 'Your site, on screen. No slides.' },
   { icon: FileValidationIcon, tone: 'var(--green)', title: 'Proposal in 24h', body: 'Fixed scope, fixed price' },
@@ -129,7 +132,9 @@ const CTA_CARDS = [
   { icon: FigmaIcon, tone: 'var(--orange)', title: 'Every file is yours', body: 'Figma, Framer, source' },
   { icon: UserIcon, tone: 'var(--blue)', title: 'Founder-led', body: 'You work with Prem, not a rep' },
 ]
-const START = [0, 2, 3, 5, 7, 10] // which block each card starts in (3 x 4 grid)
+const COLS = 3, ROWS = 4, GAP = 12
+const START = [0, 2, 4, 6, 8, 10]
+const glide = { type: 'spring' as const, stiffness: 170, damping: 24, mass: 0.9 }
 
 function BoardCard({ c, i, rect, cell, onDrop, onLift, z }: { c: (typeof CTA_CARDS)[number]; i: number; rect: { x: number; y: number; w: number; h: number }; cell: number; onDrop: (i: number, px: number, py: number) => void; onLift: () => void; z: number }) {
   const x = useMotionValue(0), y = useMotionValue(0)
@@ -139,23 +144,22 @@ function BoardCard({ c, i, rect, cell, onDrop, onLift, z }: { c: (typeof CTA_CAR
     const dx = prev.current.x - rect.x, dy = prev.current.y - rect.y
     prev.current = rect
     if (dx || dy) { x.set(x.get() + dx); y.set(y.get() + dy) }
-    animate(x, 0, { type: 'spring', stiffness: 320, damping: 26 }); animate(y, 0, { type: 'spring', stiffness: 320, damping: 26 })
+    animate(x, 0, glide); animate(y, 0, glide)
   }, [rect.x, rect.y, cell]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <motion.div drag dragMomentum={false} style={{ x, y, left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z }}
       onDragStart={() => { onLift(); sfx('grab') }}
       onDragEnd={(_, info) => { onDrop(i, info.point.x, info.point.y); sfx('tap') }}
-      whileDrag={{ scale: 1.06, rotate: i % 2 ? 2 : -2 }}
-      initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ type: 'spring', duration: 0.7, bounce: 0.25, delay: 0.1 + i * 0.07 }}
+      whileDrag={{ scale: 1.05, rotate: i % 2 ? 2 : -2 }}
+      initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ type: 'spring', duration: 0.7, bounce: 0.2, delay: 0.1 + i * 0.07 }}
       className="absolute cursor-grab touch-none select-none active:cursor-grabbing">
-      <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 3.2 + (i % 3) * 0.6, repeat: Infinity, ease: 'easeInOut', delay: i * 0.35 }}
-        className="flex h-full flex-col rounded-[20px] border border-line bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/.04),0_16px_32px_-16px_rgb(0_0_0/.25)] transition-shadow hover:shadow-[0_1px_2px_rgb(0_0_0/.05),0_22px_40px_-16px_rgb(0_0_0/.3)] md:p-5">
-        <span className="grid size-10 place-items-center rounded-[12px]" style={{ background: `color-mix(in oklab, ${c.tone} 14%, var(--card))`, color: c.tone }}><HugeiconsIcon icon={c.icon} size={19} strokeWidth={1.7} /></span>
-        <span className="mt-auto">
-          <span className="block text-[15px] font-semibold leading-tight tracking-[-0.02em] md:text-[16px]">{c.title}</span>
+      <div className="flex h-full flex-col items-start rounded-[20px] border border-line bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/.04),0_16px_32px_-16px_rgb(0_0_0/.22)] transition-shadow duration-300 hover:shadow-[0_1px_2px_rgb(0_0_0/.05),0_22px_40px_-16px_rgb(0_0_0/.3)]">
+        <span className="grid aspect-square size-10 shrink-0 place-items-center rounded-[10px]" style={{ background: `color-mix(in oklab, ${c.tone} 14%, var(--card))`, color: c.tone }}><HugeiconsIcon icon={c.icon} size={19} strokeWidth={1.7} /></span>
+        <span className="mt-auto block">
+          <span className="block text-[16px] font-semibold leading-tight tracking-[-0.02em]">{c.title}</span>
           <span className="mt-1 block text-[13px] leading-snug text-muted">{c.body}</span>
         </span>
-      </motion.div>
+      </div>
     </motion.div>
   )
 }
@@ -165,34 +169,116 @@ function CtaBoard() {
   const [size, setSize] = React.useState({ w: 640, h: 560 })
   const [cells, setCells] = React.useState(START)
   const [order, setOrder] = React.useState<number[]>(CTA_CARDS.map((_, i) => i))
+  const held = React.useRef(false)
+  const inView = useInView(area, { margin: '-10%' })
   React.useLayoutEffect(() => {
     const el = area.current!; const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight })); ro.observe(el); return () => ro.disconnect()
   }, [])
-  const COLS = size.w < 520 ? 2 : 3, ROWS = size.w < 520 ? 6 : 4, GAP = 12
+  /* wander: one card at a time steps into a free neighbouring block */
+  React.useEffect(() => {
+    if (!inView || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setInterval(() => {
+      if (held.current) return
+      setCells((cs) => {
+        const taken = new Set(cs)
+        const moves: [number, number][] = []
+        cs.forEach((k, i) => {
+          const col = k % COLS, row = Math.floor(k / COLS)
+          for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const c2 = col + dc, r2 = row + dr
+            if (c2 < 0 || c2 >= COLS || r2 < 0 || r2 >= ROWS) continue
+            const n = r2 * COLS + c2
+            if (!taken.has(n)) moves.push([i, n])
+          }
+        })
+        if (!moves.length) return cs
+        const [i, n] = moves[Math.floor(Math.random() * moves.length)]
+        const next = [...cs]; next[i] = n; return next
+      })
+    }, 1900)
+    return () => clearInterval(t)
+  }, [inView])
   const cw = (size.w - GAP * (COLS - 1)) / COLS, ch = (size.h - GAP * (ROWS - 1)) / ROWS
   const at = (k: number) => ({ x: (k % COLS) * (cw + GAP), y: Math.floor(k / COLS) * (ch + GAP), w: cw, h: ch })
   const total = COLS * ROWS
   const drop = (i: number, px: number, py: number) => {
+    held.current = false
     const r = area.current!.getBoundingClientRect()
     const col = Math.max(0, Math.min(COLS - 1, Math.floor((px - r.left) / (cw + GAP))))
     const row = Math.max(0, Math.min(ROWS - 1, Math.floor((py - r.top) / (ch + GAP))))
     const k = row * COLS + col
     setCells((cs) => { const n = [...cs]; const other = n.indexOf(k); if (other >= 0 && other !== i) n[other] = n[i]; n[i] = k; return n })
   }
-  const used = new Set(cells.map((c) => c % total))
   return (
-    <div ref={area} className="relative h-[860px] min-[520px]:h-[620px] md:h-[560px]">
+    <div ref={area} data-dw-skip className="relative hidden h-[580px] md:block">
       {Array.from({ length: total }, (_, k) => {
         const r = at(k)
-        return (
-          <span key={k} aria-hidden="true" className="absolute rounded-[20px] border border-line transition-opacity duration-300" style={{ left: r.x, top: r.y, width: r.w, height: r.h, opacity: used.has(k) ? 0.4 : 1, backgroundImage: 'repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 10px)' }} />
-        )
+        return <span key={k} aria-hidden="true" className="absolute rounded-[20px] border border-line" style={{ left: r.x, top: r.y, width: r.w, height: r.h, backgroundImage: 'repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 10px)' }} />
       })}
       {CTA_CARDS.map((c, i) => (
-        <BoardCard key={c.title} c={c} i={i} cell={cells[i] % total} rect={at(cells[i] % total)} onDrop={drop} onLift={() => setOrder((o) => [...o.filter((v) => v !== i), i])} z={1 + order.indexOf(i)} />
+        <BoardCard key={c.title} c={c} i={i} cell={cells[i]} rect={at(cells[i])} onDrop={drop} onLift={() => { held.current = true; setOrder((o) => [...o.filter((v) => v !== i), i]) }} z={1 + order.indexOf(i)} />
       ))}
     </div>
   )
+}
+
+/* A field of dots; the pointer paints through it like a dry brush: dots
+   along the stroke swell and darken, then dry back to grey. Canvas, drawn
+   only while there is wet paint. */
+function BrushDots() {
+  const ref = React.useRef<HTMLCanvasElement>(null)
+  React.useEffect(() => {
+    const cv = ref.current!, host = cv.parentElement!, ctx = cv.getContext('2d')!
+    const S = 18, R = 54
+    let W = 0, H = 0, cols = 0, rows = 0, ink = new Float32Array(0), raf = 0, last = 0, px = -1, py = -1, dpr = 1
+    let base = '', wet = ''
+    const colours = () => { const cs = getComputedStyle(host); base = cs.getPropertyValue('--line-2').trim() || '#d4d4d4'; wet = cs.getPropertyValue('--ink').trim() || '#171717' }
+    const size = () => {
+      dpr = Math.min(2, window.devicePixelRatio || 1); W = host.clientWidth; H = host.clientHeight
+      cv.width = W * dpr; cv.height = H * dpr; cols = Math.ceil(W / S) + 1; rows = Math.ceil(H / S) + 1; ink = new Float32Array(cols * rows); colours(); draw()
+    }
+    const draw = () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H)
+      ctx.fillStyle = base; ctx.beginPath()
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (ink[r * cols + c] < 0.04) { ctx.moveTo(c * S + 9 + 1, r * S + 9); ctx.arc(c * S + 9, r * S + 9, 1, 0, 6.2832) }
+      ctx.fill()
+      ctx.fillStyle = wet
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const v = ink[r * cols + c]; if (v < 0.04) continue
+        ctx.globalAlpha = 0.18 + v * 0.72; ctx.beginPath(); ctx.arc(c * S + 9, r * S + 9, 1 + v * 1.9, 0, 6.2832); ctx.fill()
+      }
+      ctx.globalAlpha = 1
+    }
+    const stamp = (x: number, y: number) => {
+      const c0 = Math.max(0, Math.floor((x - R) / S)), c1 = Math.min(cols - 1, Math.ceil((x + R) / S))
+      const r0 = Math.max(0, Math.floor((y - R) / S)), r1 = Math.min(rows - 1, Math.ceil((y + R) / S))
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+        const d = Math.hypot(c * S + 9 - x, r * S + 9 - y); if (d > R) continue
+        const i = r * cols + c, v = (1 - d / R) ** 1.6; ink[i] = Math.min(1, Math.max(ink[i], v) + v * 0.15)
+      }
+    }
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now
+      const k = Math.exp(-dt / 1.1); let any = false
+      for (let i = 0; i < ink.length; i++) { const v = ink[i] * k; ink[i] = v < 0.02 ? 0 : v; if (v >= 0.02) any = true }
+      draw(); raf = any ? requestAnimationFrame(loop) : 0
+    }
+    const move = (e: PointerEvent) => {
+      const b = host.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top
+      if (px < 0) { px = x; py = y }
+      const n = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / 8))
+      for (let j = 1; j <= n; j++) stamp(px + ((x - px) * j) / n, py + ((y - py) * j) / n)
+      px = x; py = y
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop) }
+    }
+    const leave = () => { px = py = -1 }
+    size()
+    const ro = new ResizeObserver(size); ro.observe(host)
+    const mo = new MutationObserver(() => { colours(); draw() }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    host.addEventListener('pointermove', move); host.addEventListener('pointerleave', leave)
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave) }
+  }, [])
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
 }
 
 export function FinalCta() {
@@ -217,16 +303,9 @@ export function FinalCta() {
     Cal.ns['15min']('ui', { hideEventTypeDetails: false, layout: 'month_view', theme, cssVarsPerTheme: { light: { 'cal-brand': '#171717' }, dark: { 'cal-brand': '#fafafa' } } })
   }, [revealed, pageDark])
 
-  const mx = useMotionValue(-999), my = useMotionValue(-999)
-  const spot = useMotionTemplate`radial-gradient(180px circle at ${mx}px ${my}px, #000, transparent 70%)`
-  const glow = useMotionTemplate`radial-gradient(420px circle at ${mx}px ${my}px, color-mix(in oklab, var(--orange) 9%, transparent), transparent 70%)`
   const front = (
-    <div onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); mx.set(e.clientX - r.left); my.set(e.clientY - r.top) }} onPointerLeave={() => { mx.set(-999); my.set(-999) }}
-      className="relative grid min-h-[640px] items-center gap-10 overflow-hidden px-6 py-14 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:px-12 md:py-16" style={{ background: 'color-mix(in oklab, var(--orange) 3%, var(--paper-2))' }}>
-      {/* the grid floor, and an orange glow that follows the pointer and lights it up */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px)', backgroundSize: '48px 48px', opacity: 0.55 }} />
-      <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'linear-gradient(color-mix(in oklab, var(--orange) 55%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--orange) 55%, transparent) 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: spot, WebkitMaskImage: spot }} />
-      <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: glow }} />
+    <div className="relative grid items-center gap-10 overflow-hidden bg-paper-2 px-6 py-14 md:min-h-[660px] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:px-12 md:py-16">
+      <BrushDots />
       <div className="relative z-[2] flex flex-col items-start">
         <span className="inline-flex h-8 items-center gap-2 rounded-full border border-line bg-paper px-3 text-[13px] text-ink-2 shadow-[var(--shadow)]"><span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-green opacity-60" /><span className="relative size-2 rounded-full bg-green" /></span>Taking 2 new projects this month</span>
         <h2 className="mt-6 max-w-[14ch] text-[clamp(34px,4.4vw,58px)] font-semibold leading-[1.02] tracking-[-0.05em]">
@@ -240,7 +319,7 @@ export function FinalCta() {
   )
   const back = (
     <div className="relative flex min-h-[620px] flex-col bg-card">
-      <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4 md:px-7">
+      <div className="flex items-center justify-between gap-4 px-5 pb-2 pt-5 md:px-7">
         <div>
           <p className="text-[17px] font-semibold tracking-[-0.02em]">{finalCta.revealTitle}</p>
           <p className="text-[13.5px] text-muted">15 minutes on Google Meet{plan ? ` · about ${plan}` : ''}</p>
@@ -251,11 +330,25 @@ export function FinalCta() {
     </div>
   )
   return (
-    <Rail id="cta" inner="p-3 md:p-4">
+    <Rail id="cta" lazy={false} inner="p-3 md:p-4">
       <DistortionWave revealed={revealed} source={btn} type="vertical" palette={WARM} reducedMotion="system" revealedContent={back} style={{ borderRadius: 24, overflow: 'hidden' }}>
         {front}
       </DistortionWave>
     </Rail>
+  )
+}
+
+/* Aaroh means ascent: back to the top, the mark rises and leaves a trail. */
+function BackToTop() {
+  return (
+    <button type="button" onClick={() => { sfx('whoosh'); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="group/up inline-flex h-9 items-center gap-2 rounded-full border border-line bg-card pl-2 pr-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink">
+      <span className="relative grid size-6 place-items-center overflow-hidden rounded-full bg-paper-2">
+        <span className="absolute bottom-0 left-1/2 h-0 w-px -translate-x-1/2 bg-orange transition-[height] duration-500 group-hover/up:h-full" />
+        <span className="relative transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover/up:-translate-y-6"><Logo markOnly className="h-3 w-auto" /></span>
+        <span className="absolute translate-y-6 transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover/up:translate-y-0"><Logo markOnly className="h-3 w-auto" /></span>
+      </span>
+      Back to top
+    </button>
   )
 }
 
@@ -281,25 +374,65 @@ export function Footer() {
         </div>
         <div className="mt-12 flex flex-col justify-between gap-3 border-t border-line pt-6 text-[13.5px] text-muted md:flex-row">
           <span>{footer.copyright}</span>
-          <span>Made with care in India</span>
+          <span className="flex items-center justify-between gap-6 md:justify-end">Made with care in India<BackToTop /></span>
         </div>
       </div>
     </footer>
   )
 }
 
+/** Hairline cursors at work over the studio floor, Figma-style: each one
+ *  drifts between spots, pauses, clicks, and carries its name tag. */
+const CURSORS = [
+  { n: 'Prem', path: [[14, 36], [22, 52], [9, 44], [16, 30], [14, 36]], d: 13 },
+  { n: 'SN · Designer', path: [[46, 30], [52, 46], [60, 36], [44, 42], [46, 30]], d: 15 },
+  { n: 'Developer', path: [[78, 34], [86, 50], [92, 28], [72, 44], [78, 34]], d: 17 },
+]
+function WorkCursors() {
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      {CURSORS.map((c, i) => (
+        <motion.div key={c.n} className="absolute left-0 top-0" initial={false}
+          animate={{ left: c.path.map((p) => `${p[0]}%`), top: c.path.map((p) => `${p[1]}%`) }}
+          transition={{ duration: c.d, repeat: Infinity, ease: 'easeInOut', times: [0, 0.22, 0.5, 0.76, 1], delay: i * 1.3 }}>
+          <motion.span className="absolute -left-2 -top-2 block size-4 rounded-full border border-white/80" animate={{ scale: [0, 0, 1.8, 0], opacity: [0, 0, 0.9, 0] }} transition={{ duration: c.d / 4, repeat: Infinity, times: [0, 0.6, 0.8, 1], delay: i * 1.3 }} />
+          <svg width="16" height="18" viewBox="0 0 16 18" className="block -translate-x-[2px] -translate-y-[2px]"><path d="M2 2l11 6.2-4.8 1.3L6 14z" fill="rgb(255 255 255 / .18)" stroke="#fff" strokeWidth="1" strokeLinejoin="round" /></svg>
+          <span className="ml-3 mt-0.5 block w-max rounded-full border border-white/85 px-2 py-[2px] text-[11px] font-medium leading-tight text-white">{c.n}</span>
+        </motion.div>
+      ))}
+    </div>
+  )
+}
+
 /** What's under the page: scroll past the footer and the site lifts off
- *  the orange studio floor, where the work keeps moving down the line. */
+ *  the orange studio floor, where the work keeps moving down the line. The
+ *  scene is wider than any screen, so it runs off both edges; on phones the
+ *  camera pans slowly along it instead. It's hidden until you're near the
+ *  bottom, so it never flashes through while the page is still loading. */
 const UNDER = { '--hairline-plate': '#ff5600', '--hairline-hi': '#ffffff', '--hairline-edge': 'rgb(255 255 255 / .95)', '--hairline-mid': 'rgb(255 255 255 / .62)', '--hairline-lo': 'rgb(255 255 255 / .32)', '--accent': '#ffffff', '--hairline-stroke': '1' } as React.CSSProperties
 export function Underlay() {
+  const [near, setNear] = React.useState(false)
+  React.useEffect(() => {
+    let raf = 0
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setNear(window.scrollY + window.innerHeight * 2 > document.documentElement.scrollHeight)) }
+    on(); window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', on)
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
+  }, [])
   return (
-    <div aria-hidden="true" className="fixed inset-x-0 bottom-0 -z-10 flex h-[48vh] flex-col overflow-hidden bg-orange" style={UNDER}>
-      <div className="wrap relative mx-auto flex w-full items-end justify-between gap-6 px-6 pt-[10vh] md:px-10">
-        <p className="text-[clamp(22px,2.6vw,36px)] font-semibold leading-[1.05] tracking-[-0.045em] text-white">Meanwhile, the work <span className="font-serif italic">never stops moving.</span></p>
-        <p className="hidden shrink-0 pb-1 text-[13px] text-white/75 md:block">Research → Strategy → Brand → Design → Build → Launch</p>
+    <div aria-hidden="true" className="fixed inset-x-0 bottom-0 -z-10 flex h-[48vh] flex-col overflow-hidden bg-orange" style={{ ...UNDER, visibility: near ? 'visible' : 'hidden' }}>
+      <div className="wrap relative mx-auto flex w-full items-end justify-between gap-6 px-6 pt-[8vh] md:px-10">
+        <p className="text-[clamp(24px,2.6vw,36px)] font-semibold leading-[1.05] tracking-[-0.045em] text-white">Meanwhile, the work <span className="font-serif italic">never stops moving.</span></p>
+        <p className="hidden shrink-0 pb-1 text-[13px] text-white/75 md:block">Brief → Design → Build → Launch → Grow</p>
       </div>
-      <div className="relative mt-auto overflow-hidden px-2 pb-3 md:px-6">
-        <StudioScene className="mx-auto w-full min-w-[900px] max-w-[1800px]" />
+      <div className="relative mt-auto h-[33vh] w-full overflow-hidden">
+        {near && (
+          <motion.div className="absolute bottom-0 left-1/2 h-full -translate-x-1/2" style={{ aspectRatio: '6.2' }}
+            animate={{ x: typeof window !== 'undefined' && window.innerWidth < 768 ? ['36%', '-36%'] : 0 }}
+            transition={{ duration: 34, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' }}>
+            <StudioScene className="h-full w-auto" />
+            <WorkCursors />
+          </motion.div>
+        )}
       </div>
     </div>
   )

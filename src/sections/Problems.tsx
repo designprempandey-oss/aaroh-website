@@ -6,15 +6,18 @@ import { problems, type Problem } from '@/content'
 import { Rail, SectionHead, Reveal, RevealItem, TextLink } from '@/components/primitives'
 import { PROBLEM_FIGS } from '@/components/figures'
 import { sfx } from '@/lib/sfx'
+import { useTheme } from '@/lib/theme'
 
 /**
  * Each card shows the problem as a hairline figure; hover (or tap) swings
- * in the fix, in the opposite theme, with its own figure.
+ * in the fix, in the opposite theme (white on the dark page, dark on the light one),
+ * with its own figure.
  */
 const FIX_ACCENT = ['var(--blue)', 'var(--green)', 'var(--violet)', 'var(--sky)', 'var(--amber)', 'var(--rose)', 'var(--green)', 'var(--orange)']
 function Card({ p, i }: { p: Problem; i: number }) {
   const [on, setOn] = React.useState(false)
   const [Prob, Fix] = PROBLEM_FIGS[p.n]
+  const { dark } = useTheme()
   const t = { type: 'spring' as const, duration: 0.6, bounce: 0.16 }
   const set = (v: boolean) => { if (v !== on && v) sfx('pop'); setOn(v) }
   return (
@@ -34,8 +37,8 @@ function Card({ p, i }: { p: Problem; i: number }) {
           <p className="text-[17px] font-semibold leading-tight tracking-[-0.02em]">{p.title}</p>
           <p className="mt-2 text-[14px] leading-snug text-muted">{p.problem}</p>
         </motion.div>
-        <motion.div initial={false} animate={on ? { x: 0, rotate: 0 } : { x: '-106%', rotate: -14 }} transition={t} style={{ transformOrigin: '100% 100%' }} className="absolute inset-[5px]">
-          <div className="flex h-full flex-col rounded-[13px] border border-line bg-card px-4 pb-5 pt-3 shadow-[var(--shadow-lg)]" style={{ ['--hairline-plate' as string]: 'var(--card)' }}>
+        <motion.div initial={false} animate={on ? { x: 0, rotate: 0 } : { x: '-106%', rotate: -14 }} transition={t} style={{ transformOrigin: '100% 100%' }} className="absolute inset-[5px]" data-theme={dark ? 'light' : 'dark'}>
+          <div className="flex h-full flex-col rounded-[13px] border border-line bg-card px-4 text-ink pb-5 pt-3 shadow-[var(--shadow-lg)]" style={{ ['--hairline-plate' as string]: 'var(--card)' }}>
             <div className="flex flex-1 items-center justify-center"><Fix className="max-h-[150px]" hover={on} accent={FIX_ACCENT[i % FIX_ACCENT.length]} /></div>
             <p className="text-[17px] font-semibold leading-tight tracking-[-0.02em]"><span className="text-muted">→ </span>{p.fixTitle}</p>
             <p className="mt-2 text-[14px] leading-snug text-muted">{p.fix}</p>

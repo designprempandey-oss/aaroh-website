@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { motion, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react'
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { sfx } from '@/lib/sfx'
 
 const SECTIONS = [
@@ -86,6 +86,8 @@ export function SectionNav() {
   const last = React.useRef(-1)
 
   return (
+    <>
+    <MobileSpy active={active} pos={pos} go={go} />
     <nav aria-label="Sections" data-nosfx className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
       <ul className="sr-only">{SECTIONS.map(([id, l], i) => <li key={id}><a href={`#${id}`} aria-current={i === active ? 'true' : undefined}>{l}</a></li>)}</ul>
       <div ref={ref} aria-hidden="true" className="relative w-[130px] cursor-pointer" style={{ height: H }}
@@ -99,5 +101,66 @@ export function SectionNav() {
         ))}
       </div>
     </nav>
+    </>
+  )
+}
+
+/**
+ * Phones: the same ruler, folded into a small pill at the bottom. It shows
+ * where you are (ticks fill as you scroll, plus the section's name); tap it
+ * and the whole ruler opens as an overlay with every section to jump to.
+ */
+function MobileSpy({ active, pos, go }: { active: number; pos: MotionValue<number>; go: (s: number) => void }) {
+  const [open, setOpen] = React.useState(false)
+  const [shown, setShown] = React.useState(false)
+  React.useEffect(() => { const on = () => setShown(window.scrollY > window.innerHeight * 0.6 && window.scrollY + window.innerHeight < document.documentElement.scrollHeight - window.innerHeight * 0.4 - 220); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on) }, [])
+  React.useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [open])
+  const fill = useTransform(pos, (p) => `${(p / (COUNT - 1)) * 100}%`)
+  const silk = { type: 'spring' as const, duration: 0.5, bounce: 0.12 }
+  return (
+    <div className="xl:hidden" data-nosfx>
+      <AnimatePresence>
+        {shown && !open && (
+          <motion.button type="button" onClick={() => { sfx('tick'); setOpen(true) }} aria-label={`Sections: ${SECTIONS[active][1]}. Open the section list`}
+            initial={{ opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.96 }} transition={silk}
+            className="fixed bottom-4 left-1/2 z-40 flex h-11 -translate-x-1/2 items-center gap-3 rounded-full border border-line bg-card/85 pl-4 pr-3 text-[13.5px] font-medium text-ink shadow-[var(--shadow-lg)] backdrop-blur-xl">
+            <span className="relative flex h-3 w-[66px] items-center justify-between" aria-hidden="true">
+              {Array.from({ length: SECTIONS.length }, (_, i) => <i key={i} className={i === active ? 'h-3 w-px bg-orange' : i < active ? 'h-2 w-px bg-ink/60' : 'h-1.5 w-px bg-ink/25'} />)}
+              <motion.i className="absolute -bottom-1 left-0 h-px bg-orange" style={{ width: fill }} />
+            </span>
+            <span className="relative h-5 min-w-[84px] overflow-hidden text-left">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span key={active} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={silk} className="absolute left-0 top-0 whitespace-nowrap">{SECTIONS[active][1]}</motion.span>
+              </AnimatePresence>
+            </span>
+            <span className="text-[12px] tabular-nums text-muted">{active + 1}/{SECTIONS.length}</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {open && (
+          <motion.div className="fixed inset-0 z-[60] flex items-end bg-paper/70 backdrop-blur-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={() => setOpen(false)}>
+            <motion.nav aria-label="Sections" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={silk} onClick={(e) => e.stopPropagation()}
+              className="mx-3 mb-3 w-full rounded-[24px] border border-line bg-card p-3 shadow-[var(--shadow-lg)]">
+              <div className="flex items-center justify-between px-3 pb-2 pt-1"><span className="text-[13px] text-muted">Jump to</span><button type="button" onClick={() => setOpen(false)} className="h-8 rounded-full bg-paper-2 px-3 text-[13px] font-medium text-ink-2">Close</button></div>
+              <ul>
+                {SECTIONS.map(([id, l], i) => (
+                  <motion.li key={id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ ...silk, delay: 0.03 * i }}>
+                    <button type="button" onClick={() => { setOpen(false); setTimeout(() => go(i), 180) }} aria-current={i === active ? 'true' : undefined}
+                      className="flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left text-[16px] tracking-[-0.01em] active:bg-paper-2">
+                      <span className="flex w-7 flex-col gap-[3px]" aria-hidden="true">
+                        <i className={i === active ? 'block h-px w-7 bg-orange' : 'block h-px w-4 bg-ink/45'} />
+                      </span>
+                      <span className={i === active ? 'font-medium text-ink' : 'text-ink-2'}>{l}</span>
+                      {i === active && <span className="ml-auto text-[12px] text-orange">You’re here</span>}
+                    </button>
+                  </motion.li>
+                ))}
+              </ul>
+            </motion.nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }

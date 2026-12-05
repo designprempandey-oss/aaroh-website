@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { motion, useMotionValue, useTransform, type MotionValue } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Tag01Icon, BalanceScaleIcon, Money03Icon, Clock01Icon, Layers01Icon, Search01Icon, Shield01Icon, UserIcon, Building03Icon, UserAccountIcon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { Aakar, Arambh, Shilpa, Sarathi } from '@/components/figures'
@@ -28,17 +29,25 @@ const WASH = [
 /** Badge physics: a pendulum on a retractable lanyard. It sways on its
  *  own; grab it and swing it sideways, or pull it down and the strap pays
  *  out of the reel (it never stretches). Keep it pulled down and the card
- *  fills up and books that plan; let go and it reels back with a bounce. */
+ *  slowly fills up and books that plan; let go and it reels back with a
+ *  bounce. The pull never changes the layout (the extra strap is paid back
+ *  with a negative margin), so nothing below moves, and the pulled card
+ *  rides above the next section. On touch screens only the strap and clip
+ *  grab, so a swipe on the card still scrolls. */
+const HOLD_S = 1.9 // seconds of holding to book
 function useBadge(baseDeg: number, delay: number, onHold: () => void) {
   const card = React.useRef<HTMLDivElement>(null)
   const strap = React.useRef<HTMLDivElement>(null)
-  const [hold, setHold] = React.useState(0)
+  const hold = useMotionValue(0)
+  const [phase, setPhase] = React.useState<0 | 1 | 2>(0) // idle, holding, booked
   const holdRef = React.useRef(onHold); holdRef.current = onHold
   React.useEffect(() => {
     const b = card.current!, s = strap.current!
     const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let ang = baseDeg, vel = 0, tilt = 0, drag = false, raf = 0, px = 0, py = 0, sx = 0, sy = 0, sa = 0, prev = 0, fill = 0, fired = false, last = performance.now()
-    let pull = 0, pv = 0
+    let pull = 0, pv = 0, ph = 0
+    const setP = (v: 0 | 1 | 2) => { if (v !== ph) { ph = v; setPhase(v) } }
+    const MAX = window.matchMedia('(pointer: coarse)').matches ? 120 : 220
     const t0 = performance.now() + delay
     const frame = (t: number) => {
       const dt = Math.min(0.05, (t - last) / 1000); last = t
@@ -48,28 +57,33 @@ function useBadge(baseDeg: number, delay: number, onHold: () => void) {
         tilt += ((px - prev) * 0.4 - tilt) * 0.2; prev = px
         const raw = Math.max(0, py - sy)
         const want = raw < 140 ? raw : 140 + (raw - 140) * 0.35 // the reel gets stiff near the end
-        pv = (Math.min(220, want) - pull) * 0.35; pull += pv
-        if (pull > 56 && !fired) { fill = Math.min(1, fill + dt / 1.1); setHold(fill); if (fill >= 1) { fired = true; holdRef.current() } }
-        else if (!fired && fill > 0) { fill = Math.max(0, fill - dt * 2); setHold(fill) }
+        pv = (Math.min(MAX, want) - pull) * 0.2; pull += pv
+        if (pull > 64 && !fired) { fill = Math.min(1, fill + dt / HOLD_S); hold.set(fill); setP(1); if (fill >= 1) { fired = true; setP(2); holdRef.current() } }
+        else if (!fired && fill > 0) { fill = Math.max(0, fill - dt * 0.9); hold.set(fill); if (!fill) setP(0) }
       } else {
         const sway = RM ? 0 : Math.sin((t - t0) / 1000 * 1.1) * 0.8 + Math.sin((t - t0) / 1000 * 0.47) * 0.35
         vel += (-(ang - baseDeg - sway) * 0.012); vel *= 0.975; ang += vel
         tilt *= 0.9
         pv += -pull * 0.09; pv *= 0.8; pull += pv; if (Math.abs(pull) < 0.05 && Math.abs(pv) < 0.05) pull = 0
-        if (fill > 0) { fill = Math.max(0, fill - dt * 2.5); setHold(fill) }
+        if (fill > 0) { fill = Math.max(0, fill - dt * (fired ? 0.6 : 1.2)); hold.set(fill); if (!fill) setP(0) }
       }
-      s.style.height = `${STRAP + Math.max(-12, pull)}px`
+      const p = Math.max(-12, pull)
+      s.style.height = `${STRAP + p}px`; b.style.marginBottom = `${-p}px`; b.style.zIndex = p > 2 || drag ? '40' : ''
       b.style.transform = `rotate(${ang.toFixed(3)}deg) rotateY(${Math.max(-18, Math.min(18, tilt)).toFixed(2)}deg)`
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
-    const down = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('a,button')) return; drag = true; fired = false; px = prev = sx = e.clientX; py = sy = e.clientY; sa = ang; b.style.cursor = 'grabbing'; b.setPointerCapture(e.pointerId); sfx('grab') }
+    const down = (e: PointerEvent) => {
+      const el = e.target as HTMLElement
+      if (el.closest('a,button')) return
+      if (e.pointerType === 'touch' && !el.closest('[data-grip]')) return
+      drag = true; fired = false; px = prev = sx = e.clientX; py = sy = e.clientY; sa = ang; b.style.cursor = 'grabbing'; b.setPointerCapture(e.pointerId); sfx('grab') }
     const move = (e: PointerEvent) => { if (drag) { px = e.clientX; py = e.clientY } }
     const up = () => { if (!drag) return; drag = false; b.style.cursor = ''; vel *= 1.6; pv = -pull * 0.25 }
     b.addEventListener('pointerdown', down); b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
     return () => { cancelAnimationFrame(raf); b.removeEventListener('pointerdown', down); b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up) }
-  }, [baseDeg, delay])
-  return { card, strap, hold }
+  }, [baseDeg, delay, hold])
+  return { card, strap, hold, phase }
 }
 
 /** Opens the booking: scroll to the call section and open the calendar there. */
@@ -81,18 +95,17 @@ export function bookCall(plan?: string) {
 function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
   const { dark } = useTheme()
   const base = [2.2, -1, 1, -2.2][i]
-  const { card, strap, hold } = useBadge(base, i * 900, () => { sfx('success'); bookCall(p.sk) })
+  const { card, strap, hold, phase } = useBadge(base, i * 900, () => { sfx('success'); bookCall(p.sk) })
   const Fig = FIGS[i]
   const featured = p.featured
   const METAL = dark ? GUNMETAL : SILVER
   const soft = 'text-black/50'
   const line = 'rgba(0,0,0,.1)'
-  React.useEffect(() => { if (hold > 0 && hold < 0.05) sfx('charge') }, [hold > 0]) // eslint-disable-line react-hooks/exhaustive-deps
-  const done = hold >= 1
+  React.useEffect(() => { if (phase === 1) sfx('charge') }, [phase])
   return (
-    <div ref={card} className="flex cursor-grab touch-none select-none flex-col items-center" style={{ transformOrigin: '50% 0', transform: `rotate(${base}deg)`, transformStyle: 'preserve-3d' }}>
+    <div ref={card} className="relative flex shrink-0 cursor-grab touch-auto select-none snap-center flex-col items-center md:touch-none" style={{ transformOrigin: '50% 0', transform: `rotate(${base}deg)`, transformStyle: 'preserve-3d' }}>
       {/* lanyard: woven strap folded through the clip; it pays out of the reel */}
-      <div ref={strap} aria-hidden="true" className="relative w-[28px] overflow-hidden rounded-b-[3px]" style={{ height: STRAP, background: 'var(--orange)', boxShadow: 'inset 3px 0 4px -2px rgb(0 0 0 / .25), inset -3px 0 4px -2px rgb(0 0 0 / .25), 0 8px 14px -8px rgb(0 0 0 / .4)' }}>
+      <div ref={strap} aria-hidden="true" data-grip className="relative w-[28px] touch-none overflow-hidden rounded-b-[3px]" style={{ height: STRAP, background: 'var(--orange)', boxShadow: 'inset 3px 0 4px -2px rgb(0 0 0 / .25), inset -3px 0 4px -2px rgb(0 0 0 / .25), 0 8px 14px -8px rgb(0 0 0 / .4)' }}>
         <span className="absolute inset-0 opacity-25" style={{ backgroundImage: 'repeating-linear-gradient(0deg, rgb(0 0 0 / .35) 0 1px, transparent 1px 3px)' }} />
         <span className="absolute inset-y-0 left-[3px] border-l border-dashed border-white/35" /><span className="absolute inset-y-0 right-[3px] border-r border-dashed border-white/35" />
         <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[8.5px] font-bold tracking-[3px] text-white/85" style={{ writingMode: 'vertical-rl' }}>AAROH · AAROH · AAROH · AAROH · AAROH · AAROH · AAROH · AAROH</span>
@@ -100,7 +113,7 @@ function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
       {/* hardware */}
       <span aria-hidden="true" className="-mt-1 h-[14px] w-[26px] rounded-[4px_4px_8px_8px]" style={{ background: METAL, boxShadow: `0 2px 4px rgba(0,0,0,.3), inset 0 1px 0 ${dark ? '#a1a1aa' : '#fff'}` }} />
       <span aria-hidden="true" className="-mt-[3px] size-4 rounded-full border-[3.5px]" style={{ borderColor: dark ? '#52525b' : '#c3c7cf', boxShadow: 'inset 0 1px 1px rgba(0,0,0,.3)' }} />
-      <span aria-hidden="true" className="relative -mt-1 h-[32px] w-[20px] rounded-[10px_10px_7px_7px]" style={{ background: METAL, boxShadow: `0 4px 8px -2px rgba(0,0,0,.4), inset 0 1px 0 ${dark ? '#a1a1aa' : '#fff'}` }}><span className="absolute left-1 top-2 h-4 w-[3px] rounded bg-black/25" /></span>
+      <span aria-hidden="true" data-grip className="relative -mt-1 h-[32px] w-[20px] touch-none rounded-[10px_10px_7px_7px]" style={{ background: METAL, boxShadow: `0 4px 8px -2px rgba(0,0,0,.4), inset 0 1px 0 ${dark ? '#a1a1aa' : '#fff'}` }}><span className="absolute left-1 top-2 h-4 w-[3px] rounded bg-black/25" /></span>
       <span aria-hidden="true" className="-mt-[3px] h-4 w-[54px] rounded-[6px_6px_3px_3px]" style={{ background: dark ? '#3f3f46' : 'rgba(255,255,255,.85)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.15), 0 3px 6px -2px rgba(0,0,0,.25)' }} />
       {/* the card, in a metal frame; always a light card */}
       <div className="relative -mt-1.5 rounded-[24px] p-[7px]" style={{ background: METAL, boxShadow: `0 44px 70px -36px rgba(0,0,0,${dark ? '.9' : '.45'}), inset 0 2px 0 ${dark ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.8)'}, 0 0 0 1px rgba(0,0,0,.12)` }}>
@@ -149,20 +162,34 @@ function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
             </span>
           </button>
 
-          {/* pull and hold to book: a wash in the plan's colour rises from the bottom */}
-          <div aria-hidden={hold === 0} className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-[18px]">
-            <div className="absolute inset-x-0 bottom-0" style={{ height: `${Math.min(100, hold * 118)}%`, background: WASH[i], opacity: hold > 0 ? 0.55 : 0, mixBlendMode: 'plus-lighter', transition: 'opacity .25s' }} />
-            <div className="absolute inset-x-0 bottom-0" style={{ height: `${Math.min(100, hold * 118)}%`, background: WASH[i], opacity: hold > 0 ? 0.5 : 0, transition: 'opacity .25s' }} />
-            {hold > 0 && (
-              <div className="absolute inset-x-0 bottom-6 px-4 text-center text-white" style={{ opacity: Math.min(1, hold * 3), textShadow: '0 1px 14px rgb(0 0 0 / .18)' }}>
-                <p className="text-[11.5px] font-semibold uppercase tracking-[2px] opacity-85">{done ? 'Here we go' : 'Keep holding'}</p>
-                <p className="mt-1.5 text-[26px] font-semibold leading-[1.02] tracking-[-0.04em]">{done ? <>Booking <span className="font-serif italic">{p.sk}</span>…</> : <>to book <span className="font-serif italic">{p.sk}</span></>}</p>
-                <div className="mx-auto mt-3 h-[3px] w-24 overflow-hidden rounded-full bg-white/30"><i className="block h-full rounded-full bg-white" style={{ width: `${hold * 100}%` }} /></div>
-              </div>
-            )}
-          </div>
+          <HoldWash hold={hold} phase={phase} i={i} sk={p.sk} />
         </article>
       </div>
+    </div>
+  )
+}
+
+/** The wash in the plan's colour that rises while you hold, and the words
+ *  that ease in after it: driven by a motion value, so no re-renders. */
+function HoldWash({ hold, phase, i, sk }: { hold: MotionValue<number>; phase: 0 | 1 | 2; i: number; sk: string }) {
+  const ease = (v: number) => 1 - (1 - v) ** 2
+  const h = useTransform(hold, (v) => `${Math.min(100, ease(v) * 112)}%`)
+  const on = useTransform(hold, (v) => Math.min(1, v * 6))
+  const words = useTransform(hold, (v) => Math.max(0, Math.min(1, (v - 0.12) / 0.35)))
+  const wy = useTransform(words, (v) => (1 - v) * 12)
+  const bar = useTransform(hold, (v) => `${v * 100}%`)
+  const done = phase === 2
+  return (
+    <div aria-hidden={phase === 0} className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-[18px]">
+      <motion.div className="absolute inset-x-0 bottom-0" style={{ height: h, background: WASH[i], opacity: useTransform(on, (v) => v * 0.55), mixBlendMode: 'plus-lighter' }} />
+      <motion.div className="absolute inset-x-0 bottom-0" style={{ height: h, background: WASH[i], opacity: useTransform(on, (v) => v * 0.5) }} />
+      {phase > 0 && (
+        <motion.div className="absolute inset-x-0 bottom-6 px-4 text-center text-white" style={{ opacity: words, y: wy, textShadow: '0 1px 14px rgb(0 0 0 / .18)' }}>
+          <p className="text-[11.5px] font-semibold uppercase tracking-[2px] opacity-85">{done ? 'Here we go' : 'Keep holding'}</p>
+          <p className="mt-1.5 text-[26px] font-semibold leading-[1.02] tracking-[-0.04em]">{done ? <>Booking <span className="font-serif italic">{sk}</span>…</> : <>to book <span className="font-serif italic">{sk}</span></>}</p>
+          <div className="mx-auto mt-3 h-[3px] w-24 overflow-hidden rounded-full bg-white/30"><motion.i className="block h-full rounded-full bg-white" style={{ width: bar }} /></div>
+        </motion.div>
+      )}
     </div>
   )
 }
@@ -172,15 +199,19 @@ export function Pricing() {
   const METAL = dark ? GUNMETAL : SILVER
   return (
     <>
-      <Rail id="pricing" className="z-20" inner="px-5 pb-16 pt-16 md:px-6 md:pb-24 md:pt-24">
+      <Rail id="pricing" lazy={false} className="z-20" inner="px-5 pb-16 pt-16 md:px-6 md:pb-24 md:pt-24">
         <SectionHead label={pricing.eyebrow} icon={<HugeiconsIcon icon={Tag01Icon} size={16} />} title={pricing.title} sub={pricing.sub} />
-        <div className="relative mx-auto mt-12 w-full max-w-[1160px]">
-          {/* the rail */}
-          <span aria-hidden="true" className="absolute inset-x-6 top-0 z-10 h-3 rounded-full" style={{ background: METAL, boxShadow: '0 6px 12px -4px rgba(0,0,0,.35)' }} />
-          <span aria-hidden="true" className="absolute -top-1 left-4 z-10 size-5 rounded-full" style={{ background: METAL, boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
-          <span aria-hidden="true" className="absolute -top-1 right-4 z-10 size-5 rounded-full" style={{ background: METAL, boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
-          <div className="relative flex flex-wrap items-start justify-center gap-x-8 gap-y-12 pt-1.5" style={{ perspective: 1200 }}>
-            {pricing.plans.map((p, i) => <Badge key={p.sk} p={p} i={i} />)}
+        {/* phones: one row that scrolls sideways (pull a badge by its strap); desktop: the full rail */}
+        <p className="mt-6 text-center text-[13px] text-muted md:hidden">Swipe for all four · pull a strap down and hold to book</p>
+        <div className="-mx-5 mt-6 overflow-x-auto overscroll-x-contain px-5 pb-[110px] [scrollbar-width:none] max-md:-mb-[96px] max-md:snap-x max-md:snap-mandatory md:mx-auto md:mt-12 md:max-w-[1160px] md:overflow-visible md:px-0 md:pb-0">
+          <div className="relative mx-auto w-max md:w-full">
+            {/* the rail */}
+            <span aria-hidden="true" className="absolute inset-x-6 top-0 z-10 h-3 rounded-full" style={{ background: METAL, boxShadow: '0 6px 12px -4px rgba(0,0,0,.35)' }} />
+            <span aria-hidden="true" className="absolute -top-1 left-4 z-10 size-5 rounded-full" style={{ background: METAL, boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
+            <span aria-hidden="true" className="absolute -top-1 right-4 z-10 size-5 rounded-full" style={{ background: METAL, boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
+            <div className="relative flex items-start gap-5 px-8 pt-1.5 max-md:[zoom:.68] md:flex-wrap md:justify-center md:gap-x-8 md:gap-y-12 md:px-0" style={{ perspective: 1200 }}>
+              {pricing.plans.map((p, i) => <Badge key={p.sk} p={p} i={i} />)}
+            </div>
           </div>
         </div>
       </Rail>

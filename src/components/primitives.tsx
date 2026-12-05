@@ -49,9 +49,23 @@ export function SectionLabel({ icon, children }: { icon?: React.ReactNode; child
       <span className="relative z-[1] inline-flex h-8 items-center gap-2 overflow-hidden rounded-full border border-line bg-card px-3.5 text-[13.5px] font-medium text-ink-2 transition-[color,border-color,box-shadow] duration-300 group-hover/chip:border-line-2 group-hover/chip:text-ink group-hover/chip:shadow-[var(--shadow)]">
         {/* a soft sheen sweeps across on hover */}
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/50 to-transparent opacity-0 transition-[transform,opacity] duration-700 group-hover/chip:translate-x-[300%] group-hover/chip:opacity-100 dark:via-white/10" />
-        {icon && <span className="grid size-4 place-items-center text-muted transition-[color,transform] duration-500 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover/chip:-rotate-12 group-hover/chip:scale-115 group-hover/chip:text-orange">{icon}</span>}
+        {icon && <span className="grid size-4 place-items-center text-muted transition-colors duration-300 group-hover/chip:text-orange">{icon}</span>}
         <span className="relative">{children}</span>
       </span>
+    </span>
+  )
+}
+
+/* The highlighted words get a hand-drawn orange stroke under them that
+   draws itself in when the heading comes into view. */
+export function Swash({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="hl relative inline-block">
+      {children}
+      <motion.svg aria-hidden="true" viewBox="0 0 200 12" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.12em] left-[2%] h-[0.22em] w-[96%] overflow-visible text-orange">
+        <motion.path d="M2 8.5C40 3.5 92 2.2 128 3.6c26 1 48 2.6 70 4.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke"
+          initial={{ pathLength: 0, opacity: 0 }} whileInView={{ pathLength: 1, opacity: 0.85 }} viewport={{ once: true, margin: '-15% 0px' }} transition={{ duration: 0.9, ease, delay: 0.55 }} />
+      </motion.svg>
     </span>
   )
 }
@@ -63,8 +77,8 @@ export function SectionHead({ label, icon, title, sub, align = 'center', classNa
   return (
     <Reveal className={cn('flex flex-col gap-4', align === 'center' ? 'items-center text-center' : 'items-start text-left', className)}>
       {label && <RevealItem><SectionLabel icon={icon}>{label}</SectionLabel></RevealItem>}
-      <RevealItem as="h2" className={cn('max-w-[20ch] text-[clamp(30px,3.6vw,46px)] font-semibold leading-[1.05] tracking-[-0.045em] text-balance', titleClass)}>
-        {title[0]}{' '}<span className="hl">{title[1]}</span>
+      <RevealItem as="h2" className={cn('max-w-[20ch] text-[34px] md:text-[clamp(30px,3.6vw,46px)] font-semibold leading-[1.05] tracking-[-0.045em] text-balance', titleClass)}>
+        {title[0]}{' '}<Swash>{title[1]}</Swash>
       </RevealItem>
       {sub && <RevealItem as="p" className={cn('max-w-[56ch] text-[17px] leading-[1.6] text-muted text-pretty', align === 'center' && 'mx-auto')}>{sub}</RevealItem>}
       {children}
@@ -98,7 +112,9 @@ export function Ruler({ side }: { side: 'l' | 'r' }) {
 
 /** Section frame: rails + corner dots + rulers (AlignUI). `invert` puts the
  *  section in the opposite theme (a dark band on a light page). */
-export function Rail({ children, id, className, inner, dots = true, rulers = true, invert = false }: { children: React.ReactNode; id?: string; className?: string; inner?: string; dots?: boolean; rulers?: boolean; invert?: boolean }) {
+export function Rail({ children, id, className, inner, dots = true, rulers = true, invert = false, lazy = true }: { children: React.ReactNode; id?: string; className?: string; inner?: string; dots?: boolean; rulers?: boolean; invert?: boolean; lazy?: boolean }) {
+  /* lazy: the browser skips layout and paint for the section while it's far off screen (content-visibility) */
+  className = cn(lazy && '[content-visibility:auto] [contain-intrinsic-size:auto_900px]', className)
   const body = (
     <div className={cn('rails wrap relative mx-auto w-full border-t border-line', inner)}>
       {rulers && <Ruler side="l" />}

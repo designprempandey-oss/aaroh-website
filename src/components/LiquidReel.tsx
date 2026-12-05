@@ -1,0 +1,236 @@
+import * as React from 'react'
+import { asset } from '@/components/primitives'
+
+/**
+ * The work reel: two plain ticker rows (opposite directions) drawn in one
+ * WebGL pass. In the middle it's a flat, sharp ticker. Toward each side
+ * the picture bends like the inside of a cylinder (cards grow taller and
+ * pack tighter) and slides under thick liquid glass: blurred, split into
+ * a colour fringe, with a cool rim lighting the card edges.
+ *
+ * All the cards live in one texture atlas; the shader works out which card
+ * (and which pixel of it) is under every screen pixel, so scrolling is just
+ * two numbers per frame. Drag a row to throw it; hover slows it down. It
+ * only draws while on screen.
+ */
+
+const VERT = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`
+
+const FRAG = `#version 300 es
+precision highp float;
+uniform sampler2D atlas;
+uniform vec2 res;        // canvas size, css px
+uniform float dpr;
+uniform vec2 card;       // card w, h (css px)
+uniform float gap;
+uniform float radius;
+uniform vec2 off;        // scroll offset of each row (css px)
+uniform float n;         // cards per row
+uniform float glass;     // 0..1, how strong the edge glass is
+out vec4 o;
+
+float sdBox(vec2 q, vec2 b, float r){ vec2 d = abs(q) - b + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
+
+// what the flat ticker shows at content point c: colour, and distance to the card edge
+vec4 ticker(vec2 c, out float sd){
+  float rowH = card.y + gap;
+  float top = res.y * .5 - (card.y * 2. + gap) * .5;
+  float ly = c.y - top;
+  float row = floor(ly / rowH);
+  sd = 1e3;
+  if (row < 0. || row > 1.) return vec4(0.);
+  float yIn = ly - row * rowH;
+  float pitch = card.x + gap;
+  float strip = n * pitch;
+  float sx = c.x + (row < .5 ? off.x : off.y);
+  sx = sx - strip * floor(sx / strip);
+  float idx = floor(sx / pitch);
+  float xIn = sx - idx * pitch;
+  sd = sdBox(vec2(xIn, yIn) - card * .5, card * .5, radius);
+  if (sd > 1.5) return vec4(0.);
+  vec2 uv = vec2((idx + clamp(xIn / card.x, 0., 1.)) / n, (row + clamp(yIn / card.y, 0., 1.)) * .5);
+  vec3 col = texture(atlas, uv).rgb;
+  return vec4(col, 1.);
+}
+
+void main(){
+  vec2 px = vec2(gl_FragCoord.x, res.y * dpr - gl_FragCoord.y) / dpr;
+  float d = (px.x - res.x * .5) / (res.x * .5);
+  float a = abs(d);
+  float e = smoothstep(.56, 1., a) * glass;
+  // cylinder bend: taller and tighter toward the sides
+  float s = 1. + .26 * a * a + .55 * e * e;
+  float g = a + .30 * e * e;
+  vec2 c = vec2(res.x * .5 + sign(d) * g * res.x * .5, res.y * .5 + (px.y - res.y * .5) / s);
+  float aa = .9 * s;
+
+  float sd;
+  vec4 base = ticker(c, sd);
+  float mask = 1. - smoothstep(-aa, aa, sd);
+  vec3 col = base.rgb;
+
+  if (e > .002) {
+    // liquid glass: a small disc blur with the channels pulled apart outward
+    float br = e * 7.;
+    vec2 ch = vec2(sign(d) * e * 6., 0.);
+    vec3 acc = vec3(0.); float w = 0.; float m = 0.;
+    for (int k = 0; k < 7; k++) {
+      float t = float(k) * 2.39996;
+      vec2 o2 = k == 0 ? vec2(0.) : vec2(cos(t), sin(t)) * br * sqrt(float(k) / 6.);
+      float sr, sg, sb;
+      vec4 r = ticker(c + o2 + ch, sr), gg = ticker(c + o2, sg), b = ticker(c + o2 - ch, sb);
+      acc += vec3(r.r, gg.g, b.b);
+      m += 1. - smoothstep(-aa * 2., aa * 2., sg);
+      w += 1.;
+    }
+    col = acc / w;
+    mask = max(mask, m / w);
+    // a little brighter and richer under the glass
+    float l = dot(col, vec3(.299, .587, .114));
+    col = mix(vec3(l), col, 1. + .35 * e) * (1. + .06 * e);
+    // cool rim along the card edges, like light caught in thick glass
+    float rim = exp(-pow(max(sd + 1.5, 0.) / (3. + 5. * e), 2.)) * e;
+    col += vec3(.55, .7, 1.) * rim * .55;
+    // soft specular band near the outer edge
+    col += vec3(1.) * smoothstep(.86, .99, a) * e * .12;
+  }
+  o = vec4(col * mask, mask);
+}`
+
+type Size = { w: number; h: number; gap: number; r: number }
+const sizeFor = (vw: number): Size => (vw < 768 ? { w: 200, h: 128, gap: 10, r: 12 } : { w: 320, h: 208, gap: 16, r: 16 })
+
+function compile(gl: WebGL2RenderingContext, type: number, src: string) {
+  const s = gl.createShader(type)!
+  gl.shaderSource(s, src); gl.compileShader(s)
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader')
+  return s
+}
+
+export function LiquidReel({ shots, className }: { shots: string[]; className?: string }) {
+  const host = React.useRef<HTMLDivElement>(null)
+  const cv = React.useRef<HTMLCanvasElement>(null)
+  const [fallback, setFallback] = React.useState(false)
+
+  React.useEffect(() => {
+    if (!host.current || !cv.current) return
+    const el = host.current, canvas = cv.current
+    const gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true, alpha: true, powerPreference: 'low-power' })
+    if (!gl) { setFallback(true); return }
+    let prog: WebGLProgram
+    try {
+      prog = gl.createProgram()!
+      gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG))
+      gl.linkProgram(prog)
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link')
+    } catch (err) { console.warn('[LiquidReel]', err); setFallback(true); return }
+    gl.useProgram(prog)
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    const U = (k: string) => gl.getUniformLocation(prog, k)
+    const u = { res: U('res'), dpr: U('dpr'), card: U('card'), gap: U('gap'), radius: U('radius'), off: U('off'), n: U('n'), glass: U('glass') }
+
+    /* the atlas: two rows of cards, each card cropped like object-fit: cover */
+    const per = Math.ceil(shots.length / 2)
+    const rows = [shots.slice(0, per), shots.slice(per)]
+    while (rows[1].length < per) rows[1].push(rows[0][rows[1].length % per])
+    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
+    const CW = Math.min(480, Math.floor(max / per)), CH = Math.round(CW * 0.65)
+    const atlas = document.createElement('canvas'); atlas.width = CW * per; atlas.height = CH * 2
+    const actx = atlas.getContext('2d')!
+    actx.fillStyle = getComputedStyle(el).getPropertyValue('--paper-2') || '#eee'; actx.fillRect(0, 0, atlas.width, atlas.height)
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    let dirtyTex = true
+    const imgs: HTMLImageElement[] = []
+    rows.forEach((r, ri) => r.forEach((id, ci) => {
+      const im = new Image(); im.decoding = 'async'; im.src = asset(`images/${id}.png`)
+      im.onload = () => {
+        const s = Math.max(CW / im.naturalWidth, CH / im.naturalHeight)
+        const w = im.naturalWidth * s, h = im.naturalHeight * s
+        actx.save(); actx.beginPath(); actx.rect(ci * CW, ri * CH, CW, CH); actx.clip()
+        actx.drawImage(im, ci * CW + (CW - w) / 2, ri * CH + (CH - h) / 2, w, h); actx.restore()
+        dirtyTex = true; wake()
+      }
+      imgs.push(im)
+    }))
+
+    let W = 0, H = 0, dpr = 1, S = sizeFor(window.innerWidth)
+    const resize = () => {
+      S = sizeFor(window.innerWidth)
+      dpr = Math.min(2, window.devicePixelRatio || 1)
+      W = el.clientWidth; H = el.clientHeight
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr)
+      gl.viewport(0, 0, canvas.width, canvas.height)
+      wake()
+    }
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const off = [0, 0], mom: (number | null)[] = [null, null], dir = [1, -1]
+    let hover = -1, drag = -1, visible = true, raf = 0, last = performance.now()
+    const frame = (now: number) => {
+      raf = 0
+      const dt = Math.min(0.05, (now - last) / 1000); last = now
+      for (let r = 0; r < 2; r++) {
+        if (drag === r) continue
+        const base = reduce ? 0 : 34 * dir[r] * (hover === r ? 0.25 : 1)
+        const m = mom[r]
+        if (m !== null) { off[r] += m * dt; mom[r] = m * Math.exp(-dt / 0.45); if (Math.abs(mom[r]!) < Math.abs(base) + 1) mom[r] = null } else off[r] += base * dt
+      }
+      if (dirtyTex) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas); dirtyTex = false }
+      gl.uniform2f(u.res, W, H); gl.uniform1f(u.dpr, dpr); gl.uniform2f(u.card, S.w, S.h); gl.uniform1f(u.gap, S.gap); gl.uniform1f(u.radius, S.r)
+      const strip = per * (S.w + S.gap)
+      gl.uniform2f(u.off, ((off[0] % strip) + strip) % strip, ((off[1] % strip) + strip) % strip)
+      gl.uniform1f(u.n, per); gl.uniform1f(u.glass, 1)
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      if (visible && (!reduce || mom[0] !== null || mom[1] !== null || drag >= 0)) raf = requestAnimationFrame(frame)
+    }
+    const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame) } }
+
+    const rowAt = (y: number) => (y - el.getBoundingClientRect().top < H / 2 ? 0 : 1)
+    let sx = 0, so = 0, lx = 0, lt = 0, v = 0
+    const move = (e: PointerEvent) => {
+      if (drag < 0) { hover = rowAt(e.clientY); return }
+      const t = performance.now(); off[drag] = so - (e.clientX - sx)
+      v = -((e.clientX - lx) / Math.max(1, t - lt)) * 1000; lx = e.clientX; lt = t; wake()
+    }
+    const up = () => { if (drag < 0) return; mom[drag] = Math.max(-2400, Math.min(2400, v)); drag = -1; el.style.cursor = ''; wake() }
+    const down = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return // touch: let the page scroll; the reel just plays
+      drag = rowAt(e.clientY); mom[drag] = null; sx = lx = e.clientX; so = off[drag]; lt = performance.now(); v = 0
+      el.style.cursor = 'grabbing'; el.setPointerCapture(e.pointerId)
+    }
+    const leave = () => { hover = -1 }
+    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', leave)
+    const ro = new ResizeObserver(resize); ro.observe(el)
+    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) wake() }, { rootMargin: '100px' }); io.observe(el)
+    resize()
+    return () => {
+      cancelAnimationFrame(raf); ro.disconnect(); io.disconnect()
+      el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('pointerleave', leave)
+      imgs.forEach((im) => (im.onload = null))
+      gl.deleteTexture(tex); gl.deleteBuffer(buf); gl.deleteProgram(prog)
+    }
+  }, [shots])
+
+  if (fallback) {
+    return (
+      <div className={className}>
+        {[0, 1].map((r) => (
+          <div key={r} className="flex gap-3 overflow-x-auto py-1.5 [scrollbar-width:none]">
+            {shots.slice(r * 8, r * 8 + 8).map((id) => <img key={id} src={asset(`images/${id}.png`)} alt="" loading="lazy" className="h-[128px] w-[200px] shrink-0 rounded-[12px] object-cover md:h-[208px] md:w-[320px]" />)}
+          </div>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div ref={host} className={className} style={{ cursor: 'grab', touchAction: 'pan-y' }} role="img" aria-label="Recent work: websites, products and brands we designed">
+      <canvas ref={cv} className="block h-full w-full" />
+    </div>
+  )
+}

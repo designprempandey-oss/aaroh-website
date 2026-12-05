@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'motion/react'
 import { hero, testimonials } from '@/content'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { TextBoldIcon, TextItalicIcon, TextUnderlineIcon, TextStrikethroughIcon } from '@hugeicons/core-free-icons'
-import { AButton, asset, spring, ease } from '@/components/primitives'
+import { AButton, asset, ease } from '@/components/primitives'
+import { LiquidReel } from '@/components/LiquidReel'
 import { Ticker } from '@/components/Ticker'
 import { cn } from '@/lib/utils'
 
@@ -69,12 +70,12 @@ function EditorTitle() {
 
   return (
     <div className="relative flex flex-col items-center" onPointerEnter={() => setBusy(true)} onPointerLeave={() => setBusy(false)}>
-      <h1 className="text-[clamp(28px,5.2vw,66px)] font-semibold leading-[1.08] tracking-[-0.05em] text-balance" aria-label={`Product and brand design for ${phrase}`}>
+      <h1 className="text-[clamp(34px,9.2vw,44px)] font-semibold md:text-[clamp(28px,5.2vw,66px)] leading-[1.08] tracking-[-0.05em] text-balance" aria-label={`Product and brand design for ${phrase}`}>
         <motion.span aria-hidden="true" initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.9, ease, delay: 0.1 }} className="block">
-          Product and brand design
+          Product and brand design<span className="md:hidden"> for</span>
         </motion.span>
         <motion.span aria-hidden="true" initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.9, ease, delay: 0.2 }} className="mt-1 inline-flex min-h-[1.2em] items-baseline justify-center gap-[0.25em] whitespace-nowrap">
-          for
+          <span className="max-md:hidden">for</span>
           <span className="relative inline-flex items-baseline">
             <span className="relative inline-block" style={{
               fontFamily: font.id === 'serif' && !st.i ? '"Newsreader Variable", Georgia, serif' : font.css, fontSize: font.size, letterSpacing: font.ls, color: st.color,
@@ -131,7 +132,7 @@ function Toolbar({ st, set }: { st: Style; set: (p: Partial<Style>) => void }) {
   return (
     <motion.div initial={{ opacity: 0, y: 14, scale: 0.96, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }} transition={{ ...silk, delay: 0.7 }}
       onPointerLeave={() => setOpen(false)}
-      role="toolbar" aria-label="Edit the highlighted words" className="relative z-20 mt-3 flex items-center rounded-[16px] border border-line bg-card/90 p-1.5 text-ink shadow-[0_1px_0_rgb(255_255_255/.06)_inset,var(--shadow-lg)] backdrop-blur-xl">
+      role="toolbar" aria-label="Edit the highlighted words" className="relative z-20 mt-3 hidden items-center md:flex rounded-[16px] border border-line bg-card/90 p-1.5 text-ink shadow-[0_1px_0_rgb(255_255_255/.06)_inset,var(--shadow-lg)] backdrop-blur-xl">
       <div className="relative hidden sm:block">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="listbox" className={cn('flex h-9 items-center gap-2 rounded-[10px] pl-2.5 pr-2 text-[13.5px] font-medium transition-colors', open ? 'bg-paper-2 text-ink' : 'text-ink-2 hover:bg-paper-2 hover:text-ink')}>
           <span className="grid size-6 place-items-center rounded-[6px] border border-line bg-paper text-[13px] leading-none" style={{ fontFamily: font.css }}>Aa</span>
@@ -182,16 +183,41 @@ function Toolbar({ st, set }: { st: Style; set: (p: Partial<Style>) => void }) {
    Trusted-by tag: beam border, avatars fan out, stars fill in, the
    audience word rotates.
    ========================================================================== */
-const AUD = ['SaaS', 'AI', 'Fintech', 'Health', 'Dev tools']
-function Trusted() {
+const AUD = ['SaaS', 'AI', 'Fintech', 'Health', 'Dev tools', 'Seed-stage startups']
+/** The audience word changes letter by letter, and its slot (so the whole
+ *  pill) eases to the new word's width: short for "AI", long for a phrase. */
+function SwapWord({ words, every = 2600 }: { words: string[]; every?: number }) {
   const [k, setK] = React.useState(0)
+  const [w, setW] = React.useState<number[]>([])
+  const meas = React.useRef<HTMLSpanElement>(null)
+  React.useLayoutEffect(() => {
+    const m = meas.current!; const fit = () => setW([...m.children].map((c) => (c as HTMLElement).offsetWidth))
+    fit(); document.fonts?.ready.then(fit)
+  }, [words])
+  React.useEffect(() => { const t = setInterval(() => setK((v) => v + 1), every); return () => clearInterval(t) }, [every])
+  const word = words[k % words.length]
+  return (
+    <motion.span className="relative inline-flex h-5 items-center overflow-hidden font-medium text-ink" initial={false} animate={{ width: w[k % words.length] ?? 'auto' }} transition={{ type: 'spring', duration: 0.6, bounce: 0.08 }}>
+      <span ref={meas} aria-hidden="true" className="invisible absolute left-0 top-0 flex flex-col whitespace-nowrap">{words.map((x) => <span key={x} className="w-max">{x}</span>)}</span>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span key={k} className="absolute inset-y-0 left-0 flex items-center whitespace-pre" aria-label={word}>
+          {[...word].map((ch, i) => (
+            <motion.span key={i} aria-hidden="true" className="inline-block"
+              initial={{ y: '0.7em', opacity: 0, filter: 'blur(3px)' }} animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }} exit={{ y: '-0.7em', opacity: 0, filter: 'blur(3px)', transition: { duration: 0.22, delay: i * 0.012 } }}
+              transition={{ type: 'spring', duration: 0.5, bounce: 0.15, delay: 0.1 + i * 0.022 }}>{ch}</motion.span>
+          ))}
+        </motion.span>
+      </AnimatePresence>
+    </motion.span>
+  )
+}
+function Trusted() {
   const [on, setOn] = React.useState(false)
-  React.useEffect(() => { const t = setInterval(() => setK((v) => v + 1), 2400); return () => clearInterval(t) }, [])
   const soft = { type: 'spring' as const, duration: 0.7, bounce: 0.1 }
   return (
-    <motion.a href="#testimonials" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease }} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} className="beam mb-7">
-      <span className={cn('relative z-[1] inline-flex h-9 items-center gap-2.5 rounded-full border border-line bg-card pl-1.5 pr-3.5 text-[13.5px] text-muted transition-colors duration-500', on && 'text-ink-2')}>
-        <span className="flex">
+    <motion.a href="#testimonials" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease }} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} className="beam mb-6 max-w-full md:mb-7">
+      <span className={cn('relative z-[1] inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-card pl-1.5 pr-3.5 text-[13px] text-muted transition-colors duration-500 md:gap-2.5 md:text-[13.5px]', on && 'text-ink-2')}>
+        <span className="flex shrink-0">
           {testimonials.items.map((t, i) => (
             <motion.img key={t.name} src={asset('images/' + t.avatar)} alt="" animate={{ marginLeft: i ? (on ? -3 : -8) : 0 }} transition={soft} className="size-6 rounded-full border-2 border-card object-cover" />
           ))}
@@ -203,136 +229,49 @@ function Trusted() {
         </span>
         <span className="hidden h-3.5 w-px bg-line sm:block" />
         <span>Trusted by founders in</span>
-        <span className="relative inline-flex h-5 w-[64px] overflow-hidden font-medium text-ink">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span key={k} initial={{ opacity: 0, filter: 'blur(6px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, filter: 'blur(6px)' }} transition={{ duration: 0.5 }} className="absolute inset-y-0 left-0 flex items-center whitespace-nowrap">{AUD[k % AUD.length]}</motion.span>
-          </AnimatePresence>
-        </span>
+        <SwapWord words={AUD} />
       </span>
     </motion.a>
   )
 }
 
-/* ==========================================================================
-   Work reel inside a curved glass window (Align canvas): two rows moving
-   in opposite directions; cards bend like the inside of a cylinder and
-   slide under thick refracting glass edges. Drag either row.
-   ========================================================================== */
+/* Work reel: see LiquidReel (WebGL, two rows, liquid glass at the sides). */
 const SHOTS = ['LatPMInXm1SQpikAibUn7HcVaY', 'YtJgRW4zELPcdh96WLaPYJYN0', 'fPmsbDRN5B6UfxbfLky13dN2nk', 'y0NhOb6hoyo9AQunP7hxBisQiXM', 'MjE4biVBPmlmRBSGrHvK6GYaHk', '7y5kg0jeN0IH5PUKnckwD4dVI', 'FJ191q3fzmT72WT9oYiwkAeUs', '4n1JChQsCLtfTUHwFugKDQTQML0', 'XHGkAD4lhgctNRUytJGSLNn0Qt4', 'OzbEcpReafl4uz6i1HipnGK3UVo', 'I4Csuhk7jL5sf6k4APjUVDG3R0', 'KLw8Kq6TZ2RxP4V1QxNF6vyrXU', 'xXV9NaXNZcYvpkmFxBTmiCgfYik', '9hLsfSwVPy8OZGHGmyyD7D1q8', 'gPQLViJFxXvnCm4OW01SR2ynkA', 'kYNk6TsL5rXUtoL8ciBLiXjFrTg']
 
-function Row({ shots, dir, frame }: { shots: string[]; dir: 1 | -1; frame: React.RefObject<HTMLDivElement | null> }) {
-  const root = React.useRef<HTMLDivElement>(null), track = React.useRef<HTMLDivElement>(null)
-  React.useEffect(() => {
-    const r = root.current!, t = track.current!, f = frame.current!
-    const kids = [...t.children] as HTMLElement[]
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let off = 0, last = performance.now(), raf = 0, hovered = false, drag = false, mom: number | null = null, visible = true, loop = 0
-    const measure = () => { loop = kids[shots.length].offsetLeft - kids[0].offsetLeft }
-    measure()
-    const ro = new ResizeObserver(measure); ro.observe(r)
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting)); io.observe(r)
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now
-      if (visible && !drag && !reduce) {
-        const base = -38 * dir * (hovered ? 0.3 : 1)
-        if (mom !== null) { off += mom * dt; mom *= Math.exp(-dt / 0.4); if (Math.abs(mom) < Math.abs(base)) mom = null } else off += base * dt
-      }
-      if (loop) off = ((off % loop) + loop) % loop - loop
-      t.style.transform = `translate3d(${off}px,0,0)`
-      const W = f.clientWidth, cx = W / 2
-      for (const k of kids) {
-        const x = k.offsetLeft + off + k.offsetWidth / 2
-        const n = Math.max(-1.3, Math.min(1.3, (x - cx) / (W / 2)))
-        const a = Math.abs(n)
-        k.style.transform = `perspective(820px) rotateY(${(-n * 46).toFixed(2)}deg) translateZ(${(a * a * 150).toFixed(1)}px) scale(${(1 + a * a * 0.22).toFixed(3)})`
-        k.style.filter = a > 0.55 ? `blur(${((a - 0.55) * 9).toFixed(2)}px)` : ''
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    let sx = 0, so = 0, lx = 0, lt = 0, v = 0
-    const move = (e: PointerEvent) => { const n = performance.now(); off = so + (e.clientX - sx); v = ((e.clientX - lx) / Math.max(1, n - lt)) * 1000; lx = e.clientX; lt = n }
-    const up = () => { drag = false; mom = v; r.style.cursor = ''; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
-    const down = (e: PointerEvent) => { drag = true; mom = null; sx = lx = e.clientX; so = off; lt = performance.now(); r.style.cursor = 'grabbing'; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up) }
-    const en = () => (hovered = true), le = () => (hovered = false)
-    r.addEventListener('pointerdown', down); r.addEventListener('pointerenter', en); r.addEventListener('pointerleave', le)
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); r.removeEventListener('pointerdown', down); r.removeEventListener('pointerenter', en); r.removeEventListener('pointerleave', le) }
-  }, [dir, frame, shots.length])
-  const items = [...shots, ...shots]
-  return (
-    <div ref={root} className="relative h-[180px] cursor-grab touch-pan-y select-none md:h-[300px]" style={{ transformStyle: 'preserve-3d' }}>
-      <div ref={track} className="absolute inset-y-0 left-0 flex items-center gap-3 will-change-transform md:gap-4" style={{ transformStyle: 'preserve-3d' }}>
-        {items.map((id, i) => (
-          <div key={i} className="shrink-0 overflow-hidden rounded-[12px] will-change-transform md:rounded-[16px]">
-            <img src={asset(`images/${id}.png`)} alt="" draggable={false} loading="lazy" className="h-[130px] w-[200px] object-cover md:h-[210px] md:w-[320px]" />
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-const FADE = 'linear-gradient(to right, transparent, #000 12%, #000 88%, transparent)'
-
-/** Thick liquid glass at both ends of the window (Align canvas): what
- *  slides under it is magnified, blurred and split into a cool fringe. */
-function GlassEdge({ side }: { side: 'l' | 'r' }) {
-  const l = side === 'l'
-  const dir = l ? 'right' : 'left'
-  const fade = `linear-gradient(to ${dir}, #000 0%, #000 22%, transparent 100%)`
-  return (
-    <div aria-hidden="true" className={cn('pointer-events-none absolute inset-y-0 z-10 w-[26%]', l ? 'left-0' : 'right-0')}>
-      <div className="absolute inset-0" style={{ backdropFilter: 'blur(22px) saturate(1.9) brightness(1.06)', WebkitBackdropFilter: 'blur(22px) saturate(1.9) brightness(1.06)', maskImage: fade, WebkitMaskImage: fade }} />
-      {/* chromatic fringe: cool at the very edge, warm a little further in */}
-      <div className="absolute inset-0" style={{ background: `linear-gradient(to ${dir}, rgb(150 185 255 / .55) 0%, rgb(190 170 255 / .28) 10%, rgb(255 214 160 / .16) 22%, transparent 45%)`, mixBlendMode: 'color' }} />
-      <div className="absolute inset-0" style={{ background: `linear-gradient(to ${dir}, rgb(235 242 255 / .85) 0%, rgb(235 242 255 / .25) 7%, transparent 18%)` }} />
-    </div>
-  )
-}
-function CurvedReel() {
-  const frame = React.useRef<HTMLDivElement>(null)
-  return (
-    <div ref={frame} className="relative isolate overflow-hidden rounded-[26px] bg-card shadow-[0_0_0_1px_var(--line),var(--shadow-lg)] md:rounded-[36px]">
-      <div className="py-8 md:py-12">
-        <Row shots={SHOTS} dir={1} frame={frame} />
-      </div>
-      <GlassEdge side="l" /><GlassEdge side="r" />
-      {/* the window bows like the inside of a cylinder: tall at the ends, narrow in the middle */}
-      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <path fillRule="evenodd" fill="var(--card)" d="M-1 -1H101V101H-1Z M0 4Q50 24 100 4V96Q50 76 0 96Z" />
-      </svg>
-    </div>
-  )
-}
-
 /* ==========================================================================
-   Logos: a ticker under thin glass, one flat colour in both themes (the
-   logo shapes are masks); hover lights one up and says what we did.
+   Logos ticker. The logos are the ones from Figma (Aaroh New, 1477:253):
+   each mark is its exported SVG, set beside its name at the design's size
+   and scaled up. They're light grey in dark mode and inverted to dark grey
+   in light mode; hover lights one up and says what we did.
    ========================================================================== */
-const LOGOS = [
-  { f: 'logo-pcospal.svg', n: 'PCOS Pal', did: 'Product · Brand · Website' },
-  { f: 'logo-apptics.svg', n: 'Apptics', did: 'Website · Brand' },
-  { f: 'logo-devlop.svg', n: 'Devlop AI', did: 'Website' },
-  { f: 'logo-linkforcoders.svg', n: 'Link for coders', did: 'Brand' },
-  { f: 'logo-mplus.svg', n: 'Mplus', did: 'Website' },
-  { f: 'logo-stealth.svg', n: 'Stealth', did: 'Product' },
+const C = (f: string) => asset('svg/clients/' + f)
+const T = 'font-semibold text-[#bdbdbd] whitespace-nowrap leading-none'
+const APPTICS = `url(${asset('svg/logo-apptics.svg')})`
+const LOGOS: { n: string; did?: string; el: React.ReactNode }[] = [
+  { n: 'Apptics', did: 'Website · Brand', el: <span className="block h-[20px] w-[78px] bg-[#bdbdbd]" style={{ WebkitMaskImage: APPTICS, maskImage: APPTICS, WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'center', maskPosition: 'center', WebkitMaskSize: 'contain', maskSize: 'contain' }} /> },
+  { n: 'PCOS Pal', did: 'Product · Brand · Website', el: <span className="flex items-center gap-[4.1px]"><img src={C('pcospal-mark.svg')} alt="" width={20.428} height={20.428} /><span className={cn(T, 'text-[14.86px] font-medium tracking-[-0.15px]')}>PCOS Pal</span></span> },
+  { n: 'Fackt', el: <span className="flex items-center gap-[4px]"><img src={C('fackt-mark.svg')} alt="" width={18.861} height={18.861} /><span className={cn(T, 'text-[17.7px] tracking-[-0.71px]')}>Fackt</span></span> },
+  { n: 'Growthy', el: <span className="flex items-center gap-[4.8px]"><img src={C('growthy-mark.svg')} alt="" width={18.422} height={18.402} /><span className={cn(T, 'text-[16.56px] tracking-[-0.33px]')}>Growthy</span></span> },
+  { n: 'Devlop AI', did: 'Website', el: <span className="flex items-center gap-[3.6px]"><span className="relative size-[20px] rounded-[4px] bg-[#bdbdbd]"><img src={C('devlop-mark.svg')} alt="" width={10.834} height={10.044} className="absolute left-[5.5px] top-[5px]" /></span><span className={cn(T, 'text-[13.06px] tracking-[-0.65px]')}>Devlop<span className="font-extralight">AI</span></span></span> },
+  { n: 'PlayerZone', el: <span className="flex items-center gap-[3.9px]"><img src={C('playerzone-mark.svg')} alt="" width={17.472} height={22.491} /><span className={cn(T, 'text-[14.19px] tracking-[-0.43px]')}>PlayerZone</span></span> },
+  { n: 'Marketing Plus', did: 'Website', el: <img src={C('marketingplus.svg')} alt="" width={87.393} height={19.998} /> },
+  { n: 'Link for coders', did: 'Brand', el: <span className="flex items-center gap-[4.2px]"><span className="relative size-[28.4px] rounded-[7.7px] bg-[#bdbdbd]"><img src={C('linkforcoders-mark.svg')} alt="" width={17.299} height={17.284} className="absolute left-[5.5px] top-[5.6px]" /></span><span className="relative block h-[25px] w-[41px] font-medium leading-[1.16] text-[#bdbdbd]"><span className="absolute left-[1px] top-0 text-[12.78px] tracking-[-0.89px]">link</span><span className="absolute left-[23px] top-[3.8px] text-[9.2px] tracking-[-0.64px]">for</span><span className="absolute left-0 top-[9.8px] text-[12.78px] tracking-[-0.89px]">coders</span></span></span> },
 ]
 function LogoItem({ l }: { l: (typeof LOGOS)[number] }) {
   const [on, setOn] = React.useState(false)
-  const url = `url(${asset('svg/' + l.f)})`
   return (
-    <div onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} className="relative flex h-[92px] w-[190px] shrink-0 flex-col items-center justify-center md:w-[220px]" role="img" aria-label={`${l.n}: ${l.did}`}>
-      <motion.span animate={{ y: on ? -9 : 0, scale: on ? 1.1 : 1 }} transition={spring} className="block h-10 w-[140px]"
-        style={{ backgroundColor: on ? 'var(--ink)' : 'var(--muted)', WebkitMaskImage: url, maskImage: url, WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'center', maskPosition: 'center', WebkitMaskSize: 'contain', maskSize: 'contain', transition: 'background-color .3s' }} />
-      <motion.span initial={false} animate={{ opacity: on ? 1 : 0, y: on ? 0 : 6 }} transition={spring} className="absolute bottom-2.5 whitespace-nowrap text-[12px] text-muted">{l.did}</motion.span>
+    <div onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} className="relative flex h-[92px] w-[180px] shrink-0 flex-col items-center justify-center md:w-[220px]" role="img" aria-label={l.did ? `${l.n}: ${l.did}` : l.n}>
+      <motion.span animate={{ y: on && l.did ? -9 : 0, scale: on ? 1.08 : 1, opacity: on ? 1 : 0.7 }} transition={silk} className="flex items-center justify-center invert dark:invert-0 [zoom:1.25] md:[zoom:1.4]" style={{ fontFamily: 'var(--font-sans)', filter: on ? 'brightness(1.25)' : undefined }}>{l.el}</motion.span>
+      {l.did && <motion.span initial={false} animate={{ opacity: on ? 1 : 0, y: on ? 0 : 6 }} transition={silk} className="absolute bottom-2.5 whitespace-nowrap text-[12px] text-muted">{l.did}</motion.span>}
     </div>
   )
 }
+const FADE = 'linear-gradient(to right, transparent, #000 12%, #000 88%, transparent)'
 function Logos() {
   return (
     <div className="relative mt-4 overflow-hidden">
       <p className="pt-4 text-center text-[13px] text-muted">{'Founders and teams we’ve designed for'}</p>
-      <div style={{ maskImage: FADE, WebkitMaskImage: FADE }}><Ticker velocity={30} hoverFactor={0.2} draggable gap={0}>{LOGOS.map((l) => <LogoItem key={l.f} l={l} />)}</Ticker></div>
+      <div style={{ maskImage: FADE, WebkitMaskImage: FADE }}><Ticker velocity={30} hoverFactor={0.2} draggable gap={0}>{LOGOS.map((l) => <LogoItem key={l.n} l={l} />)}</Ticker></div>
     </div>
   )
 }
@@ -343,20 +282,20 @@ export function Hero() {
     <section id="top" className="relative px-4 pt-[96px] md:px-10 md:pt-[112px]">
       <div className="rails wrap relative mx-auto">
         <span className="dot -left-[5px] top-0" /><span className="dot -right-[5px] top-0" />
-        <div className="relative mx-auto flex max-w-[860px] flex-col items-center px-5 pb-10 pt-12 text-center md:pb-12 md:pt-14">
+        <div className="relative mx-auto flex max-w-[860px] flex-col items-center px-3 pb-7 pt-8 text-center md:px-5 md:pb-12 md:pt-14">
           <Trusted />
           <EditorTitle />
-          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease, delay: 0.45 }} className="mt-6 max-w-[54ch] text-[clamp(16px,1.35vw,18px)] leading-[1.6] text-muted text-pretty">
+          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease, delay: 0.45 }} className="mt-4 max-w-[54ch] text-[15.5px] md:mt-6 md:text-[clamp(16px,1.35vw,18px)] leading-[1.6] text-muted text-pretty">
             {hero.sub}
           </motion.p>
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease, delay: 0.6 }} className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
-            <AButton kind="call-big" />
-            <AButton kind="work-big" />
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease, delay: 0.6 }} className="mt-6 flex items-center gap-2.5 md:mt-8 md:gap-4">
+            <span className="md:hidden"><AButton kind="call-small" /></span><span className="md:hidden"><AButton kind="work-small" /></span>
+            <span className="hidden md:block"><AButton kind="call-big" /></span><span className="hidden md:block"><AButton kind="work-big" /></span>
           </motion.div>
           {/* PromiseTag is hidden for now */}
         </div>
-        <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.3, ease, delay: 0.5 }} className="px-3 pb-3 md:px-4 md:pb-4">
-          <CurvedReel />
+        <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.3, ease, delay: 0.5 }} className="pb-3 md:pb-4">
+          <LiquidReel shots={SHOTS} className="relative h-[310px] w-full select-none md:h-[540px]" />
           <Logos />
         </motion.div>
         <span className="dot -bottom-[5px] -left-[5px]" /><span className="dot -bottom-[5px] -right-[5px]" />

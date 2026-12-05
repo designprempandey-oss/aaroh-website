@@ -45,8 +45,9 @@ function Words({ parts, start, go }: { parts: Part[]; start: number; go: boolean
   )
 }
 
-const INK = '#1f1d1a', SOFT = '#6f685d'
-const PAPER: React.CSSProperties = { backgroundImage: `url(${asset('images/paper.jpg')})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+const INK = '#171717', SOFT = '#6b6b6b'
+/* white paper: the scanned grain is kept, its beige is dropped (luminosity blend onto white) */
+const PAPER: React.CSSProperties = { backgroundColor: '#ffffff', backgroundImage: `linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .62)), url(${asset('images/paper.jpg')})`, backgroundBlendMode: 'normal, luminosity', backgroundSize: 'cover', backgroundPosition: 'center' }
 function Letter({ go, total, starts }: { go: boolean; total: number; starts: number[] }) {
   return (
     <article className="absolute inset-0 px-6 pb-7 pt-7 md:px-9 md:pt-9" style={{ ...PAPER, color: INK }}>
@@ -82,7 +83,7 @@ function FinePrint() {
             <span>
               <span className="block text-[10.5px] font-semibold uppercase tracking-[1.4px]" style={{ color: SOFT }}>{g.who}</span>
               <span className="block font-hand text-[18px] leading-snug">{g.title}</span>
-              <span className="mt-0.5 block text-[13px] leading-[1.5]" style={{ color: '#4a463f' }}>{g.body}</span>
+              <span className="mt-0.5 block text-[13px] leading-[1.5]" style={{ color: '#4a4a4a' }}>{g.body}</span>
             </span>
           </li>
         ))}
@@ -127,10 +128,10 @@ function Sheet({ front, peel, size, children, pose }: { front: boolean; peel: Re
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-visible" width={W} height={H}>
           <defs>
             <motion.linearGradient id="curl" gradientUnits="userSpaceOnUse" x1={fx1} y1={fy1} x2={fx2} y2={fy2}>
-              <stop offset="0" stopColor="#cfc8bc" />
-              <stop offset=".35" stopColor="#f6f2ea" />
+              <stop offset="0" stopColor="#cfcfcf" />
+              <stop offset=".35" stopColor="#f5f5f5" />
               <stop offset=".7" stopColor="#ffffff" />
-              <stop offset="1" stopColor="#e6dfd3" />
+              <stop offset="1" stopColor="#e4e4e4" />
             </motion.linearGradient>
             <filter id="curl-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
           </defs>
