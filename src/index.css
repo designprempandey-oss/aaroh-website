@@ -223,3 +223,6 @@ html.vt-theme, html.vt-theme * { transition: none !important; }
 .pullcord--sway:hover, .pullcord--sway:active { animation-play-state: paused; }
 @keyframes cord-sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
 @media (prefers-reduced-motion: reduce) { .pullcord--sway { animation: none; } }
+
+/* while the liquid-glass sweep turns the page, the orange floor under the footer stays hidden */
+html[data-sweep] [data-underlay] { visibility: hidden !important; }

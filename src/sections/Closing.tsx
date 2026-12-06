@@ -1,6 +1,6 @@
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { motion, AnimatePresence, animate, useMotionValue, useInView } from 'motion/react'
-import { DistortionWave } from 'distortion-waves'
 import { useTheme } from '@/lib/theme'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { QuoteDownIcon, HelpCircleIcon, Video01Icon, FileValidationIcon, Calendar03Icon, Shield01Icon, FigmaIcon, UserIcon } from '@hugeicons/core-free-icons'
@@ -84,13 +84,20 @@ export function Faq() {
 }
 
 /* ==========================================================================
-   Final CTA: the warm distortion wave opens from the button and carries
-   the card into the live Cal booking calendar, in the page's theme.
+   Final CTA: Book a call is a liquid-glass action button. Press it and the
+   arrow droplet melts into the button while the page leans in toward it
+   (the calendar script loads meanwhile); then a warm orange wave opens as a
+   ring from the button and the live Cal calendar is behind it. The glass
+   kit is heavy, so it loads only when the CTA is near.
    ========================================================================== */
-const WARM = {
-  colors: [[255, 86, 0], [255, 140, 50], [255, 190, 110], [230, 60, 0], [255, 120, 30], [255, 210, 150], [200, 50, 10]] as [number, number, number][],
-  ahead: [255, 214, 150] as [number, number, number],
-  behind: [190, 45, 0] as [number, number, number],
+/* the wave, from the back of its wake to its front: deep, vivid, light, pale */
+export const WARM_WAVE = ['#b83200', '#ff5600', '#ff9a4d', '#ffe3c7']
+const GlassActionButton = React.lazy(() => import('@/components/liquid-glass/glass-action-button').then((m) => ({ default: m.GlassActionButton })))
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/* the page turns to the calendar, which is brought to the top of the screen (under the nav) */
+const toCalendar = (show: () => void) => () => {
+  flushSync(show)
+  const el = document.getElementById('cta'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'instant' as ScrollBehavior })
 }
 type CalFn = ((...a: unknown[]) => void) & { ns: Record<string, (...a: unknown[]) => void>; loaded?: boolean; q?: unknown[]; config?: Record<string, unknown> }
 function loadCal(): CalFn {
@@ -285,11 +292,18 @@ export function FinalCta() {
   const { pageDark } = useTheme()
   const [revealed, setRevealed] = React.useState(false)
   const [plan, setPlan] = React.useState<string | undefined>()
-  const btn = React.useRef<HTMLButtonElement>(null)
+  const [run, setRun] = React.useState(0)
   const mounted = React.useRef<string | null>(null)
-  const open = () => { sfx('whoosh'); setRevealed(true) }
   React.useEffect(() => {
-    const on = (e: Event) => { setPlan((e as CustomEvent).detail?.plan); setTimeout(() => { sfx('whoosh'); setRevealed(true) }, 650) }
+    const on = (e: Event) => {
+      setPlan((e as CustomEvent).detail?.plan)
+      setTimeout(async () => {
+        sfx('whoosh')
+        const { sweepPage } = await import('@/components/liquid-glass/glass-sweep')
+        const played = sweepPage({ at: { x: window.innerWidth / 2, y: window.innerHeight / 2 }, from: 'center', colors: WARM_WAVE, work: Promise.resolve(loadCal()), change: toCalendar(() => setRevealed(true)) })
+        if (!played) setRevealed(true)
+      }, 700)
+    }
     window.addEventListener('aaroh:book', on); return () => window.removeEventListener('aaroh:book', on)
   }, [])
   React.useEffect(() => {
@@ -312,7 +326,16 @@ export function FinalCta() {
           {finalCta.title[0]} <span className="hl">{finalCta.title[1]}</span>
         </h2>
         <p className="mt-5 max-w-[42ch] text-[17px] leading-[1.6] text-muted">{finalCta.sub}</p>
-        <div className="mt-8 flex flex-wrap items-center gap-4"><AButton ref={btn} kind="orange" label="Book A Call" onClick={open} /><span className="text-[13.5px] text-muted">15 min · Google Meet · free</span></div>
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <React.Suspense fallback={<AButton kind="orange" label="Book A Call" onClick={() => setRevealed(true)} />}>
+            <GlassActionButton resetKey={run} size="lg" material="tinted" className="bg-orange text-white" pendingLabel="Opening calendar" successLabel="Pick a time"
+              onAction={() => { sfx('whoosh'); loadCal(); return wait(600) }}
+              sweep={{ from: 'center', colors: WARM_WAVE, change: toCalendar(() => setRevealed(true)) }}>
+              Book a call
+            </GlassActionButton>
+          </React.Suspense>
+          <span className="text-[13.5px] text-muted">15 min · Google Meet · free</span>
+        </div>
       </div>
       <CtaBoard />
     </div>
@@ -324,16 +347,14 @@ export function FinalCta() {
           <p className="text-[17px] font-semibold tracking-[-0.02em]">{finalCta.revealTitle}</p>
           <p className="text-[13.5px] text-muted">15 minutes on Google Meet{plan ? ` · about ${plan}` : ''}</p>
         </div>
-        <button type="button" onClick={() => setRevealed(false)} className="h-9 rounded-full bg-paper-2 px-4 text-[13.5px] font-medium text-ink-2 transition-colors hover:text-ink">Close</button>
+        <button type="button" onClick={() => { mounted.current = null; setRevealed(false); setRun((n) => n + 1) }} className="h-9 rounded-full bg-paper-2 px-4 text-[13.5px] font-medium text-ink-2 transition-colors hover:text-ink">Close</button>
       </div>
       <div id="my-cal-inline-15min" className="min-h-[560px] w-full flex-1 overflow-auto" />
     </div>
   )
   return (
     <Rail id="cta" lazy={false} inner="p-3 md:p-4">
-      <DistortionWave revealed={revealed} source={btn} type="vertical" palette={WARM} reducedMotion="system" revealedContent={back} style={{ borderRadius: 24, overflow: 'hidden' }}>
-        {front}
-      </DistortionWave>
+      <div className="overflow-hidden rounded-[24px]">{revealed ? back : front}</div>
     </Rail>
   )
 }
@@ -407,25 +428,32 @@ function WorkCursors() {
 /** What's under the page: scroll past the footer and the site lifts off
  *  the orange studio floor, where the work keeps moving down the line. The
  *  scene is wider than any screen, so it runs off both edges; on phones the
- *  camera pans slowly along it instead. It's hidden until you're near the
- *  bottom, so it never flashes through while the page is still loading. */
+ *  camera pans slowly along it instead. It's hidden until the footer has
+ *  actually lifted off it, so it never flashes through while the page is
+ *  loading or while the page leans in for the booking wave. */
 const UNDER = { '--hairline-plate': '#ff5600', '--hairline-hi': '#ffffff', '--hairline-edge': 'rgb(255 255 255 / .95)', '--hairline-mid': 'rgb(255 255 255 / .62)', '--hairline-lo': 'rgb(255 255 255 / .32)', '--accent': '#ffffff', '--hairline-stroke': '1' } as React.CSSProperties
 export function Underlay() {
   const [near, setNear] = React.useState(false)
+  /* the scene mounts the first time the page gets close to the bottom, so the reveal itself never stutters */
+  const [seen, setSeen] = React.useState(false)
+  React.useEffect(() => {
+    const on = () => { if (window.scrollY + window.innerHeight * 2.5 > document.documentElement.scrollHeight) setSeen(true) }
+    on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on)
+  }, [])
   React.useEffect(() => {
     let raf = 0
-    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setNear(window.scrollY + window.innerHeight * 2 > document.documentElement.scrollHeight)) }
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const ft = document.querySelector('footer'); setNear(!!ft && ft.getBoundingClientRect().bottom < window.innerHeight - 1) }) }
     on(); window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', on)
     return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
   }, [])
   return (
-    <div aria-hidden="true" className="fixed inset-x-0 bottom-0 -z-10 flex h-[48vh] flex-col overflow-hidden bg-orange" style={{ ...UNDER, visibility: near ? 'visible' : 'hidden' }}>
+    <div aria-hidden="true" data-underlay className="fixed inset-x-0 bottom-0 -z-10 flex h-[48vh] flex-col overflow-hidden bg-orange" style={{ ...UNDER, visibility: near ? 'visible' : 'hidden' }}>
       <div className="wrap relative mx-auto flex w-full items-end justify-between gap-6 px-6 pt-[8vh] md:px-10">
         <p className="text-[clamp(24px,2.6vw,36px)] font-semibold leading-[1.05] tracking-[-0.045em] text-white">Meanwhile, the work <span className="font-serif italic">never stops moving.</span></p>
         <p className="hidden shrink-0 pb-1 text-[13px] text-white/75 md:block">Brief → Design → Build → Launch → Grow</p>
       </div>
       <div className="relative mt-auto h-[33vh] w-full overflow-hidden">
-        {near && (
+        {seen && (
           <motion.div className="absolute bottom-0 left-1/2 h-full -translate-x-1/2" style={{ aspectRatio: '6.2' }}
             animate={{ x: typeof window !== 'undefined' && window.innerWidth < 768 ? ['36%', '-36%'] : 0 }}
             transition={{ duration: 34, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' }}>
