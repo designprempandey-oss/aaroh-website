@@ -109,7 +109,7 @@ const toCalendar = (show: () => void) => () => {
   const el = document.getElementById('cta'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'instant' as ScrollBehavior })
 }
 type CalFn = ((...a: unknown[]) => void) & { ns: Record<string, (...a: unknown[]) => void>; loaded?: boolean; q?: unknown[]; config?: Record<string, unknown> }
-function loadCal(): CalFn {
+export function loadCal(): CalFn {
   const w = window as unknown as { Cal?: CalFn }
   if (!w.Cal) {
     /* Cal.com's embed loader, as given in their snippet */
@@ -313,16 +313,6 @@ export function FinalCta() {
   const open = () => { sfx('whoosh'); turnPage(centre(btn.current), toCalendar(() => setRevealed(true)), Promise.resolve(loadCal())) }
   const close = (e: React.MouseEvent) => { sfx('whoosh'); turnPage(centre(e.currentTarget), () => { flushSync(() => { mounted.current = null; setRevealed(false) }); const el = document.getElementById('cta'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'instant' as ScrollBehavior }) }) }
   const mounted = React.useRef<string | null>(null)
-  React.useEffect(() => {
-    const on = (e: Event) => {
-      setPlan((e as CustomEvent).detail?.plan)
-      setTimeout(async () => {
-        sfx('whoosh')
-        turnPage({ x: window.innerWidth / 2, y: window.innerHeight / 2 }, toCalendar(() => setRevealed(true)), Promise.resolve(loadCal()))
-      }, 700)
-    }
-    window.addEventListener('aaroh:book', on); return () => window.removeEventListener('aaroh:book', on)
-  }, [])
   React.useEffect(() => {
     if (!revealed) return
     const theme = pageDark ? 'dark' : 'light'

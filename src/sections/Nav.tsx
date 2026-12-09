@@ -2,7 +2,8 @@ import * as React from 'react'
 import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { PaintBoardIcon, DashboardSquare01Icon, Globe02Icon, PresentationBarChart01Icon, AiMagicIcon, ArrowRight01Icon } from '@hugeicons/core-free-icons'
-import { Logo, AButton, spring, CAL } from '@/components/primitives'
+import { Logo, AButton, spring, toBook } from '@/components/primitives'
+import { href as routeHref } from '@/lib/route'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 
@@ -13,7 +14,7 @@ const SERVICES = [
   { icon: PresentationBarChart01Icon, title: 'Launch & sales assets', body: 'Decks, App Store, launch kits', href: '#services' },
   { icon: AiMagicIcon, title: 'AI-ready design systems', body: 'Tokens your AI tools can build from', href: '#services' },
 ]
-const LINKS = [{ label: 'Work', href: '#work' }, { label: 'Process', href: '#process' }, { label: 'Pricing', href: '#pricing' }]
+const LINKS = [{ label: 'Work', href: '#work' }, { label: 'Playground', href: '/playground' }, { label: 'Process', href: '#process' }, { label: 'Pricing', href: '#pricing' }]
 
 export function Nav() {
   const [scrolled, setScrolled] = React.useState(false)
@@ -77,7 +78,7 @@ export function Nav() {
                 <motion.a key={l.href} href={l.href} onClick={() => setOpen(false)} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ ...spring, delay: 0.03 * i }} className="block rounded-xl px-4 py-3 text-[17px] text-ink hover:bg-paper">{l.label}</motion.a>
               ))}
               <div className="mt-2 flex items-center gap-2">
-                <a href={CAL} target="_blank" rel="noopener" className="ab ab--primary ab--sm flex-1">Book A Call</a>
+                <a href={routeHref('/book')} onClick={(e) => { setOpen(false); toBook(e) }} className="ab ab--primary ab--sm flex-1">Book A Call</a>
               </div>
             </motion.div>
           )}

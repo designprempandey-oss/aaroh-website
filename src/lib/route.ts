@@ -3,6 +3,8 @@ import { flushSync } from 'react-dom'
 
 /* A tiny router: the home page and the case studies (/work/<slug>).
    Paths are relative to the app's base (Vercel: /, GitHub Pages: /aaroh-website/). */
+/* each page opens at its top; the browser shouldn't restore an old position */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
 const read = () => window.location.pathname.slice(BASE.length).replace(/\/$/, '') || '/'
 

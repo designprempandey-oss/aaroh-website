@@ -8,6 +8,7 @@ import { Rail, SectionHead, Reveal, RevealItem, Check, Logo, Arrow } from '@/com
 import { useTheme } from '@/lib/theme'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
+import { navigate } from '@/lib/route'
 
 /* Metal finish for the hardware (rail, clip, ring, buckle): a brushed-steel
    ramp is the one place a gradient belongs: it IS the material. */
@@ -86,10 +87,10 @@ function useBadge(baseDeg: number, delay: number, onHold: () => void) {
   return { card, strap, hold, phase }
 }
 
-/** Opens the booking: scroll to the call section and open the calendar there. */
+/** Opens the booking page (the plan rides along), with the warm page turn. */
 export function bookCall(plan?: string) {
-  window.dispatchEvent(new CustomEvent('aaroh:book', { detail: { plan } }))
-  document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  if (plan) sessionStorage.setItem('aaroh:plan', plan); else sessionStorage.removeItem('aaroh:plan')
+  navigate('/book')
 }
 
 function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {

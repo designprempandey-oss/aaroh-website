@@ -181,7 +181,7 @@ export const footer = {
   tagline: 'Brand, web & product studio for startups on the rise.',
   cols: [
     { title: 'Studio', links: nav },
-    { title: 'Start', links: [{ label: 'Book a call', href: CAL_URL }, { label: 'Free teardown', href: '#teardown' }, { label: 'hello@[domain]', href: '#' }] },
+    { title: 'Start', links: [{ label: 'Book a call', href: '/book' }, { label: 'Free teardown', href: '#teardown' }, { label: 'hello@[domain]', href: '#' }] },
     { title: 'Follow', links: [{ label: 'X', href: 'https://x.com/prem_uiux' }, { label: 'LinkedIn', href: 'https://www.linkedin.com/in/prempandeydesign/' }] },
   ],
   copyright: '© 2026 Aaroh. All rights reserved.',

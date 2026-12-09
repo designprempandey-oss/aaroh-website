@@ -14,8 +14,14 @@ import { Pricing } from '@/sections/Pricing'
 import { Guarantee } from '@/sections/Guarantee'
 import { Testimonials, Faq, FinalCta, Footer, Underlay } from '@/sections/Closing'
 import { installGlobalTaps, sfx } from '@/lib/sfx'
-import { usePath } from '@/lib/route'
+import { usePath, navigate, href as routeHref } from '@/lib/route'
 const AppticsCase = React.lazy(() => import('@/pages/Apptics').then((m) => ({ default: m.AppticsCase })))
+const BookPage = React.lazy(() => import('@/pages/Book').then((m) => ({ default: m.BookPage })))
+const Playground = React.lazy(() => import('@/pages/Playground').then((m) => ({ default: m.Playground })))
+type Page = 'home' | 'apptics' | 'book' | 'playground'
+const pageOf = (p: string): Page => (p.startsWith('/work/apptics') ? 'apptics' : p.startsWith('/book') ? 'book' : p.startsWith('/playground') ? 'playground' : 'home')
+/* the scroll spy's sections on a case study */
+const CASE_SPY = [['top', 'Overview'], ['reel', 'Showreel'], ['challenge', 'Challenge'], ['system', 'Design system'], ['pages', 'The pages'], ['details', 'Details'], ['results', 'Results'], ['learned', 'What we learned'], ['next', 'Next']] as const
 const HOME_TITLE = document.title
 
 /** The new theme opens as a circle from the pull cord (top right) and
@@ -40,8 +46,29 @@ function switchTheme(next: boolean, setDark: (v: boolean) => void) {
 function Shell() {
   const { dark, setDark } = useTheme()
   const path = usePath()
-  const page = path.startsWith('/work/apptics') ? 'apptics' : 'home'
+  const page = pageOf(path)
   React.useEffect(() => { if (page === 'home') document.title = HOME_TITLE }, [page])
+  /* links between pages turn the page with the warm ring: /paths, and #sections of home from other pages */
+  React.useEffect(() => {
+    const on = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
+      const a = (e.target as Element).closest?.('a') as HTMLAnchorElement | null
+      if (!a || a.target === '_blank') return
+      const h = a.getAttribute('href') || ''
+      const at = { x: e.clientX, y: e.clientY }
+      if (h.startsWith('#')) {
+        if (page === 'home' || h === '#') return
+        e.preventDefault(); navigate('/', at, h === '#top' ? '' : h); return
+      }
+      const base = routeHref('')
+      if (!h.startsWith('/') || h.startsWith('//')) return
+      const p = h.startsWith(base + '/') ? h.slice(base.length) : h
+      const [path, hash = ''] = p.split('#')
+      e.preventDefault(); navigate(path || '/', at, hash ? '#' + hash : '')
+    }
+    document.addEventListener('click', on)
+    return () => document.removeEventListener('click', on)
+  }, [page])
   React.useEffect(() => installGlobalTaps(), [])
   /* The tab calls you back when you leave. */
   React.useEffect(() => {
@@ -77,9 +104,10 @@ function Shell() {
       {/* Pull-cord light switch (FeralUI): yank it to swap light/dark */}
       <PullCord className="pullcord--sway" pulled={!dark} ariaLabel={dark ? 'Switch to light theme' : 'Switch to dark theme'} onPull={() => { sfx('toggle'); switchTheme(!dark, setDark) }} />
       <Nav />
-      {page === 'home' && <SectionNav />}
+      {page === 'home' && <SectionNav key="home" />}
+      {page === 'apptics' && <SectionNav key="apptics" sections={CASE_SPY} />}
       <div ref={sheet} className="relative z-10 rounded-b-[28px] bg-paper shadow-[0_30px_60px_-20px_rgb(0_0_0/.35)] md:rounded-b-[40px]">
-      {page === 'apptics' ? <React.Suspense fallback={<div className="min-h-screen" />}><AppticsCase /></React.Suspense> : <>
+      {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'apptics' ? <AppticsCase /> : page === 'book' ? <BookPage /> : <Playground />}</React.Suspense> : <>
       <main className="overflow-x-clip">
         <Hero />
         <Problems />

@@ -37,7 +37,7 @@ function Tile({ title, body, children, className, big, tags, flip }: { title: st
           {tags && <ul className="mt-6 flex flex-wrap gap-2">{tags.map(([t, ic]) => <Tag key={t} label={t} icon={ic} />)}</ul>}
         </div>
         <div className={cn('relative flex items-center justify-center', big ? 'px-2 pb-2 md:flex-1 md:px-0 md:py-0' : 'order-1 px-4 pt-2')}>
-          <div className={cn('w-full', big ? 'md:max-w-[460px]' : 'max-w-[220px]')}>{children(hover)}</div>
+          <div className={cn('w-full', big ? 'md:max-w-[600px]' : 'max-w-[300px]')}>{children(hover)}</div>
         </div>
       </motion.article>
     </RevealItem>

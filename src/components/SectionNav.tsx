@@ -2,14 +2,14 @@ import * as React from 'react'
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { sfx } from '@/lib/sfx'
 
-const SECTIONS = [
+export type Sections = readonly (readonly [string, string])[]
+const HOME: Sections = [
   ['top', 'Overview'], ['problems', 'Problems'], ['services', 'Services'], ['work', 'Case studies'], ['process', 'Process'],
   ['pricing', 'Pricing'], ['testimonials', 'Founders'], ['guarantee', 'Guarantee'], ['faq', 'FAQ'], ['cta', 'Book a call'],
 ] as const
 const PER = 5                                   // ticks per section: one long, four short
 const SP = 9                                    // px between ticks
-const COUNT = (SECTIONS.length - 1) * PER + 1   // the last section has just its long tick
-const H = (COUNT - 1) * SP
+const countOf = (n: number) => (n - 1) * PER + 1   // the last section has just its long tick
 const OFFSET = 84                               // sections land below the floating nav
 
 /**
@@ -46,7 +46,8 @@ function Tick({ i, pos, my, label, onGo }: { i: number; pos: MotionValue<number>
   )
 }
 
-export function SectionNav() {
+export function SectionNav({ sections: SECTIONS = HOME }: { sections?: Sections }) {
+  const COUNT = countOf(SECTIONS.length), H = (COUNT - 1) * SP
   const [hover, setHover] = React.useState(false)
   const [active, setActive] = React.useState(0)
   const my = useMotionValue(-1e6)
@@ -79,7 +80,7 @@ export function SectionNav() {
     window.addEventListener('scroll', measure, { passive: true }); window.addEventListener('resize', measure)
     const ro = new ResizeObserver(measure); ro.observe(document.body)
     return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('scroll', measure); window.removeEventListener('resize', measure) }
-  }, [raw])
+  }, [raw, SECTIONS, COUNT])
 
   const go = (s: number) => { sfx('tick'); const id = SECTIONS[s][0]; if (s === 0) window.scrollTo({ top: 0, behavior: 'smooth' }); else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   const local = (e: { clientY: number }) => e.clientY - ref.current!.getBoundingClientRect().top
@@ -87,7 +88,7 @@ export function SectionNav() {
 
   return (
     <>
-    <MobileSpy active={active} pos={pos} go={go} />
+    <MobileSpy key={SECTIONS[0][0] + SECTIONS.length} sections={SECTIONS} active={active} pos={pos} go={go} />
     <nav aria-label="Sections" data-nosfx className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
       <ul className="sr-only">{SECTIONS.map(([id, l], i) => <li key={id}><a href={`#${id}`} aria-current={i === active ? 'true' : undefined}>{l}</a></li>)}</ul>
       <div ref={ref} aria-hidden="true" className="relative w-[130px] cursor-pointer" style={{ height: H }}
@@ -110,7 +111,8 @@ export function SectionNav() {
  * where you are (ticks fill as you scroll, plus the section's name); tap it
  * and the whole ruler opens as an overlay with every section to jump to.
  */
-function MobileSpy({ active, pos, go }: { active: number; pos: MotionValue<number>; go: (s: number) => void }) {
+function MobileSpy({ sections: SECTIONS, active, pos, go }: { sections: Sections; active: number; pos: MotionValue<number>; go: (s: number) => void }) {
+  const COUNT = countOf(SECTIONS.length)
   const [open, setOpen] = React.useState(false)
   const [shown, setShown] = React.useState(false)
   React.useEffect(() => { const on = () => setShown(window.scrollY > window.innerHeight * 0.6 && window.scrollY + window.innerHeight < document.documentElement.scrollHeight - window.innerHeight * 0.4 - 220); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on) }, [])

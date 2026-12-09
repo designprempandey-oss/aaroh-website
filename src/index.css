@@ -124,7 +124,7 @@ body {
 ::selection { background: var(--orange); color: #fff; }
 
 /* Highlighted words: Source Serif 4 italic, flat orange (as on the original site) */
-.hl { font-family: var(--font-serif); font-style: italic; font-weight: 600; letter-spacing: -0.04em; color: inherit; }
+.hl { font-family: var(--font-serif); font-style: italic; font-weight: 600; letter-spacing: -0.04em; color: var(--orange); }
 
 /* ---------------- Rails, corner dots, rulers (AlignUI) ---------------- */
 .rails { position: relative; }
@@ -226,3 +226,11 @@ html.vt-theme, html.vt-theme * { transition: none !important; }
 
 /* while the liquid-glass sweep turns the page, the orange floor under the footer stays hidden */
 html[data-sweep] [data-underlay] { visibility: hidden !important; }
+
+/* showreel columns: each column is its list twice, sliding by half forever */
+@keyframes col-up { from { transform: translateY(0) } to { transform: translateY(-50%) } }
+@keyframes col-down { from { transform: translateY(-50%) } to { transform: translateY(0) } }
+.reel-col { animation: col-up var(--d, 60s) linear infinite; }
+.reel-col--down { animation-name: col-down; }
+.reel-paused .reel-col { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .reel-col { animation: none; } }

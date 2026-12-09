@@ -4,6 +4,7 @@ import logo from '@/assets/aaroh-logo.json'
 import { cn } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
 import { Invert } from '@/lib/theme'
+import { navigate, href as routeHref } from '@/lib/route'
 
 /** Apple-like motion: soft springs with almost no overshoot, long ease-outs. */
 export const spring = { type: 'spring' as const, duration: 0.6, bounce: 0.12 }
@@ -125,6 +126,8 @@ const MEET = asset('images/mYZcuk9fNMef2nfjLklvZOG0J0.png')
 const MEET_WHITE = asset('images/waVQQ2YxWCUTqCqFstyMPF0M0Is.png')
 const FIGMA = asset('images/TGeObKruzrEmA4vbYBrd13uWDY.png')
 export const CAL = 'https://cal.com/prempandey/15min'
+/** Every Book a call button (except the final CTA) goes to the booking page, with the warm page turn. */
+export const toBook = (e: React.MouseEvent) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate('/book', { x: e.clientX, y: e.clientY }) }
 export const WORK = 'https://www.figma.com/proto/9GkokkLLwntq8JGKTiDU5h/Recent-Works?node-id=1-736&p=f&viewport=112%2C444%2C0.04&t=WdXd2qHTRtrXmr8q-1&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=1%3A736'
 
 /**
@@ -175,7 +178,9 @@ export const AButton = React.forwardRef<HTMLElement, {
   return onClick && !href ? (
     <motion.button ref={ref as React.Ref<HTMLButtonElement>} type="button" onClick={onClick} data-nosfx {...props}>{inner}{children}</motion.button>
   ) : (
-    <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={href ?? (call ? CAL : WORK)} target="_blank" rel="noopener" {...props}>{inner}{children}</motion.a>
+    call && !href
+      ? <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={routeHref('/book')} onClick={toBook} {...props}>{inner}{children}</motion.a>
+      : <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={href ?? WORK} target="_blank" rel="noopener" {...props}>{inner}{children}</motion.a>
   )
 })
 
