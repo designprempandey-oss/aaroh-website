@@ -250,7 +250,7 @@ function BrushDots() {
   const ref = React.useRef<HTMLCanvasElement>(null)
   React.useEffect(() => {
     const cv = ref.current!, host = cv.parentElement!, ctx = cv.getContext('2d')!
-    const S = 8, R = 30, O = 4, D = 0.8   // pitch, brush radius, offset, dot radius (a touch bolder)
+    const S = 8, R = 46, O = 4, D = 0.8   // pitch, brush radius, offset, dot radius (a touch bolder)
     let W = 0, H = 0, cols = 0, rows = 0, ink = new Float32Array(0), raf = 0, last = 0, px = -1, py = -1, dpr = 1
     let base = '', wet = ''
     const colours = () => { const cs = getComputedStyle(host); base = cs.getPropertyValue('--line-2').trim() || '#d4d4d4'; wet = cs.getPropertyValue('--ink').trim() || '#171717' }
@@ -261,12 +261,12 @@ function BrushDots() {
     const draw = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H)
       ctx.fillStyle = base; ctx.beginPath()
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (ink[r * cols + c] < 0.04) { ctx.moveTo(c * S + O + D, r * S + O); ctx.arc(c * S + O, r * S + O, D, 0, 6.2832) }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { ctx.moveTo(c * S + O + D, r * S + O); ctx.arc(c * S + O, r * S + O, D, 0, 6.2832) }
       ctx.fill()
       ctx.fillStyle = wet
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const v = ink[r * cols + c]; if (v < 0.04) continue
-        ctx.globalAlpha = 0.16 + v * 0.3; ctx.beginPath(); ctx.arc(c * S + O, r * S + O, D + v * 0.55, 0, 6.2832); ctx.fill()
+        const v = ink[r * cols + c]; if (v < 0.02) continue
+        ctx.globalAlpha = v * 0.2; ctx.beginPath(); ctx.arc(c * S + O, r * S + O, D + v * 0.35, 0, 6.2832); ctx.fill()
       }
       ctx.globalAlpha = 1
     }
@@ -275,7 +275,7 @@ function BrushDots() {
       const r0 = Math.max(0, Math.floor((y - R) / S)), r1 = Math.min(rows - 1, Math.ceil((y + R) / S))
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
         const d = Math.hypot(c * S + O - x, r * S + O - y); if (d > R) continue
-        const i = r * cols + c, v = (1 - d / R) ** 1.6; ink[i] = Math.min(1, Math.max(ink[i], v) + v * 0.15)
+        const q = 1 - d / R, i = r * cols + c, v = q * q * (3 - 2 * q) * 0.9; ink[i] = Math.min(1, ink[i] + (Math.max(ink[i], v) - ink[i]) * 0.35)
       }
     }
     const loop = (now: number) => {

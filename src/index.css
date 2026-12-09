@@ -235,12 +235,6 @@ html[data-sweep] [data-underlay] { visibility: hidden !important; }
 .reel-paused .reel-col { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .reel-col { animation: none; } }
 
-/* swipe files: the follow cursor (Drag on the wall, View on a card) */
-.pg-cursor { opacity: 0; transition: opacity .2s; will-change: transform; }
-.pg-cursor.is-on { opacity: 1; }
-.pg-cursor > span { position: absolute; left: 0; top: 0; translate: -50% -50%; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 12.5px; font-weight: 500; transition: scale .35s cubic-bezier(.22,1,.36,1), width .35s, height .35s; }
-.pg-cursor[data-t="View"] > span { width: 76px; height: 76px; background: var(--orange); color: #fff; }
-.pg-cursor.is-down > span { scale: .82; }
 
 /* case-study tickers: rows of work sliding past; hover pauses */
 @keyframes mq-left { from { transform: translateX(0) } to { transform: translateX(-50%) } }

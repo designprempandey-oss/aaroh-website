@@ -12,7 +12,7 @@ import type { ReelShot } from '@/components/LiquidReel'
 export type Media = { src: string; poster?: string; video?: boolean; r: number; alt?: string }
 const img = (p: string, w: number, h: number, alt?: string): Media => ({ src: href(p), r: w / h, alt })
 const vid = (p: string, w: number, h: number, alt?: string): Media => ({ src: href(`${p}.mp4`), poster: href(`${p}.jpg`), video: true, r: w / h, alt })
-const reel = (m: Media[]): ReelShot[] => m.map((x) => ({ src: x.poster ?? x.src, r: x.r }))
+const reel = (m: Media[]): ReelShot[] => m.map((x) => ({ src: x.poster ?? x.src, r: x.r, video: x.video ? x.src.replace(/\.mp4$/, '.r.mp4') : undefined }))
 
 type Head = { id: string; label: string; title: [string, string]; body: string }
 export type Section = Head & (
@@ -69,6 +69,8 @@ const M = {
     vid('/media/almanac/almanac-message', 1280, 714, 'Text it the work'), vid('/media/almanac/almanac-pricing', 1280, 1080, 'Pricing'),
     vid('/media/almanac/almanac-footer', 1280, 798, 'Footer'),
   ],
+  dvScroll: vid('/work/devlop-ai/cover', 960, 720, 'DevlopAI page, scrolling'),
+  nxScroll: vid('/work/nodex/cover', 960, 720, 'Nodex page, scrolling'),
   apWorks: vid('/media/apptics/apptics-works', 1280, 720, 'Apptics pages in motion'),
 }
 const flat = (s: string, ids: number[]) => ids.map((k) => page(s, k))
@@ -85,7 +87,7 @@ export const CASES: Case[] = [
     stats: [['7', 'Landing pages, designed and written'], ['1', 'Brand identity built from scratch (Stealth)'], ['Monthly', 'Retainer: one design partner for every launch']],
     quote: { text: 'Prem did outstanding work for our team, delivering high-quality funnels and websites at an impressive speed. He consistently excelled at turning requirements into clean, modern, and visually compelling designs.', name: 'Jai', role: 'Founder, Apptics', avatar: 'axHoISSUHEY1GLURGxp6pl4tcQ.png', logo: 'logo-apptics.svg' },
     cover: href('/work/apptics/cover.jpg'),
-    reel: reel(['crm-1', 'stealth-1', 'payments-2', 'max-1', 'theme-1', 'affiliate-1', 'learn-1', 'stealth-3', 'crm-3', 'payments-5', 'max-3', 'theme-4', 'learn-4', 'stealth-5', 'crm-5', 'affiliate-4', 'payments-7', 'learn-6'].map(ap)),
+    reel: reel([M.apWorks, ...['crm-1', 'stealth-1', 'payments-2', 'max-1', 'theme-1', 'affiliate-1', 'learn-1', 'stealth-3', 'crm-3', 'payments-5', 'max-3', 'theme-4', 'learn-4', 'stealth-5', 'crm-5', 'affiliate-4', 'payments-7', 'learn-6'].map(ap), M.apWorks]),
     challenge: {
       label: 'The challenge', intro: 'Apptics gives Shopify brands payments, a subscription CRM, ad accounts, a growth service, a store theme and a coaching program. Each one is its own product, sold to its own buyer.',
       items: [
@@ -120,7 +122,7 @@ export const CASES: Case[] = [
     stats: [['4.7★', 'App Store rating from about 2.7K reviews (their product, not our number)'], ['4', 'More projects after the first landing page'], ['8', 'Sections, in the order a doubtful reader needs them']],
     quote: { text: 'Prem did a great job bringing our vision to life. He was very open to feedback and worked through multiple iterations without rushing the process. He also took the initiative on the copy after researching our product, and handled the Framer development smoothly.', name: 'Henry', role: 'Founder, PCOS Pal', avatar: 'hwJWhgA1S2iAt8IfV1F2IRU7M6Q.png', logo: 'logo-pcospal.svg' },
     cover: href(pc('cover')),
-    reel: reel([M.pcosHero, page('pcos-pal', 2), page('pcos-pal', 3), img(pc('hero'), 1600, 1063), page('pcos-pal', 4), page('pcos-pal', 5), page('pcos-pal', 1), img(pc('directions'), 1600, 900), page('pcos-pal', 6), page('pcos-pal', 7)]),
+    reel: reel([M.pcosHero, M.pcosScroll, page('pcos-pal', 2), page('pcos-pal', 3), img(pc('hero'), 1600, 1063), page('pcos-pal', 4), page('pcos-pal', 5), page('pcos-pal', 1), img(pc('directions'), 1600, 900), page('pcos-pal', 6), page('pcos-pal', 7)]),
     challenge: {
       label: 'The challenge', intro: 'PCOS Pal is an AI-powered app that helps women manage PCOS day to day. The product worked. The way it was presented didn’t yet match it.',
       items: [
@@ -151,7 +153,7 @@ export const CASES: Case[] = [
     about: 'DevlopAI lets anyone describe an app in plain English and get a real mobile app back, with a backend, ready to preview and export. No code, no dev team.',
     quote: { text: 'Prem did a really great job. Designs were super cool and clean, loved the overall vibe. He was quick, shared updates regularly, and understood what we needed.', name: 'Abdul', role: 'Founder, DevlopAI', avatar: 'VZHkKjuO4B8MVem7Z4e6cfPA0.png', logo: 'logo-devlop.svg' },
     cover: href(dv('cover')),
-    reel: reel(flat('devlop-ai', [1, 2, 3, 4, 5, 1, 2, 3, 4, 5])),
+    reel: reel([M.dvScroll, ...flat('devlop-ai', [1, 2, 3]), M.dvScroll, ...flat('devlop-ai', [4, 5, 1, 2, 3, 4, 5])]),
     challenge: {
       label: 'The challenge', intro: 'Every AI builder says “idea to app”. DevlopAI needed a page for solo builders and indie makers that proves it at a glance.',
       items: [
@@ -233,7 +235,7 @@ export const CASES: Case[] = [
     why: 'Most portfolios show one slice of a project. Nodex shows what one team can do when it owns the whole thing, from the name to the last line of copy.',
     opportunity: 'Web3 infrastructure brands look alike: neon gradients, crypto clichés and dashboards nobody can read. The goal was to make a complex category feel calm and easy to trust.',
     cover: href(nx('cover')),
-    reel: reel([...[1, 2, 4, 6, 8].map((k) => img(nx(`brand-${k}`), 1200, 669)), ...flat('nodex', [1, 2, 3, 5, 6, 8])]),
+    reel: reel([M.nxScroll, ...[1, 2, 4, 6, 8].map((k) => img(nx(`brand-${k}`), 1200, 669)), M.nxScroll, ...flat('nodex', [1, 2, 3, 5, 6, 8])]),
     sections: [
       { kind: 'stack', id: 'mark', label: 'The name and the mark', title: ['Nodes, plus index. ', 'Drawn on a grid.'], body: 'The N is built from three offset blocks, like data moving between nodes. A first yellow-and-black direction felt like every crypto brand, so we dropped it for dark surfaces and restrained light.', media: [1, 3, 4].map((k) => img(nx(`brand-${k}`), 1200, 669)) },
       { kind: 'gallery', id: 'colour', label: 'Two colourways', title: ['Electric blue, ', 'ember orange.'], body: 'One mark, two moods, with matching isometric icons for storage, compute, cloud and security.', canvas: '#1a1410', cols: 2, media: [2, 6, 5, 8].map((k) => img(nx(`brand-${k}`), 1200, 669)) },

@@ -238,8 +238,8 @@ function Trusted() {
 
 /* Work reel: see LiquidReel (WebGL, two rows, liquid glass at the sides). */
 /* the uploaded work, each at its own shape: every card the same height, as wide as its picture */
-const PICK = ['Almanac Hero Section', 'SpaceSheep Branding', 'Oryne Hero Design', 'Anuvra posts', 'Morrow Dashboard Animation', 'Branding', 'Climate App Animation', 'Suno AI Landing', 'SpaceSheep Mockup', 'Harvest Dashboard', 'Almanac Bentos', 'Logo B&W', 'Den Landing Page Animation', 'Kiwi Icon Set', 'Dashboard Designs', 'PCOS Pal · Landing page motion', 'Oryne Branding', 'Finance Icons', 'Apptics Works', 'State Mindfulness App Design', 'HOI Branding Deck', 'Almanac Pricing']
-const SHOTS = PICK.map((t) => SWIPE.find((x) => x.title === t)).filter((x): x is NonNullable<typeof x> => !!x).map((x) => ({ src: x.poster ?? x.src, r: x.w / x.h }))
+const PICK = ['Almanac Hero Section', 'SpaceSheep Branding', 'Oryne Hero Design', 'Anuvra posts', 'Morrow Dashboard Animation', 'Branding', 'Climate App Animation', 'Suno AI Landing', 'SpaceSheep Mockup', 'Harvest Dashboard', 'Almanac Bentos', 'Logo B&W', 'Den Landing Page Animation', 'Text Editor Animation', 'Oryne Dashboard Animated', 'PCOS Pal · Landing page motion', 'Oryne Branding', 'Progress Bar UI', 'Apptics Works', 'State Mindfulness App Design', 'Didit Jitter Animation', 'Almanac Pricing']
+const SHOTS = PICK.map((t) => SWIPE.find((x) => x.title === t)).filter((x): x is NonNullable<typeof x> => !!x).map((x) => ({ src: x.poster ?? x.src, r: x.w / x.h, video: x.video ? x.src.replace(/\.mp4$/, '.r.mp4') : undefined }))
 
 /* ==========================================================================
    Logos ticker. The logos are the ones from Figma (Aaroh New, 1477:253):

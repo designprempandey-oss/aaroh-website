@@ -117,7 +117,7 @@ const sizeFor = (vw: number): Size => (vw < 768 ? { h: 128, gap: 10, r: 12 } : {
 const MAXN = 24
 
 /** a shot is an id from the home set, a full path (3:2), or a path with its width/height ratio */
-export type ReelShot = string | { src: string; r: number }
+export type ReelShot = string | { src: string; r: number; video?: string }
 const srcOf = (s: ReelShot) => (typeof s !== 'string' ? s.src : s.includes('/') ? s : asset(`images/${s}.png`))
 const ratioOf = (s: ReelShot) => (typeof s === 'string' ? 1.5 : Math.max(0.5, Math.min(2.4, s.r)))
 
@@ -161,6 +161,7 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
     const AW = Math.max(tot[0], tot[1])
     const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
     const CH = Math.min(320, Math.floor(max / AW))
+    const reduce0 = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const atlas = document.createElement('canvas'); atlas.width = Math.ceil(CH * AW); atlas.height = CH * 2
     const actx = atlas.getContext('2d')!
     actx.fillStyle = getComputedStyle(el).getPropertyValue('--paper-2') || '#eee'; actx.fillRect(0, 0, atlas.width, atlas.height)
@@ -169,6 +170,8 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
     let dirtyTex = true
     const imgs: HTMLImageElement[] = []
+    /* loops: each plays muted and is painted into its own slot of the atlas */
+    const vids: { v: HTMLVideoElement; c: HTMLCanvasElement; x: number; y: number }[] = []
     rows.forEach((r, ri) => r.forEach((id, ci) => {
       const im = new Image(); im.decoding = 'async'; im.src = srcOf(id)
       im.onload = () => {
@@ -180,6 +183,11 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
         dirtyTex = true; wake()
       }
       imgs.push(im)
+      if (typeof id !== 'string' && id.video && !reduce0) {
+        const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.src = id.video
+        const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(wid[ri * MAXN + ci] * CH)); c.height = CH
+        vids.push({ v, c, x: Math.round(pre[ri * MAXN + ci] * CH), y: ri * CH })
+      }
     }))
 
     let W = 0, H = 0, dpr = 1, S = sizeFor(window.innerWidth)
@@ -194,7 +202,7 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const off = [0, 0], mom: (number | null)[] = [null, null], dir = [1, -1]
-    let hover = -1, drag = -1, visible = true, raf = 0, last = performance.now()
+    let hover = -1, drag = -1, visible = true, raf = 0, last = performance.now(), lastV = 0
     const frame = (now: number) => {
       raf = 0
       const dt = Math.min(0.05, (now - last) / 1000); last = now
@@ -205,6 +213,16 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
         if (m !== null) { off[r] += m * dt; mom[r] = m * Math.exp(-dt / 0.45); if (Math.abs(mom[r]!) < Math.abs(base) + 1) mom[r] = null } else off[r] += base * dt
       }
       if (dirtyTex) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas); dirtyTex = false }
+      if (vids.length && now - lastV > 40) {
+        lastV = now
+        for (const { v, c, x, y } of vids) {
+          if (v.readyState < 2 || v.paused) continue
+          const cx = c.getContext('2d')!, sc = Math.max(c.width / v.videoWidth, c.height / v.videoHeight)
+          const w = v.videoWidth * sc, h = v.videoHeight * sc
+          cx.drawImage(v, (c.width - w) / 2, 0, w, h)
+          actx.drawImage(c, x, y); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, c)
+        }
+      }
       gl.uniform2f(u.res, W, H); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.cardH, S.h); gl.uniform1f(u.gap, S.gap); gl.uniform1f(u.radius, S.r)
       const st0 = tot[0] * S.h + per * S.gap, st1 = tot[1] * S.h + per * S.gap
       gl.uniform2f(u.off, ((off[0] % st0) + st0) % st0, ((off[1] % st1) + st1) % st1)
@@ -232,12 +250,12 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
     const leave = () => { hover = -1 }
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', leave)
     const ro = new ResizeObserver(resize); ro.observe(el)
-    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) wake() }, { rootMargin: '100px' }); io.observe(el)
+    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; vids.forEach(({ v }) => (visible ? v.play().catch(() => {}) : v.pause())); if (visible) wake() }, { rootMargin: '100px' }); io.observe(el)
     resize()
     return () => {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect()
       el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('pointerleave', leave)
-      imgs.forEach((im) => (im.onload = null))
+      imgs.forEach((im) => (im.onload = null)); vids.forEach(({ v }) => { v.pause(); v.removeAttribute('src'); v.load() })
       gl.deleteTexture(tex); gl.deleteBuffer(buf); gl.deleteProgram(prog)
     }
   }, [shots])

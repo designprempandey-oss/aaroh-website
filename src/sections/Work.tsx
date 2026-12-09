@@ -47,7 +47,7 @@ export function Work() {
                   transition={{ type: 'spring', duration: 0.9, bounce: 0.1 }}
                   className="absolute inset-0 grid place-items-center"
                 >
-                  {LIVE[w.name] ? <LiquidImage src={href(LIVE[w.name].cover)} alt={w.name} active={active === i} className="absolute inset-0" /> : <>{React.createElement(FIGS[i], { intensity: 0.85, play: active !== i, className: 'w-[72%]', 'aria-label': w.visual, style: { ['--hairline-plate']: 'var(--paper-2)' } as React.CSSProperties })}
+                  {LIVE[w.name] ? <LiquidImage src={href(LIVE[w.name].cover)} video={href(LIVE[w.name].cover.replace(/\.jpg$/, ".mp4"))} alt={w.name} active={active === i} className="absolute inset-0" /> : <>{React.createElement(FIGS[i], { intensity: 0.85, play: active !== i, className: 'w-[72%]', 'aria-label': w.visual, style: { ['--hairline-plate']: 'var(--paper-2)' } as React.CSSProperties })}
                   <span className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-paper/80 px-3 py-1 text-[12px] text-muted backdrop-blur">Shots coming: {w.visual}</span></>}
                 </motion.div>
                 {w.concept && <span className="absolute left-4 top-4 rounded-full bg-ink px-3 py-1 text-[12px] font-medium text-paper">Concept project</span>}

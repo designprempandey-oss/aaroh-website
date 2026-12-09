@@ -25,7 +25,7 @@ export function Signature({ go, className }: { go: boolean; className?: string }
   const [run, setRun] = React.useState(0)
   let at = 0
   return (
-    <svg viewBox="0 0 1030 863" className={cn('cursor-pointer', className)} role="button" tabIndex={0} aria-label="Prem's signature (click to sign again)"
+    <svg viewBox="0 0 1030 863" className={cn('cursor-pointer outline-none [-webkit-tap-highlight-color:transparent] focus:outline-none', className)} role="button" tabIndex={0} aria-label="Prem's signature (click to sign again)"
       onClick={() => setRun((r) => r + 1)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setRun((r) => r + 1) } }}>
       {SIG.map((d, i) => {
         const delay = at; at += SIG_T[i] + 0.06

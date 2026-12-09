@@ -1,11 +1,11 @@
 import * as React from 'react'
-import { motion, useScroll, useTransform, useMotionValue, useSpring, type MotionValue } from 'motion/react'
+import { motion, useScroll, useTransform, type MotionValue } from 'motion/react'
 import { Rail, Reveal, RevealItem, AButton, asset } from '@/components/primitives'
 import { Footer } from '@/sections/Closing'
 import { LiquidReel } from '@/components/LiquidReel'
 import { LiquidImage } from '@/components/LiquidImage'
 import { navigate, href } from '@/lib/route'
-import { caseOf, type Case, type Section, type Media } from '@/lib/cases'
+import { CASES, caseOf, type Case, type Section, type Media } from '@/lib/cases'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 
@@ -95,17 +95,15 @@ function Head({ s, i, stacked }: { s: Section; i: number; stacked?: boolean }) {
   )
 }
 
-function Canvas({ bg, children, className }: { bg: string; children: React.ReactNode; className?: string }) {
-  return (
-    <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10%' }} transition={{ duration: 1, ease }}
-      className={cn('mt-8 overflow-hidden rounded-[28px] p-3 md:p-10', className)} style={{ background: bg }}>{children}</motion.div>
-  )
+/** The work itself, straight on the page: no box around it. */
+function Canvas({ children, className }: { bg?: string; children: React.ReactNode; className?: string }) {
+  return <div className={cn('mt-8 md:mt-12', className)}>{children}</div>
 }
 
 /** Rows of work sliding past in opposite directions; hover pauses them. */
 function TickerRows({ rows }: { rows: Media[][] }) {
   return (
-    <div className="mq flex flex-col gap-3 py-3 md:gap-5 md:py-10">
+    <div className="mq flex flex-col gap-3 md:gap-5">
       {rows.map((row, r) => (
         <div key={r} className="overflow-hidden">
           <div className={cn('mq-row flex w-max gap-3 md:gap-5', r % 2 === 1 && 'mq-row--rev')} style={{ ['--d' as string]: `${50 + r * 10}s` }}>
@@ -149,7 +147,7 @@ function SectionView({ s, i }: { s: Section; i: number }) {
             <div className="hidden flex-col gap-6 md:flex">{s.side.slice(2, 4).map((m, k) => <Piece key={k} m={m} delay={0.05 + k * 0.1} className={cn('rounded-[14px]', shadow)} />)}</div>
             <div className="grid grid-cols-2 gap-3 md:hidden">{s.side.slice(0, 2).map((m, k) => <Piece key={k} m={m} className="rounded-[12px]" />)}</div>
           </div>
-          {s.live && <a href={s.live} target="_blank" rel="noreferrer" className={cn('mx-auto mt-6 flex w-fit items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-medium backdrop-blur', s.dark ? 'bg-white/10 text-white' : 'bg-black/5 text-black')}>See it live <span aria-hidden>↗</span></a>}
+          {s.live && <a href={s.live} target="_blank" rel="noreferrer" className={cn('mx-auto mt-6 flex w-fit items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-medium backdrop-blur', 'border border-line text-ink')}>See it live <span aria-hidden>↗</span></a>}
         </Canvas>
       )}
       {s.kind === 'video' && (
@@ -159,7 +157,7 @@ function SectionView({ s, i }: { s: Section; i: number }) {
           </div>
         </Canvas>
       )}
-      {s.kind === 'ticker' && <Canvas bg={s.canvas} className="px-0 md:px-0"><TickerRows rows={s.rows} /></Canvas>}
+      {s.kind === 'ticker' && <Canvas className="-mx-5 md:-mx-12"><TickerRows rows={s.rows} /></Canvas>}
       {s.kind === 'gallery' && (
         <Canvas bg={s.canvas}>
           <div className={cn('grid items-start gap-3 md:gap-6', s.cols === 3 ? 'grid-cols-2 md:grid-cols-3' : 'md:grid-cols-2')}>
@@ -175,7 +173,7 @@ function SectionView({ s, i }: { s: Section; i: number }) {
           <div className="grid gap-6 md:gap-10">
             {([['Before', s.before], ['After', s.after]] as const).map(([l, m], k) => (
               <div key={l}>
-                <span className={cn('mb-3 inline-block rounded-full px-3 py-1 text-[12.5px] font-medium', k ? 'bg-black text-white' : 'bg-black/10 text-black')}>{l}</span>
+                <span className={cn('mb-3 inline-block rounded-full px-3 py-1 text-[12.5px] font-medium', k ? 'bg-ink text-paper' : 'border border-line text-ink-2')}>{l}</span>
                 <Piece m={m} delay={k * 0.1} className={cn('rounded-[14px]', shadow)} />
               </div>
             ))}
@@ -197,25 +195,19 @@ function Words({ c }: { c: Case }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'center 0.5'] })
   const words = `“${q.text}”`.split(' ')
-  const mx = useMotionValue(50), my = useMotionValue(30)
-  const sx = useSpring(mx, { stiffness: 120, damping: 20 }), sy = useSpring(my, { stiffness: 120, damping: 20 })
-  const glow = useTransform(() => `radial-gradient(520px circle at ${sx.get()}% ${sy.get()}%, rgb(255 110 40 / .22), transparent 60%)`)
-  const tx = useTransform(sx, [0, 100], [-6, 6]), ty = useTransform(sy, [0, 100], [-4, 4])
   const mask = `url(${asset(`svg/${q.logo}`)})`
   return (
     <Rail id="words" inner="p-3 md:p-4">
-      <div ref={ref} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); mx.set(((e.clientX - r.left) / r.width) * 100); my.set(((e.clientY - r.top) / r.height) * 100) }}
-        className="relative overflow-hidden rounded-[28px] bg-[#111113] px-6 py-12 text-[#f2f2f2] md:px-16 md:py-20">
-        <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: glow }} />
+      <div ref={ref} className="relative overflow-hidden rounded-[28px] bg-[#111113] px-6 py-12 text-[#f2f2f2] md:px-16 md:py-20">
         <motion.span aria-hidden="true" initial={{ scale: 0.4, rotate: -20, opacity: 0 }} whileInView={{ scale: 1, rotate: 0, opacity: 1 }} viewport={{ once: true }} transition={{ type: 'spring', duration: 0.9, bounce: 0.35 }}
           className="pointer-events-none absolute -top-10 right-6 select-none text-[220px] leading-none text-orange md:right-14 md:text-[320px]" style={{ fontFamily: 'Georgia, serif' }}>”</motion.span>
         <div className="relative flex items-center justify-between gap-4">
           <span className="block h-6 w-[110px] bg-white" style={{ WebkitMaskImage: mask, maskImage: mask, WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskSize: 'contain', maskSize: 'contain', WebkitMaskPosition: 'left center', maskPosition: 'left center' }} />
           <span className="rounded-full border border-white/15 px-3 py-1 text-[12.5px] text-white/70">In their words</span>
         </div>
-        <motion.p style={{ x: tx, y: ty }} className="relative mt-10 max-w-[30ch] text-[clamp(24px,3.3vw,48px)] font-medium leading-[1.18] tracking-[-0.035em] md:mt-14">
+        <p className="relative mt-10 max-w-[30ch] text-[clamp(24px,3.3vw,48px)] font-medium leading-[1.18] tracking-[-0.035em] md:mt-14">
           {words.map((w, k) => <Word key={k} w={w} p={scrollYProgress} from={(k / words.length) * 0.85} to={(k / words.length) * 0.85 + 0.15} />)}
-        </motion.p>
+        </p>
         <div className="relative mt-10 flex flex-wrap items-center justify-between gap-6 md:mt-14">
           <div className="flex items-center gap-4">
             <motion.img src={asset(`images/${q.avatar}`)} alt="" initial={{ scale: 0.6, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true }} transition={{ type: 'spring', bounce: 0.4, duration: 0.7 }}
@@ -257,37 +249,34 @@ function Why({ c }: { c: Case }) {
   )
 }
 
-/** The next case: a huge name and a big liquid picture; the whole panel is the link. */
-function NextCase({ slug }: { slug: string }) {
+/** A neighbouring case: its cover plays, and turns to liquid on hover. */
+function CaseCard({ slug, side }: { slug: string; side: 'Previous' | 'Next' }) {
   const n = caseOf(slug)!
   const [on, setOn] = React.useState(false)
-  const x = useMotionValue(0), y = useMotionValue(0)
-  const sx = useSpring(x, { stiffness: 400, damping: 35 }), sy = useSpring(y, { stiffness: 400, damping: 35 })
   const go = (e: React.MouseEvent) => { e.preventDefault(); sfx('whoosh'); navigate(`/work/${slug}`, { x: e.clientX, y: e.clientY }) }
   return (
-    <Rail id="next" inner="px-3 pb-3 pt-14 md:px-4 md:pb-4 md:pt-20">
-      <a href={href(`/work/${slug}`)} onClick={go} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)}
-        onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); x.set(e.clientX - r.left); y.set(e.clientY - r.top) }}
-        className="group relative block md:cursor-none">
-        <div className="flex items-end justify-between gap-6 px-2 md:px-8">
-          <div>
-            <Label>Next case study</Label>
-            <p className="mt-2 text-[clamp(52px,11vw,170px)] font-semibold leading-[0.95] tracking-[-0.06em]">
-              {n.name.split('').map((ch, k) => (
-                <motion.span key={k} className="inline-block" animate={{ y: on ? '-0.06em' : '0em', color: on ? 'var(--orange)' : 'var(--ink)' }} transition={{ type: 'spring', duration: 0.5, bounce: 0.3, delay: k * 0.025 }}>{ch === ' ' ? ' ' : ch}</motion.span>
-              ))}
-            </p>
-          </div>
-          <p className="mb-3 hidden max-w-[34ch] text-[15px] text-muted md:block">{n.sub}</p>
+    <a href={href(`/work/${slug}`)} onClick={go} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} className="group block">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-paper-2">
+        <LiquidImage src={n.cover} video={n.cover.replace(/\.jpg$/, '.mp4')} alt={n.name} active={on} className="absolute inset-0" />
+      </div>
+      <div className={cn('mt-5 flex items-end justify-between gap-4', side === 'Next' && 'md:flex-row-reverse md:text-right')}>
+        <div>
+          <p className="text-[13.5px] font-medium text-muted">{side === 'Previous' ? '← Previous case' : 'Next case →'}</p>
+          <p className="mt-1 text-[clamp(30px,3.4vw,48px)] font-semibold leading-none tracking-[-0.05em] transition-colors duration-300 group-hover:text-orange">{n.name}</p>
         </div>
-        <div className="relative mt-8 overflow-hidden rounded-[28px] bg-paper-2">
-          <motion.div animate={{ scale: on ? 1.02 : 1 }} transition={{ type: 'spring', duration: 0.9, bounce: 0.1 }} className="relative aspect-[16/10] md:aspect-[21/9]">
-            <LiquidImage src={n.cover} alt={n.name} active={on} className="absolute inset-0" />
-          </motion.div>
-          <motion.span style={{ x: sx, y: sy }} animate={{ scale: on ? 1 : 0, opacity: on ? 1 : 0 }} transition={{ type: 'spring', duration: 0.4, bounce: 0.3 }}
-            className="pointer-events-none absolute left-0 top-0 z-10 -ml-16 -mt-6 hidden h-12 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-paper shadow-lg md:inline-flex">View case →</motion.span>
-        </div>
-      </a>
+      </div>
+    </a>
+  )
+}
+
+function PrevNext({ c }: { c: Case }) {
+  const prev = CASES.find((x) => x.next === c.slug)
+  return (
+    <Rail id="next" inner="px-5 pb-6 pt-14 md:px-12 md:pb-10 md:pt-20">
+      <div className="grid gap-10 md:grid-cols-2 md:gap-6">
+        {prev && <CaseCard slug={prev.slug} side="Previous" />}
+        <CaseCard slug={c.next} side="Next" />
+      </div>
     </Rail>
   )
 }
@@ -373,7 +362,7 @@ export function CaseStudy({ slug }: { slug: string }) {
         </Rail>
       )}
 
-      <NextCase slug={c.next} />
+      <PrevNext c={c} />
       <Rail inner="p-3 md:p-4">
         <div className="flex flex-col items-start justify-between gap-8 rounded-[22px] bg-[#111113] p-7 text-[#f2f2f2] md:flex-row md:items-end md:p-10">
           <p className="max-w-[18ch] text-[clamp(30px,3.6vw,46px)] font-semibold leading-[1.02] tracking-[-0.05em]">Want work like this for your startup?</p>
