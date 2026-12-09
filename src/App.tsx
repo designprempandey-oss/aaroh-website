@@ -21,7 +21,7 @@ const Playground = React.lazy(() => import('@/pages/Playground').then((m) => ({ 
 type Page = 'home' | 'apptics' | 'book' | 'playground'
 const pageOf = (p: string): Page => (p.startsWith('/work/apptics') ? 'apptics' : p.startsWith('/book') ? 'book' : p.startsWith('/playground') ? 'playground' : 'home')
 /* the scroll spy's sections on a case study */
-const CASE_SPY = [['top', 'Overview'], ['reel', 'Showreel'], ['challenge', 'Challenge'], ['system', 'Design system'], ['pages', 'The pages'], ['details', 'Details'], ['results', 'Results'], ['learned', 'What we learned'], ['next', 'Next']] as const
+const CASE_SPY = [['top', 'Overview'], ['reel', 'Showreel'], ['challenge', 'Challenge'], ['pages', 'The pages'], ['details', 'Close up'], ['results', 'Results'], ['learned', 'What we learned'], ['next', 'Next']] as const
 const HOME_TITLE = document.title
 
 /** The new theme opens as a circle from the pull cord (top right) and

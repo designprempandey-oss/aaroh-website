@@ -101,6 +101,9 @@ void main(){
 type Size = { w: number; h: number; gap: number; r: number }
 const sizeFor = (vw: number): Size => (vw < 768 ? { w: 200, h: 128, gap: 10, r: 12 } : { w: 320, h: 208, gap: 16, r: 16 })
 
+/** a shot is an id from the home set, or a full path */
+const srcOf = (id: string) => (id.includes('/') ? id : asset(`images/${id}.png`))
+
 function compile(gl: WebGL2RenderingContext, type: number, src: string) {
   const s = gl.createShader(type)!
   gl.shaderSource(s, src); gl.compileShader(s)
@@ -147,7 +150,7 @@ export function LiquidReel({ shots, className }: { shots: string[]; className?: 
     let dirtyTex = true
     const imgs: HTMLImageElement[] = []
     rows.forEach((r, ri) => r.forEach((id, ci) => {
-      const im = new Image(); im.decoding = 'async'; im.src = asset(`images/${id}.png`)
+      const im = new Image(); im.decoding = 'async'; im.src = srcOf(id)
       im.onload = () => {
         const s = Math.max(CW / im.naturalWidth, CH / im.naturalHeight)
         const w = im.naturalWidth * s, h = im.naturalHeight * s
@@ -222,7 +225,7 @@ export function LiquidReel({ shots, className }: { shots: string[]; className?: 
       <div className={className}>
         {[0, 1].map((r) => (
           <div key={r} className="flex gap-3 overflow-x-auto py-1.5 [scrollbar-width:none]">
-            {shots.slice(r * 8, r * 8 + 8).map((id) => <img key={id} src={asset(`images/${id}.png`)} alt="" loading="lazy" className="h-[128px] w-[200px] shrink-0 rounded-[12px] object-cover md:h-[208px] md:w-[320px]" />)}
+            {shots.slice(r * 8, r * 8 + 8).map((id) => <img key={id} src={srcOf(id)} alt="" loading="lazy" className="h-[128px] w-[200px] shrink-0 rounded-[12px] object-cover md:h-[208px] md:w-[320px]" />)}
           </div>
         ))}
       </div>
