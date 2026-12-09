@@ -134,6 +134,15 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
   const [fallback, setFallback] = React.useState(false)
 
   React.useEffect(() => {
+    /* set up once the page has painted and the browser is idle, so the reel never holds up the first screen */
+    let cleanup: (() => void) | void, gone = false
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void }
+    const run = () => { if (!gone) cleanup = setup() }
+    const idle = w.requestIdleCallback ? w.requestIdleCallback(run, { timeout: 1200 }) : window.setTimeout(run, 300)
+    return () => { gone = true; if (w.cancelIdleCallback) w.cancelIdleCallback(idle); else clearTimeout(idle); cleanup?.() }
+  }, [shots])
+
+  const setup = (): (() => void) | void => {
     if (!host.current || !cv.current) return
     const el = host.current, canvas = cv.current
     const gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true, alpha: true, powerPreference: 'low-power' })
@@ -160,7 +169,8 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
     rows.forEach((r, ri) => r.forEach((sh, ci) => { pre[ri * MAXN + ci] = tot[ri]; wid[ri * MAXN + ci] = ratioOf(sh); tot[ri] += ratioOf(sh) }))
     const AW = Math.max(tot[0], tot[1])
     const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
-    const CH = Math.min(320, Math.floor(max / AW))
+    /* card height in the atlas: smaller on phones, where the reel is shorter */
+    const CH = Math.min(window.innerWidth < 768 ? 200 : 320, Math.floor(max / AW))
     const reduce0 = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const atlas = document.createElement('canvas'); atlas.width = Math.ceil(CH * AW); atlas.height = CH * 2
     const actx = atlas.getContext('2d')!
@@ -168,25 +178,28 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    let dirtyTex = true
+    let dirtyTex = true, dead = false
     const imgs: HTMLImageElement[] = []
     /* loops: each plays muted and is painted into its own slot of the atlas */
-    const vids: { v: HTMLVideoElement; c: HTMLCanvasElement; x: number; y: number }[] = []
+    const vids: { v: HTMLVideoElement; c: HTMLCanvasElement; x: number; y: number; src: string }[] = []
     rows.forEach((r, ri) => r.forEach((id, ci) => {
       const im = new Image(); im.decoding = 'async'; im.src = srcOf(id)
-      im.onload = () => {
+      /* decode off the main thread first, then paint it into the atlas */
+      im.decode().then(() => {
+        if (dead) return
         const x0 = pre[ri * MAXN + ci] * CH, CW = wid[ri * MAXN + ci] * CH
         const s = Math.max(CW / im.naturalWidth, CH / im.naturalHeight)
         const w = im.naturalWidth * s, h = im.naturalHeight * s
         actx.save(); actx.beginPath(); actx.rect(x0, ri * CH, CW, CH); actx.clip()
         actx.drawImage(im, x0 + (CW - w) / 2, ri * CH + (CH - h) / 2, w, h); actx.restore()
         dirtyTex = true; wake()
-      }
+      }).catch(() => {})
       imgs.push(im)
-      if (typeof id !== 'string' && id.video && !reduce0) {
-        const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.src = id.video
+      /* loops only on bigger screens: on phones the stills keep the reel light */
+      if (typeof id !== 'string' && id.video && !reduce0 && window.innerWidth >= 768) {
+        const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'
         const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(wid[ri * MAXN + ci] * CH)); c.height = CH
-        vids.push({ v, c, x: Math.round(pre[ri * MAXN + ci] * CH), y: ri * CH })
+        vids.push({ v, c, x: Math.round(pre[ri * MAXN + ci] * CH), y: ri * CH, src: id.video })
       }
     }))
 
@@ -202,7 +215,7 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const off = [0, 0], mom: (number | null)[] = [null, null], dir = [1, -1]
-    let hover = -1, drag = -1, visible = true, raf = 0, last = performance.now(), lastV = 0
+    let hover = -1, drag = -1, visible = true, raf = 0, last = performance.now(), lastV = 0, lastT = -1e9
     const frame = (now: number) => {
       raf = 0
       const dt = Math.min(0.05, (now - last) / 1000); last = now
@@ -212,7 +225,9 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
         const m = mom[r]
         if (m !== null) { off[r] += m * dt; mom[r] = m * Math.exp(-dt / 0.45); if (Math.abs(mom[r]!) < Math.abs(base) + 1) mom[r] = null } else off[r] += base * dt
       }
-      if (dirtyTex) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas); dirtyTex = false }
+      /* stills arrive one by one: upload the atlas at most a few times a second, not once per picture */
+      if (dirtyTex && now - lastT > 300) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas); dirtyTex = false; lastT = now }
+      else if (dirtyTex) wakeSoon()
       if (vids.length && now - lastV > 40) {
         lastV = now
         for (const { v, c, x, y } of vids) {
@@ -233,6 +248,12 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
       if (visible && (!reduce || mom[0] !== null || mom[1] !== null || drag >= 0)) raf = requestAnimationFrame(frame)
     }
     const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame) } }
+    let soon = 0
+    const wakeSoon = () => { if (!soon) soon = window.setTimeout(() => { soon = 0; wake() }, 320) }
+    /* the loops start a little after the page has loaded, so they never compete with the first screen */
+    let vt = 0
+    const startVids = () => { vt = window.setTimeout(() => vids.forEach(({ v, src }) => { v.src = src; if (visible) v.play().catch(() => {}) }), 2500) }
+    if (document.readyState === 'complete') startVids(); else window.addEventListener('load', startVids, { once: true })
 
     const rowAt = (y: number) => (y - el.getBoundingClientRect().top < H / 2 ? 0 : 1)
     let sx = 0, so = 0, lx = 0, lt = 0, v = 0
@@ -250,15 +271,15 @@ export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?
     const leave = () => { hover = -1 }
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', leave)
     const ro = new ResizeObserver(resize); ro.observe(el)
-    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; vids.forEach(({ v }) => (visible ? v.play().catch(() => {}) : v.pause())); if (visible) wake() }, { rootMargin: '100px' }); io.observe(el)
+    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; vids.forEach(({ v }) => (visible && v.src ? v.play().catch(() => {}) : v.pause())); if (visible) wake() }, { rootMargin: '100px' }); io.observe(el)
     resize()
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); io.disconnect()
+      cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); clearTimeout(soon); clearTimeout(vt); window.removeEventListener('load', startVids)
       el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('pointerleave', leave)
-      imgs.forEach((im) => (im.onload = null)); vids.forEach(({ v }) => { v.pause(); v.removeAttribute('src'); v.load() })
+      dead = true; vids.forEach(({ v }) => { v.pause(); v.removeAttribute('src'); v.load() })
       gl.deleteTexture(tex); gl.deleteBuffer(buf); gl.deleteProgram(prog)
     }
-  }, [shots])
+  }
 
   if (fallback) {
     return (

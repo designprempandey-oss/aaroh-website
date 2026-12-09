@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from 'motion/react'
 import { SWIPE, SWIPE_KINDS, type Swipe, type SwipeKind } from '@/lib/swipe'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
-import { LiquidImage } from '@/components/LiquidImage'
 
 /* Swipe files: an infinite canvas of shots, loops and experiments you can
    pan in every direction. Every card is the same width and as tall as its
@@ -15,7 +14,7 @@ import { LiquidImage } from '@/components/LiquidImage'
    it out of the wall into a viewer you can page through. */
 
 const mod = (a: number, n: number) => ((a % n) + n) % n
-type Item = { s: Swipe; i: number; x: number; y: number; w: number; h: number }
+type Item = { s: Swipe; i: number; x: number; y: number; w: number; h: number; ch: number }
 type Layout = { items: Item[]; tw: number; th: number }
 
 /* the wall shows light copies: small stills and the 360p loops; the viewer loads the full files */
@@ -23,8 +22,9 @@ const thumb = (u: string) => u.replace(/\.jpg$/, '.t.jpg')
 const lite = (s: Swipe): Swipe => ({ ...s, src: s.video ? s.src.replace(/\.mp4$/, '.r.mp4') : thumb(s.src), poster: s.poster && thumb(s.poster) })
 
 /* the sphere we stand inside: very big, so the wall only bends gently round you; the camera distance */
-const radius = (vw: number, vh: number) => Math.max(vw, vh) * 1.15
-const DEPTH = 0.5
+/* a true sphere (depth 1), so every frame sits flat on the surface and the gaps stay exactly even, even at the edges */
+const radius = (vw: number, vh: number) => Math.max(vw, vh) * 1.35
+const DEPTH = 1
 const P = 1000
 
 /** a small seeded random, so the order is shuffled but the same on every visit */
@@ -32,8 +32,8 @@ const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 21474
 
 function layout(pool: Swipe[], vw: number, vh: number): Layout {
   const phone = vw < 640
-  const w = phone ? 118 : vw < 1200 ? 160 : 186
-  const g = phone ? 10 : 14
+  const w = phone ? 138 : vw < 1200 ? 188 : 220
+  const g = phone ? 10 : 16
   const r = rng(11 + pool.length * 7)
   /* the tile covers more than the screen (plus the bend), so nothing shows twice */
   const spanX = vw * 1.25 + w * 2, spanY = vh * 1.25 + w * 2
@@ -49,10 +49,10 @@ function layout(pool: Swipe[], vw: number, vh: number): Layout {
   list.forEach(({ s, i }) => { const c = sums.indexOf(Math.min(...sums)); const h = hOf(s); colItems[c].push({ s, i, h }); sums[c] += h + g })
   const th = Math.max(...sums)
   const items: Item[] = []
+  /* every column wraps on its own length, so the gap is exactly the same between every pair of frames */
   colItems.forEach((col, c) => {
-    const extra = (th - sums[c]) / Math.max(1, col.length)
-    let y = r() * th
-    col.forEach((it) => { items.push({ s: it.s, i: it.i, x: c * (w + g), y, w, h: it.h }); y += it.h + g + extra })
+    let y = r() * sums[c]
+    col.forEach((it) => { items.push({ s: it.s, i: it.i, x: c * (w + g), y, w, h: it.h, ch: sums[c] }); y += it.h + g })
   })
   return { items, tw: cols * (w + g), th }
 }
@@ -138,8 +138,6 @@ export function Playground() {
   const [shown, setShown] = React.useState<'All' | SwipeKind>('All')
   const [fade, setFade] = React.useState(true)
   const [open, setOpen] = React.useState<{ at: number; from: DOMRect | null } | null>(null)
-  const [hot, setHot] = React.useState(-1)
-  const [liq, setLiq] = React.useState(-1)
   const [vis, setVis] = React.useState<Set<number>>(new Set())
   const [size, setSize] = React.useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
   const stage = React.useRef<HTMLDivElement>(null)
@@ -182,13 +180,13 @@ export function Playground() {
       if (wall.current) wall.current.style.transform = `scale(${c.s.toFixed(4)})`
       const W = window.innerWidth, H = window.innerHeight
       const R = radius(W, H) / (reduce ? 1 : 1 + c.kx * 0.18)
-      const ox = W / 2 - L.tw / 2, oy = H / 2 - L.th / 2
+      const ox = W / 2 - L.tw / 2
       const seen = n++ % 12 === 0 ? new Set<number>() : null
       for (let i = 0; i < L.items.length; i++) {
         const el = nodes.current[i]; if (!el) continue
         const p = L.items[i]
         const x = mod(p.x + c.x - ox, L.tw) + ox
-        const y = mod(p.y + c.y - oy, L.th) + oy
+        const oy = H / 2 - p.ch / 2, y = mod(p.y + c.y - oy, p.ch) + oy
         const lon = (x + p.w / 2 - W / 2) / R, lat = (y + p.h / 2 - H / 2) / R
         if (Math.abs(lon) > 1.2 || Math.abs(lat) > 1.2) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; continue }
         if (el.style.visibility) el.style.visibility = ''
@@ -227,11 +225,25 @@ export function Playground() {
         if (hit) { sfx('tap'); setOpen({ at: Number(hit.dataset.card), from: hit.getBoundingClientRect() }) }
       }
     }
+    /* hover: the picture drifts a little against the pointer inside its frame, eased by a CSS transition */
+    let pz: HTMLElement | null = null
+    const look = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      const card = (e.target as HTMLElement).closest?.('[data-card]') as HTMLElement | null
+      const next = card?.querySelector('[data-pz]') as HTMLElement | null
+      if (pz && pz !== next) pz.style.transform = ''
+      pz = next
+      if (!card || !pz || cam.current.drag) return
+      const r = card.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5
+      pz.style.transform = `scale(1.09) translate(${(-dx * 7).toFixed(2)}%, ${(-dy * 7).toFixed(2)}%)`
+    }
+    const out = () => { if (pz) pz.style.transform = ''; pz = null }
+    el.addEventListener('pointermove', look); el.addEventListener('pointerleave', out)
     const wheel = (e: WheelEvent) => { e.preventDefault(); const c = cam.current; c.vx = -e.deltaX * 0.35 + c.vx * 0.5; c.vy = -e.deltaY * 0.35 + c.vy * 0.5; c.idle = 0 }
     const key = (e: KeyboardEvent) => { const c = cam.current, k: Record<string, [number, number]> = { ArrowLeft: [14, 0], ArrowRight: [-14, 0], ArrowUp: [0, 14], ArrowDown: [0, -14] }; const d = k[e.key]; if (d) { e.preventDefault(); c.vx = d[0]; c.vy = d[1]; c.idle = 0 } }
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
     el.addEventListener('wheel', wheel, { passive: false }); window.addEventListener('keydown', key)
-    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('wheel', wheel); window.removeEventListener('keydown', key) }
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('wheel', wheel); el.removeEventListener('pointermove', look); el.removeEventListener('pointerleave', out); window.removeEventListener('keydown', key) }
   }, [])
 
   /* filters: the wall blurs out, swaps, and comes back into focus */
@@ -251,14 +263,14 @@ export function Playground() {
             const d = Math.hypot(p.x - cx, p.y - cy)
             const on = vis.has(i)
             return (
-              <div key={`${shown}-${i}`} ref={(n) => { nodes.current[i] = n }} className="absolute left-0 top-0 will-change-transform" style={{ width: p.w, height: p.h }}
-                onPointerEnter={() => { setHot(i); setLiq(i) }} onPointerLeave={() => setHot((h) => (h === i ? -1 : h))}>
+              <div key={`${shown}-${i}`} ref={(n) => { nodes.current[i] = n }} className="absolute left-0 top-0 will-change-transform" style={{ width: p.w, height: p.h }}>
                 <div data-card={pool.indexOf(p.s)} className={cn('group relative size-full overflow-hidden rounded-[10px] bg-paper-2 shadow-[0_12px_28px_-18px_rgb(0_0_0/.4)] transition-[opacity,filter,scale,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]',
                   fade ? 'scale-95 opacity-0 blur-[14px]' : 'opacity-100 blur-0')}
                   style={{ transitionDelay: fade ? '0ms' : `${Math.min(450, d * 0.25)}ms` }}>
-                  {(on || !p.s.video) && <Media s={lite(p.s)} playing={on} />}
-                  {p.s.video && !on && p.s.poster && <img src={thumb(p.s.poster)} alt="" className="pointer-events-none size-full object-cover" />}
-                  {liq === i && <LiquidImage src={thumb(p.s.poster ?? p.s.src)} from={p.s.video ? () => nodes.current[i]?.querySelector('video') ?? null : undefined} alt="" active={hot === i} strength={0.35} parallax={0.025} className="pointer-events-none !absolute inset-0" />}
+                  <div data-pz className="size-full transition-transform duration-[900ms] ease-[cubic-bezier(.22,1,.36,1)] will-change-transform">
+                    {(on || !p.s.video) && <Media s={lite(p.s)} playing={on} />}
+                    {p.s.video && !on && p.s.poster && <img src={thumb(p.s.poster)} alt="" className="pointer-events-none size-full object-cover" />}
+                  </div>
                   {p.s.video && <span className="pointer-events-none absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-paper/80 text-[8px] text-ink backdrop-blur">▶</span>}
                 </div>
               </div>
@@ -268,7 +280,7 @@ export function Playground() {
       </div>
 
       {/* soft edges so the wall melts into the screen */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 [background:radial-gradient(130%_110%_at_50%_50%,transparent_62%,var(--paper)_100%)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 [background:radial-gradient(130%_110%_at_50%_50%,transparent_66%,var(--paper)_100%)]" />
 
       <div className="absolute inset-x-0 bottom-5 z-10 flex flex-col items-center gap-2.5 px-3 md:bottom-7">
         <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-line bg-paper/80 p-1 shadow-[0_20px_40px_-20px_rgb(0_0_0/.35)] backdrop-blur-xl [scrollbar-width:none]">

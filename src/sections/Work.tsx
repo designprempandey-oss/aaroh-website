@@ -59,7 +59,7 @@ export function Work() {
                       animate={{ scale: 1, opacity: 1 }}
                       exit={{ scale: 0, opacity: 0 }}
                       transition={spring}
-                      className="pointer-events-none absolute left-0 top-0 z-10 -ml-14 -mt-5 inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-ink px-4 text-[13.5px] font-medium text-paper shadow-lg"
+                      className="pointer-events-none absolute left-0 top-0 z-10 -ml-14 -mt-5 inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-orange px-4 text-[13.5px] font-medium text-white shadow-[0_12px_24px_-10px_rgb(255_86_0/.6)]"
                     >
                       View project <Arrow />
                     </motion.span>

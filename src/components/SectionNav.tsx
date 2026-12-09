@@ -82,7 +82,7 @@ export function SectionNav({ sections: SECTIONS = HOME }: { sections?: Sections 
     return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('scroll', measure); window.removeEventListener('resize', measure) }
   }, [raw, SECTIONS, COUNT])
 
-  const go = (s: number) => { sfx('tick'); const id = SECTIONS[s][0]; if (s === 0) window.scrollTo({ top: 0, behavior: 'smooth' }); else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+  const go = (s: number) => { sfx('tick'); const id = SECTIONS[s][0]; if (s === 0) window.scrollTo({ top: 0, behavior: 'smooth' }); else { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.dispatchEvent(new CustomEvent('aaroh:need', { detail: id })) } }
   const local = (e: { clientY: number }) => e.clientY - ref.current!.getBoundingClientRect().top
   const last = React.useRef(-1)
 

@@ -6,13 +6,22 @@ import { ThemeProvider, useTheme } from '@/lib/theme'
 import { Nav } from '@/sections/Nav'
 import { SectionNav } from '@/components/SectionNav'
 import { Hero } from '@/sections/Hero'
-import { Problems } from '@/sections/Problems'
-import { Services } from '@/sections/Services'
-import { Work } from '@/sections/Work'
-import { Process } from '@/sections/Process'
-import { Pricing } from '@/sections/Pricing'
-import { Guarantee } from '@/sections/Guarantee'
-import { Testimonials, Faq, FinalCta, Footer, Underlay } from '@/sections/Closing'
+/* the home page below the hero, the footer and the orange underlay load after the first paint */
+const Below = React.lazy(() => import('@/sections/Below'))
+const Footer = React.lazy(() => import('@/sections/Closing').then((m) => ({ default: m.Footer })))
+const Underlay = React.lazy(() => import('@/sections/Closing').then((m) => ({ default: m.Underlay })))
+/** true once the browser is idle after the first paint (at once if the address points at a section) */
+function useLater() {
+  const [ok, setOk] = React.useState(() => !!window.location.hash)
+  React.useEffect(() => {
+    if (ok) return
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void }
+    let id = 0
+    const raf = requestAnimationFrame(() => { id = w.requestIdleCallback ? w.requestIdleCallback(() => setOk(true), { timeout: 1500 }) : window.setTimeout(() => setOk(true), 200) })
+    return () => { cancelAnimationFrame(raf); if (w.cancelIdleCallback) w.cancelIdleCallback(id); else clearTimeout(id) }
+  }, [ok])
+  return ok
+}
 import { installGlobalTaps, sfx } from '@/lib/sfx'
 import { usePath, navigate, href as routeHref } from '@/lib/route'
 const CaseStudy = React.lazy(() => import('@/pages/CaseStudy').then((m) => ({ default: m.CaseStudy })))
@@ -47,6 +56,7 @@ function Shell() {
   const { dark, setDark } = useTheme()
   const path = usePath()
   const page = pageOf(path)
+  const later = useLater()
   React.useEffect(() => { if (page === 'home') document.title = HOME_TITLE }, [page])
   /* links between pages turn the page with the warm ring: /paths, and #sections of home from other pages */
   React.useEffect(() => {
@@ -110,20 +120,12 @@ function Shell() {
       {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'case' ? <CaseStudy key={path} slug={caseSlug(path)!} /> : page === 'book' ? <BookPage /> : <Playground />}</React.Suspense> : <>
       <main className="overflow-x-clip">
         <Hero />
-        <Problems />
-        <Services />
-        <Work />
-        <Process />
-        <Pricing />
-        <Testimonials />
-        <Guarantee />
-        <Faq />
-        <FinalCta />
+        {later ? <React.Suspense fallback={<div className="h-[200vh]" />}><Below /></React.Suspense> : <div className="h-[200vh]" />}
       </main>
-      <Footer />
+      {later && <React.Suspense fallback={null}><Footer /></React.Suspense>}
       </>}
       </div>
-      <Underlay />
+      {later && <React.Suspense fallback={null}><Underlay /></React.Suspense>}
       <div aria-hidden="true" className="h-[40vh]" />
     </TooltipProvider>
   )

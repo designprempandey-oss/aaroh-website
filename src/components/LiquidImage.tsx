@@ -41,6 +41,16 @@ export function LiquidImage({ src, video, from, alt = '', active, className, str
   const opts = React.useRef({ strength, parallax }); opts.current = { strength, parallax }
 
   React.useEffect(() => {
+    /* nothing (no WebGL, no video) is set up until the frame comes near the screen */
+    const el = host.current
+    if (!el) return
+    let cleanup: (() => void) | void
+    const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); cleanup = setup() } }, { rootMargin: '300px' })
+    near.observe(el)
+    return () => { near.disconnect(); cleanup?.() }
+  }, [src, video])
+
+  const setup = (): (() => void) | void => {
     const el = host.current
     if (!el) return
     /* a fresh canvas each run, so a lost context is never reused */
@@ -64,7 +74,7 @@ export function LiquidImage({ src, video, from, alt = '', active, className, str
     const m = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 }
     let vid: HTMLVideoElement | null = from?.() ?? null
     const own = !vid && !!video
-    if (own) { vid = document.createElement('video'); vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = 'auto'; vid.src = video }
+    if (own) { vid = document.createElement('video'); vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = 'auto'; vid.src = video! }
     const upload = (s: TexImageSource, w: number, hh: number) => { iw = w; ih = hh; g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, s); ready = true }
     const im = new Image(); im.crossOrigin = 'anonymous'; im.src = src
     im.onload = () => { if (!vid || vid.readyState < 2) { upload(im, im.naturalWidth, im.naturalHeight); size(); draw() } }
@@ -103,7 +113,7 @@ export function LiquidImage({ src, video, from, alt = '', active, className, str
       if (vid && own) { vid.pause(); vid.removeAttribute('src'); vid.load() }
       g.deleteTexture(tex); g.deleteProgram(prog); g.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove()
     }
-  }, [src, video])
+  }
 
   React.useEffect(() => { st.current.on = active; st.current.wake() }, [active])
 

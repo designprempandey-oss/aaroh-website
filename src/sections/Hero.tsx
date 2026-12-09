@@ -239,7 +239,7 @@ function Trusted() {
 /* Work reel: see LiquidReel (WebGL, two rows, liquid glass at the sides). */
 /* the uploaded work, each at its own shape: every card the same height, as wide as its picture */
 const PICK = ['Almanac Hero Section', 'SpaceSheep Branding', 'Oryne Hero Design', 'Anuvra posts', 'Morrow Dashboard Animation', 'Branding', 'Climate App Animation', 'Suno AI Landing', 'SpaceSheep Mockup', 'Harvest Dashboard', 'Almanac Bentos', 'Logo B&W', 'Den Landing Page Animation', 'Text Editor Animation', 'Oryne Dashboard Animated', 'PCOS Pal · Landing page motion', 'Oryne Branding', 'Progress Bar UI', 'Apptics Works', 'State Mindfulness App Design', 'Didit Jitter Animation', 'Almanac Pricing']
-const SHOTS = PICK.map((t) => SWIPE.find((x) => x.title === t)).filter((x): x is NonNullable<typeof x> => !!x).map((x) => ({ src: x.poster ?? x.src, r: x.w / x.h, video: x.video ? x.src.replace(/\.mp4$/, '.r.mp4') : undefined }))
+const SHOTS = PICK.map((t) => SWIPE.find((x) => x.title === t)).filter((x): x is NonNullable<typeof x> => !!x).map((x) => ({ src: (x.poster ?? x.src).replace(/\.jpg$/, '.t.jpg'), r: x.w / x.h, video: x.video ? x.src.replace(/\.mp4$/, '.r.mp4') : undefined }))
 
 /* ==========================================================================
    Logos ticker. The logos are the ones from Figma (Aaroh New, 1477:253):
@@ -288,7 +288,7 @@ export function Hero() {
         <div className="relative mx-auto flex max-w-[860px] flex-col items-center px-3 pb-7 pt-8 text-center md:px-5 md:pb-12 md:pt-14">
           <Trusted />
           <EditorTitle />
-          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease, delay: 0.45 }} className="mt-4 max-w-[54ch] text-[15.5px] md:mt-6 md:text-[clamp(16px,1.35vw,18px)] leading-[1.6] text-muted text-pretty">
+          <motion.p initial={{ y: 10 }} animate={{ y: 0 }} transition={{ duration: 0.8, ease, delay: 0.2 }} className="mt-4 max-w-[54ch] text-[15.5px] md:mt-6 md:text-[clamp(16px,1.35vw,18px)] leading-[1.6] text-muted text-pretty">
             {hero.sub}
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease, delay: 0.6 }} className="mt-6 flex items-center gap-2.5 md:mt-8 md:gap-4">
