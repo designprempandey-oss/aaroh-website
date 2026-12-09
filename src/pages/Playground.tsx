@@ -22,39 +22,37 @@ type Layout = { items: Item[]; tw: number; th: number }
 const thumb = (u: string) => u.replace(/\.jpg$/, '.t.jpg')
 const lite = (s: Swipe): Swipe => ({ ...s, src: s.video ? s.src.replace(/\.mp4$/, '.r.mp4') : thumb(s.src), poster: s.poster && thumb(s.poster) })
 
-/* the sphere we stand inside: its radius, how far round it you can see, and the camera distance */
-const radius = (vw: number, vh: number) => Math.max(vw, vh) * 0.62
-const REACH = 1.3
+/* the sphere we stand inside: very big, so the wall only bends gently round you; the camera distance */
+const radius = (vw: number, vh: number) => Math.max(vw, vh) * 1.15
+const DEPTH = 0.5
 const P = 1000
 
-/** a small seeded random, so the scatter is random but the same on every visit */
+/** a small seeded random, so the order is shuffled but the same on every visit */
 const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
 
 function layout(pool: Swipe[], vw: number, vh: number): Layout {
   const phone = vw < 640
-  const w = phone ? 200 : vw < 1200 ? 300 : 350
-  const g = phone ? 28 : 52
+  const w = phone ? 118 : vw < 1200 ? 160 : 186
+  const g = phone ? 10 : 14
   const r = rng(11 + pool.length * 7)
-  /* the tile has to cover everything you can see round the sphere, so nothing shows twice */
-  const span = radius(vw, vh) * REACH * 2 + w * 1.5
-  const cols = Math.max(4, Math.ceil(span / (w + g)))
-  const order = pool.map((s, i) => ({ s, i, k: r() })).sort((p, q) => p.k - q.k)
-  let list = order
+  /* the tile covers more than the screen (plus the bend), so nothing shows twice */
+  const spanX = vw * 1.25 + w * 2, spanY = vh * 1.25 + w * 2
+  const cols = Math.max(5, Math.ceil(spanX / (w + g)))
+  /* each repeat of the pool is shuffled afresh, so copies of a file land far apart */
+  const shuffle = () => pool.map((s, i) => ({ s, i, k: r() })).sort((p, q) => p.k - q.k)
+  const order = shuffle()
   const hOf = (s: Swipe) => Math.round((w * s.h) / s.w)
-  while (list.reduce((t, b) => t + hOf(b.s) + g * 1.8, 0) / cols < span) list = [...list, ...order]
-  const colItems: { s: Swipe; i: number; h: number; gap: number; jx: number }[][] = Array.from({ length: cols }, () => [])
-  const sums: number[] = Array.from({ length: cols }, () => r() * w * 0.9)
-  list.forEach(({ s, i }) => {
-    const c = sums.indexOf(Math.min(...sums)), h = hOf(s), gap = g * (0.7 + r() * 1.6)
-    colItems[c].push({ s, i, h, gap, jx: (r() - 0.5) * g * 0.8 }); sums[c] += h + gap
-  })
-  const th = Math.max(...sums) + g
+  let list = order
+  while (list.reduce((t, b) => t + hOf(b.s) + g, 0) / cols < spanY) list = [...list, ...shuffle()]
+  const colItems: { s: Swipe; i: number; h: number }[][] = Array.from({ length: cols }, () => [])
+  const sums: number[] = Array(cols).fill(0)
+  list.forEach(({ s, i }) => { const c = sums.indexOf(Math.min(...sums)); const h = hOf(s); colItems[c].push({ s, i, h }); sums[c] += h + g })
+  const th = Math.max(...sums)
   const items: Item[] = []
   colItems.forEach((col, c) => {
-    const used = col.reduce((t, it) => t + it.h + it.gap, 0)
-    const extra = (th - used) / Math.max(1, col.length)
-    let y = r() * (th - used)
-    col.forEach((it) => { items.push({ s: it.s, i: it.i, x: c * (w + g) + it.jx, y, w, h: it.h }); y += it.h + it.gap + extra })
+    const extra = (th - sums[c]) / Math.max(1, col.length)
+    let y = r() * th
+    col.forEach((it) => { items.push({ s: it.s, i: it.i, x: c * (w + g), y, w, h: it.h }); y += it.h + g + extra })
   })
   return { items, tw: cols * (w + g), th }
 }
@@ -183,7 +181,7 @@ export function Playground() {
       c.kx += (Math.min(1, speed / 30) - c.kx) * 0.08
       if (wall.current) wall.current.style.transform = `scale(${c.s.toFixed(4)})`
       const W = window.innerWidth, H = window.innerHeight
-      const R = radius(W, H) / (reduce ? 1 : 1 + c.kx * 0.22)
+      const R = radius(W, H) / (reduce ? 1 : 1 + c.kx * 0.18)
       const ox = W / 2 - L.tw / 2, oy = H / 2 - L.th / 2
       const seen = n++ % 12 === 0 ? new Set<number>() : null
       for (let i = 0; i < L.items.length; i++) {
@@ -192,13 +190,13 @@ export function Playground() {
         const x = mod(p.x + c.x - ox, L.tw) + ox
         const y = mod(p.y + c.y - oy, L.th) + oy
         const lon = (x + p.w / 2 - W / 2) / R, lat = (y + p.h / 2 - H / 2) / R
-        if (Math.abs(lon) > REACH || Math.abs(lat) > REACH) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; continue }
+        if (Math.abs(lon) > 1.2 || Math.abs(lat) > 1.2) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; continue }
         if (el.style.visibility) el.style.visibility = ''
-        const X = R * Math.sin(lon), Y = R * Math.sin(lat), Z = R * 0.62 * (2 - Math.cos(lon) - Math.cos(lat))
+        const X = R * Math.sin(lon), Y = R * Math.sin(lat), Z = R * DEPTH * (2 - Math.cos(lon) - Math.cos(lat))
         el.style.transform = `translate3d(${(W / 2 + X - p.w / 2).toFixed(1)}px, ${(H / 2 + Y - p.h / 2).toFixed(1)}px, ${Z.toFixed(1)}px) rotateY(${(-lon * 57.3).toFixed(2)}deg) rotateX(${(lat * 57.3).toFixed(2)}deg)`
         if (seen) {
           const k = P / (P - Z), sx = W / 2 + X * k, sy = H / 2 + Y * k
-          if (Math.abs(sx - W / 2) < W / 2 + p.w && Math.abs(sy - H / 2) < H / 2 + p.h) seen.add(i)
+          if (Math.abs(sx - W / 2) < W * 0.36 && Math.abs(sy - H / 2) < H * 0.36) seen.add(i)
         }
       }
       if (seen) setVis((old) => (old.size === seen.size && [...seen].every((k) => old.has(k)) ? old : seen))
@@ -255,13 +253,13 @@ export function Playground() {
             return (
               <div key={`${shown}-${i}`} ref={(n) => { nodes.current[i] = n }} className="absolute left-0 top-0 will-change-transform" style={{ width: p.w, height: p.h }}
                 onPointerEnter={() => { setHot(i); setLiq(i) }} onPointerLeave={() => setHot((h) => (h === i ? -1 : h))}>
-                <div data-card={pool.indexOf(p.s)} className={cn('group relative size-full overflow-hidden rounded-[14px] bg-paper-2 shadow-[0_18px_40px_-22px_rgb(0_0_0/.45)] transition-[opacity,filter,scale,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]',
+                <div data-card={pool.indexOf(p.s)} className={cn('group relative size-full overflow-hidden rounded-[10px] bg-paper-2 shadow-[0_12px_28px_-18px_rgb(0_0_0/.4)] transition-[opacity,filter,scale,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]',
                   fade ? 'scale-95 opacity-0 blur-[14px]' : 'opacity-100 blur-0')}
                   style={{ transitionDelay: fade ? '0ms' : `${Math.min(450, d * 0.25)}ms` }}>
                   {(on || !p.s.video) && <Media s={lite(p.s)} playing={on} />}
                   {p.s.video && !on && p.s.poster && <img src={thumb(p.s.poster)} alt="" className="pointer-events-none size-full object-cover" />}
                   {liq === i && <LiquidImage src={thumb(p.s.poster ?? p.s.src)} from={p.s.video ? () => nodes.current[i]?.querySelector('video') ?? null : undefined} alt="" active={hot === i} strength={0.35} parallax={0.025} className="pointer-events-none !absolute inset-0" />}
-                  {p.s.video && <span className="pointer-events-none absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-paper/80 text-[9px] text-ink backdrop-blur">▶</span>}
+                  {p.s.video && <span className="pointer-events-none absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-paper/80 text-[8px] text-ink backdrop-blur">▶</span>}
                 </div>
               </div>
             )
