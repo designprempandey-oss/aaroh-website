@@ -80,9 +80,11 @@ export const work = {
   title: ['Brands, sites and products', 'built to be chosen.'],
   all: 'All work & concepts',
   items: [
-    { name: 'PCOS Pal', tags: ['Product', 'Brand', 'Website'], desc: 'Health app for women with PCOS', result: '4.7★ from 2.7K App Store ratings · [Result from founder]', visual: 'PCOS Pal: app screens + site', concept: false },
-    { name: 'PlayerZone', tags: ['Product design'], desc: '[One-line description]', result: 'Case study coming [Month]', visual: 'PlayerZone: product screens (when it ships)', concept: false },
+    { name: 'PCOS Pal', tags: ['Product', 'Brand', 'Website'], desc: 'Health app for women with PCOS', result: '4.7★ from 2.7K App Store ratings · came back for 4 more projects', visual: 'PCOS Pal: app screens + site', concept: false },
+    { name: 'DevlopAI', tags: ['Website', 'Landing page'], desc: 'A landing page that shows an AI app builder working, not just promising', result: 'Landing page design', visual: 'DevlopAI landing page', concept: false },
     { name: 'Apptics', tags: ['Landing pages', 'Brand', 'Copy'], desc: 'Seven landing pages and a brand for a family of Shopify growth products', result: 'Monthly design retainer · 7 pages · 1 brand identity', visual: 'Apptics landing pages', concept: false },
+    { name: 'SpaceSheep', tags: ['Brand', 'Website', 'Social'], desc: 'Two brand directions and a live site for the reading layer for agent work', result: 'Unsolicited concept', visual: 'SpaceSheep brand and site', concept: true },
+    { name: 'Almanac', tags: ['Website', 'Copy', 'Motion'], desc: 'A site that shows an AI employee doing real work', result: 'Unsolicited concept', visual: 'Almanac site', concept: true },
     { name: 'Nodex', tags: ['Brand', 'Product'], desc: 'A full identity, site and product built from a blank page', result: 'Self-initiated concept', visual: 'Nodex: brand, site and product', concept: true },
   ],
 }

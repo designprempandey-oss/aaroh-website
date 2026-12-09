@@ -254,13 +254,14 @@ export function AppticsCase() {
       {/* ---------------- Next ---------------- */}
       <Rail id="next" inner="p-3 md:p-4">
         <div className="grid gap-3 md:grid-cols-[1fr_1.4fr]">
-          <div className="flex min-h-[260px] flex-col justify-between rounded-[22px] bg-paper-2 p-7">
-            <Label>Next project</Label>
-            <div>
-              <p className="text-[26px] font-semibold tracking-[-0.04em]">PCOS Pal</p>
-              <p className="mt-1 max-w-[34ch] text-[15px] text-muted">A women’s health app that earns trust from the first scroll. Case study coming soon.</p>
+          <a href={href('/work/pcos-pal')} onClick={(e) => { e.preventDefault(); navigate('/work/pcos-pal', { x: e.clientX, y: e.clientY }) }} className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-[22px] bg-paper-2 p-7">
+            <img src={href('/work/pcos-pal/cover.jpg')} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-top opacity-25 transition-[opacity,transform] duration-700 group-hover:scale-[1.03] group-hover:opacity-40" />
+            <Label className="relative">Next project</Label>
+            <div className="relative">
+              <p className="text-[26px] font-semibold tracking-[-0.04em]">PCOS Pal <span className="inline-block transition-transform group-hover:translate-x-1">→</span></p>
+              <p className="mt-1 max-w-[38ch] text-[15px] text-ink-2">A women’s health app that earns trust from the first scroll.</p>
             </div>
-          </div>
+          </a>
           <div className="flex flex-col items-start justify-between gap-10 rounded-[22px] bg-ink p-7 text-paper md:p-10">
             <p className="max-w-[16ch] text-[clamp(30px,3.6vw,46px)] font-semibold leading-[1.02] tracking-[-0.05em]">Want work like this for your startup?</p>
             <AButton kind="orange" label="Book A Call" onClick={() => navigate('/book')} />

@@ -32,5 +32,17 @@ const IDS = 'affiliate-1,affiliate-4,affiliate-5,crm-1,crm-2,crm-3,crm-4,crm-5,c
 export const APPTICS_SHOTS: Shot[] = IDS.map((id) => app(id, id.startsWith('stealth') ? 'Brand' : 'Landing pages'))
 export const appticsShots = (page: string) => APPTICS_SHOTS.filter((s) => s.src.includes(`/shots/${page}-`))
 
-export const ALL_SHOTS: Shot[] = [...HOME_SHOTS, ...APPTICS_SHOTS]
+const at = (slug: string, project: string, name: string, kind: Kind, w = 1200, h = 760): Shot => ({ src: href(`/work/${slug}/${name}.jpg`), kind, project, w, h })
+const pages = (slug: string, project: string, ids: number[]) => ids.map((k) => at(slug, project, `shots/p-${k}`, 'Landing pages', 900, 570))
+export const CASE_SHOTS: Shot[] = [
+  ...pages('pcos-pal', 'PCOS Pal', [1, 2, 4, 5, 7]), at('pcos-pal', 'PCOS Pal', 'after', 'Product UI', 1600, 496), at('pcos-pal', 'PCOS Pal', 'hero', 'Brand', 1600, 1063),
+  ...pages('devlop-ai', 'DevlopAI', [1, 2, 3, 4]),
+  ...[1, 2, 3, 4, 5, 6].map((k) => at('spacesheep', 'SpaceSheep', `pasture-${k}`, 'Brand', 1200, 668)),
+  ...[1, 2, 4, 6].map((k) => at('spacesheep', 'SpaceSheep', `flock-${k}`, 'Brand', 1200, 672)),
+  ...[1, 2, 3, 4, 5, 6].map((k) => at('spacesheep', 'SpaceSheep', `social-${k}`, 'Social', 800, 1002)),
+  ...pages('spacesheep', 'SpaceSheep', [1, 2]), ...pages('almanac', 'Almanac', [1, 2, 3, 5, 7]),
+  ...[1, 2, 4, 5, 6, 8].map((k) => at('nodex', 'Nodex', `brand-${k}`, 'Brand', 1200, 669)),
+  at('nodex', 'Nodex', 'shots/p-5', 'Product UI', 900, 570), ...pages('nodex', 'Nodex', [1, 3]),
+]
+export const ALL_SHOTS: Shot[] = [...HOME_SHOTS, ...APPTICS_SHOTS, ...CASE_SHOTS]
 export const KINDS: ('All' | Kind)[] = ['All', 'Landing pages', 'Product UI', 'Brand', 'Social']

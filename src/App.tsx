@@ -16,10 +16,12 @@ import { Testimonials, Faq, FinalCta, Footer, Underlay } from '@/sections/Closin
 import { installGlobalTaps, sfx } from '@/lib/sfx'
 import { usePath, navigate, href as routeHref } from '@/lib/route'
 const AppticsCase = React.lazy(() => import('@/pages/Apptics').then((m) => ({ default: m.AppticsCase })))
+const CaseStudy = React.lazy(() => import('@/pages/CaseStudy').then((m) => ({ default: m.CaseStudy })))
 const BookPage = React.lazy(() => import('@/pages/Book').then((m) => ({ default: m.BookPage })))
 const Playground = React.lazy(() => import('@/pages/Playground').then((m) => ({ default: m.Playground })))
-type Page = 'home' | 'apptics' | 'book' | 'playground'
-const pageOf = (p: string): Page => (p.startsWith('/work/apptics') ? 'apptics' : p.startsWith('/book') ? 'book' : p.startsWith('/playground') ? 'playground' : 'home')
+import { caseSlug, caseOf, spyOf } from '@/lib/cases'
+type Page = 'home' | 'apptics' | 'case' | 'book' | 'playground'
+const pageOf = (p: string): Page => (p.startsWith('/work/apptics') ? 'apptics' : caseSlug(p) ? 'case' : p.startsWith('/book') ? 'book' : p.startsWith('/playground') ? 'playground' : 'home')
 /* the scroll spy's sections on a case study */
 const CASE_SPY = [['top', 'Overview'], ['reel', 'Showreel'], ['challenge', 'Challenge'], ['pages', 'The pages'], ['details', 'Close up'], ['results', 'Results'], ['learned', 'What we learned'], ['next', 'Next']] as const
 const HOME_TITLE = document.title
@@ -106,8 +108,9 @@ function Shell() {
       <Nav />
       {page === 'home' && <SectionNav key="home" />}
       {page === 'apptics' && <SectionNav key="apptics" sections={CASE_SPY} />}
+      {page === 'case' && <SectionNav key={path} sections={spyOf(caseOf(caseSlug(path)!)!)} />}
       <div ref={sheet} className="relative z-10 rounded-b-[28px] bg-paper shadow-[0_30px_60px_-20px_rgb(0_0_0/.35)] md:rounded-b-[40px]">
-      {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'apptics' ? <AppticsCase /> : page === 'book' ? <BookPage /> : <Playground />}</React.Suspense> : <>
+      {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'apptics' ? <AppticsCase /> : page === 'case' ? <CaseStudy key={path} slug={caseSlug(path)!} /> : page === 'book' ? <BookPage /> : <Playground />}</React.Suspense> : <>
       <main className="overflow-x-clip">
         <Hero />
         <Problems />

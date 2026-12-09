@@ -6,8 +6,12 @@ import { Briefcase01Icon } from '@hugeicons/core-free-icons'
 import { Rail, SectionHead, Reveal, RevealItem, Arrow, TextLink, spring } from '@/components/primitives'
 import { sfx } from '@/lib/sfx'
 import { navigate, href } from '@/lib/route'
+import { CASES } from '@/lib/cases'
 /* case studies that are live, by name */
-const LIVE: Record<string, { path: string; cover: string }> = { Apptics: { path: '/work/apptics', cover: '/work/apptics/stealth-cover.jpg' } }
+const LIVE: Record<string, { path: string; cover: string }> = {
+  Apptics: { path: '/work/apptics', cover: '/work/apptics/stealth-cover.jpg' },
+  ...Object.fromEntries(CASES.map((c) => [c.name, { path: `/work/${c.slug}`, cover: `/work/${c.slug}/cover.jpg` }])),
+}
 import { Phone, Terminal, Vault, Branches } from '@lucasmarkes/hairline/react'
 const FIGS = [Phone, Terminal, Vault, Branches]
 
