@@ -92,8 +92,17 @@ export function Faq() {
    ========================================================================== */
 /* the wave, from the back of its wake to its front: deep, vivid, light, pale */
 export const WARM_WAVE = ['#b83200', '#ff5600', '#ff9a4d', '#ffe3c7']
-const GlassActionButton = React.lazy(() => import('@/components/liquid-glass/glass-action-button').then((m) => ({ default: m.GlassActionButton })))
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/* a quick turn: no waiting, the ring opens as soon as you press */
+export const QUICK = { gather: 90, snap: 200, beat: 0, release: 420, letGo: 120, wave: { anticipation: 0.1, travel: 1.05, linger: -0.3, rimFade: 1.1, hairlineLinger: 0.2, hairlineFade: 1.1, particleLife: 1 } }
+const centre = (el: Element | null) => { const r = el?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 } }
+/* turn the page (warm ring from the point), or just change it where the sweep can't play */
+export async function turnPage(at: { x: number; y: number }, change: () => void, work: Promise<unknown> = Promise.resolve()) {
+  try {
+    const { sweepPage } = await import('@/components/liquid-glass/glass-sweep')
+    if (sweepPage({ at, from: 'center', colors: WARM_WAVE, tune: QUICK, work, change })) return
+  } catch { /* fall through */ }
+  change()
+}
 /* the page turns to the calendar, which is brought to the top of the screen (under the nav) */
 const toCalendar = (show: () => void) => () => {
   flushSync(show)
@@ -156,7 +165,12 @@ function BoardCard({ c, i, rect, cell, onDrop, onLift, z }: { c: (typeof CTA_CAR
   return (
     <motion.div drag dragMomentum={false} style={{ x, y, left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z }}
       onDragStart={() => { onLift(); sfx('grab') }}
-      onDragEnd={(_, info) => { onDrop(i, info.point.x, info.point.y); sfx('tap') }}
+      onDragEnd={(_, info) => {
+        /* info.point is in page coordinates; the board is measured on screen */
+        onDrop(i, info.point.x - window.scrollX, info.point.y - window.scrollY); sfx('tap')
+        /* back into its block (or the new one: the layout effect takes over from here) */
+        animate(x, 0, glide); animate(y, 0, glide)
+      }}
       whileDrag={{ scale: 1.05, rotate: i % 2 ? 2 : -2 }}
       initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ type: 'spring', duration: 0.7, bounce: 0.2, delay: 0.1 + i * 0.07 }}
       className="absolute cursor-grab touch-none select-none active:cursor-grabbing">
@@ -236,7 +250,7 @@ function BrushDots() {
   const ref = React.useRef<HTMLCanvasElement>(null)
   React.useEffect(() => {
     const cv = ref.current!, host = cv.parentElement!, ctx = cv.getContext('2d')!
-    const S = 18, R = 54
+    const S = 8, R = 30, O = 4, D = 0.55   // pitch, brush radius, offset, dot radius
     let W = 0, H = 0, cols = 0, rows = 0, ink = new Float32Array(0), raf = 0, last = 0, px = -1, py = -1, dpr = 1
     let base = '', wet = ''
     const colours = () => { const cs = getComputedStyle(host); base = cs.getPropertyValue('--line-2').trim() || '#d4d4d4'; wet = cs.getPropertyValue('--ink').trim() || '#171717' }
@@ -247,12 +261,12 @@ function BrushDots() {
     const draw = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H)
       ctx.fillStyle = base; ctx.beginPath()
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (ink[r * cols + c] < 0.04) { ctx.moveTo(c * S + 9 + 1, r * S + 9); ctx.arc(c * S + 9, r * S + 9, 1, 0, 6.2832) }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (ink[r * cols + c] < 0.04) { ctx.moveTo(c * S + O + D, r * S + O); ctx.arc(c * S + O, r * S + O, D, 0, 6.2832) }
       ctx.fill()
       ctx.fillStyle = wet
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         const v = ink[r * cols + c]; if (v < 0.04) continue
-        ctx.globalAlpha = 0.18 + v * 0.72; ctx.beginPath(); ctx.arc(c * S + 9, r * S + 9, 1 + v * 1.9, 0, 6.2832); ctx.fill()
+        ctx.globalAlpha = 0.18 + v * 0.72; ctx.beginPath(); ctx.arc(c * S + O, r * S + O, D + v * 0.95, 0, 6.2832); ctx.fill()
       }
       ctx.globalAlpha = 1
     }
@@ -260,7 +274,7 @@ function BrushDots() {
       const c0 = Math.max(0, Math.floor((x - R) / S)), c1 = Math.min(cols - 1, Math.ceil((x + R) / S))
       const r0 = Math.max(0, Math.floor((y - R) / S)), r1 = Math.min(rows - 1, Math.ceil((y + R) / S))
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-        const d = Math.hypot(c * S + 9 - x, r * S + 9 - y); if (d > R) continue
+        const d = Math.hypot(c * S + O - x, r * S + O - y); if (d > R) continue
         const i = r * cols + c, v = (1 - d / R) ** 1.6; ink[i] = Math.min(1, Math.max(ink[i], v) + v * 0.15)
       }
     }
@@ -273,7 +287,7 @@ function BrushDots() {
     const move = (e: PointerEvent) => {
       const b = host.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top
       if (px < 0) { px = x; py = y }
-      const n = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / 8))
+      const n = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / 5))
       for (let j = 1; j <= n; j++) stamp(px + ((x - px) * j) / n, py + ((y - py) * j) / n)
       px = x; py = y
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop) }
@@ -292,16 +306,19 @@ export function FinalCta() {
   const { pageDark } = useTheme()
   const [revealed, setRevealed] = React.useState(false)
   const [plan, setPlan] = React.useState<string | undefined>()
-  const [run, setRun] = React.useState(0)
+  const btn = React.useRef<HTMLSpanElement>(null)
+  /* warm the sweep's code and the calendar once the CTA is near, so the press turns at once */
+  const near = useInView(btn, { once: true, margin: '600px 0px' })
+  React.useEffect(() => { if (near) { import('@/components/liquid-glass/glass-sweep'); loadCal() } }, [near])
+  const open = () => { sfx('whoosh'); turnPage(centre(btn.current), toCalendar(() => setRevealed(true)), Promise.resolve(loadCal())) }
+  const close = (e: React.MouseEvent) => { sfx('whoosh'); turnPage(centre(e.currentTarget), () => { flushSync(() => { mounted.current = null; setRevealed(false) }); const el = document.getElementById('cta'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'instant' as ScrollBehavior }) }) }
   const mounted = React.useRef<string | null>(null)
   React.useEffect(() => {
     const on = (e: Event) => {
       setPlan((e as CustomEvent).detail?.plan)
       setTimeout(async () => {
         sfx('whoosh')
-        const { sweepPage } = await import('@/components/liquid-glass/glass-sweep')
-        const played = sweepPage({ at: { x: window.innerWidth / 2, y: window.innerHeight / 2 }, from: 'center', colors: WARM_WAVE, work: Promise.resolve(loadCal()), change: toCalendar(() => setRevealed(true)) })
-        if (!played) setRevealed(true)
+        turnPage({ x: window.innerWidth / 2, y: window.innerHeight / 2 }, toCalendar(() => setRevealed(true)), Promise.resolve(loadCal()))
       }, 700)
     }
     window.addEventListener('aaroh:book', on); return () => window.removeEventListener('aaroh:book', on)
@@ -327,13 +344,7 @@ export function FinalCta() {
         </h2>
         <p className="mt-5 max-w-[42ch] text-[17px] leading-[1.6] text-muted">{finalCta.sub}</p>
         <div className="mt-8 flex flex-wrap items-center gap-4">
-          <React.Suspense fallback={<AButton kind="orange" label="Book A Call" onClick={() => setRevealed(true)} />}>
-            <GlassActionButton resetKey={run} size="lg" material="tinted" className="bg-orange text-white" pendingLabel="Opening calendar" successLabel="Pick a time"
-              onAction={() => { sfx('whoosh'); loadCal(); return wait(600) }}
-              sweep={{ from: 'center', colors: WARM_WAVE, change: toCalendar(() => setRevealed(true)) }}>
-              Book a call
-            </GlassActionButton>
-          </React.Suspense>
+          <span ref={btn} className="inline-flex"><AButton kind="orange" label="Book A Call" onClick={open} /></span>
           <span className="text-[13.5px] text-muted">15 min · Google Meet · free</span>
         </div>
       </div>
@@ -347,14 +358,14 @@ export function FinalCta() {
           <p className="text-[17px] font-semibold tracking-[-0.02em]">{finalCta.revealTitle}</p>
           <p className="text-[13.5px] text-muted">15 minutes on Google Meet{plan ? ` · about ${plan}` : ''}</p>
         </div>
-        <button type="button" onClick={() => { mounted.current = null; setRevealed(false); setRun((n) => n + 1) }} className="h-9 rounded-full bg-paper-2 px-4 text-[13.5px] font-medium text-ink-2 transition-colors hover:text-ink">Close</button>
+        <button type="button" onClick={close} className="h-9 rounded-full bg-paper-2 px-4 text-[13.5px] font-medium text-ink-2 transition-colors hover:text-ink">Close</button>
       </div>
       <div id="my-cal-inline-15min" className="min-h-[560px] w-full flex-1 overflow-auto" />
     </div>
   )
   return (
     <Rail id="cta" lazy={false} inner="p-3 md:p-4">
-      <div className="overflow-hidden rounded-[24px]">{revealed ? back : front}</div>
+      <div className="overflow-hidden rounded-[24px]"><div className={revealed ? 'hidden' : undefined}>{front}</div>{revealed && back}</div>
     </Rail>
   )
 }
@@ -405,9 +416,10 @@ export function Footer() {
 /** Hairline cursors at work over the studio floor, Figma-style: each one
  *  drifts between spots, pauses, clicks, and carries its name tag. */
 const CURSORS = [
-  { n: 'Prem', path: [[14, 36], [22, 52], [9, 44], [16, 30], [14, 36]], d: 13 },
-  { n: 'SN · Designer', path: [[46, 30], [52, 46], [60, 36], [44, 42], [46, 30]], d: 15 },
-  { n: 'Developer', path: [[78, 34], [86, 50], [92, 28], [72, 44], [78, 34]], d: 17 },
+  { n: 'Prem', path: [[10, 36], [17, 52], [6, 44], [12, 30], [10, 36]], d: 13 },
+  { n: 'Senior Designer', path: [[33, 30], [39, 46], [45, 36], [30, 42], [33, 30]], d: 15 },
+  { n: 'Brand Designer', path: [[58, 40], [64, 28], [70, 46], [55, 34], [58, 40]], d: 16 },
+  { n: 'Senior Developer', path: [[82, 34], [89, 50], [93, 28], [77, 44], [82, 34]], d: 17 },
 ]
 function WorkCursors() {
   return (

@@ -82,7 +82,7 @@ export const work = {
   items: [
     { name: 'PCOS Pal', tags: ['Product', 'Brand', 'Website'], desc: 'Health app for women with PCOS', result: '4.7★ from 2.7K App Store ratings · [Result from founder]', visual: 'PCOS Pal: app screens + site', concept: false },
     { name: 'PlayerZone', tags: ['Product design'], desc: '[One-line description]', result: 'Case study coming [Month]', visual: 'PlayerZone: product screens (when it ships)', concept: false },
-    { name: 'Apptics', tags: ['Website', 'Brand'], desc: 'Payments platform used by 300+ Shopify brands', result: '[Year] redesign · [Result if available]', visual: 'Apptics: your [year] website', concept: false },
+    { name: 'Apptics', tags: ['Landing pages', 'Brand', 'Copy'], desc: 'Seven landing pages and a brand for a family of Shopify growth products', result: 'Monthly design retainer · 7 pages · 1 brand identity', visual: 'Apptics landing pages', concept: false },
     { name: 'Nodex', tags: ['Brand', 'Product'], desc: 'A full identity, site and product built from a blank page', result: 'Self-initiated concept', visual: 'Nodex: brand, site and product', concept: true },
   ],
 }

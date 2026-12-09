@@ -124,7 +124,7 @@ body {
 ::selection { background: var(--orange); color: #fff; }
 
 /* Highlighted words: Source Serif 4 italic, flat orange (as on the original site) */
-.hl { font-family: var(--font-serif); font-style: italic; font-weight: 600; letter-spacing: -0.04em; color: var(--orange); }
+.hl { font-family: var(--font-serif); font-style: italic; font-weight: 600; letter-spacing: -0.04em; color: inherit; }
 
 /* ---------------- Rails, corner dots, rulers (AlignUI) ---------------- */
 .rails { position: relative; }

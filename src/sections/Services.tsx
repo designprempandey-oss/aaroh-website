@@ -29,7 +29,7 @@ function Tile({ title, body, children, className, big, tags, flip }: { title: st
       <motion.article onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} animate={{ y: hover ? -3 : 0 }} transition={spring}
         className={cn('relative flex h-full flex-col overflow-hidden rounded-[22px] border border-line bg-card shadow-[var(--shadow)]', big && (flip ? 'md:flex-row-reverse' : 'md:flex-row'))}
         style={{ ['--hairline-plate' as string]: 'var(--card)' }}>
-        <div className={cn('relative z-[1] flex flex-col p-6 md:p-7', big ? 'md:w-[36%] md:shrink-0 md:justify-between md:py-9' : 'order-2')}>
+        <div className={cn('relative z-[1] flex flex-col p-6 md:px-7 md:pb-6', big ? 'md:w-[36%] md:shrink-0 md:justify-between md:py-7' : 'order-2 pt-3 md:pt-2')}>
           <div>
             <h3 className={cn('font-semibold tracking-[-0.035em]', big ? 'text-[26px]' : 'text-[20px]')}>{title}</h3>
             <p className="mt-2.5 max-w-[44ch] text-[15px] leading-[1.6] text-muted">{body}</p>
@@ -37,7 +37,7 @@ function Tile({ title, body, children, className, big, tags, flip }: { title: st
           {tags && <ul className="mt-6 flex flex-wrap gap-2">{tags.map(([t, ic]) => <Tag key={t} label={t} icon={ic} />)}</ul>}
         </div>
         <div className={cn('relative flex items-center justify-center', big ? 'px-2 pb-2 md:flex-1 md:px-0 md:py-0' : 'order-1 px-4 pt-2')}>
-          <div className={cn('w-full', !big && 'max-w-[360px]')}>{children(hover)}</div>
+          <div className={cn('w-full', big ? 'md:max-w-[460px]' : 'max-w-[220px]')}>{children(hover)}</div>
         </div>
       </motion.article>
     </RevealItem>

@@ -5,6 +5,9 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { Briefcase01Icon } from '@hugeicons/core-free-icons'
 import { Rail, SectionHead, Reveal, RevealItem, Arrow, TextLink, spring } from '@/components/primitives'
 import { sfx } from '@/lib/sfx'
+import { navigate, href } from '@/lib/route'
+/* case studies that are live, by name */
+const LIVE: Record<string, { path: string; cover: string }> = { Apptics: { path: '/work/apptics', cover: '/work/apptics/stealth-cover.jpg' } }
 import { Phone, Terminal, Vault, Branches } from '@lucasmarkes/hairline/react'
 const FIGS = [Phone, Terminal, Vault, Branches]
 
@@ -27,7 +30,8 @@ export function Work() {
         {work.items.map((w, i) => (
           <RevealItem key={w.name}>
             <a
-              href="#work"
+              href={LIVE[w.name] ? href(LIVE[w.name].path) : '#work'}
+              onClick={(e) => { const l = LIVE[w.name]; if (!l) return; e.preventDefault(); sfx('whoosh'); navigate(l.path, { x: e.clientX, y: e.clientY }) }}
               onPointerEnter={() => setActive(i)}
               onPointerLeave={() => setActive(null)}
               onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); x.set(e.clientX - r.left); y.set(e.clientY - r.top) }}
@@ -39,8 +43,8 @@ export function Work() {
                   transition={{ type: 'spring', duration: 0.9, bounce: 0.1 }}
                   className="absolute inset-0 grid place-items-center"
                 >
-                  {React.createElement(FIGS[i], { intensity: 0.85, play: active !== i, className: 'w-[72%]', 'aria-label': w.visual, style: { ['--hairline-plate']: 'var(--paper-2)' } as React.CSSProperties })}
-                  <span className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-paper/80 px-3 py-1 text-[12px] text-muted backdrop-blur">Shots coming: {w.visual}</span>
+                  {LIVE[w.name] ? <img src={href(LIVE[w.name].cover)} alt={w.name} loading="lazy" className="absolute inset-0 size-full object-cover object-top" /> : <>{React.createElement(FIGS[i], { intensity: 0.85, play: active !== i, className: 'w-[72%]', 'aria-label': w.visual, style: { ['--hairline-plate']: 'var(--paper-2)' } as React.CSSProperties })}
+                  <span className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-paper/80 px-3 py-1 text-[12px] text-muted backdrop-blur">Shots coming: {w.visual}</span></>}
                 </motion.div>
                 {w.concept && <span className="absolute left-4 top-4 rounded-full bg-ink px-3 py-1 text-[12px] font-medium text-paper">Concept project</span>}
                 <AnimatePresence>

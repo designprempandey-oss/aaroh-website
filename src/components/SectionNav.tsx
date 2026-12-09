@@ -4,7 +4,7 @@ import { sfx } from '@/lib/sfx'
 
 const SECTIONS = [
   ['top', 'Overview'], ['problems', 'Problems'], ['services', 'Services'], ['work', 'Case studies'], ['process', 'Process'],
-  ['play', 'Play'], ['pricing', 'Pricing'], ['guarantee', 'Guarantee'], ['testimonials', 'Founders'], ['faq', 'FAQ'], ['cta', 'Book a call'],
+  ['pricing', 'Pricing'], ['testimonials', 'Founders'], ['guarantee', 'Guarantee'], ['faq', 'FAQ'], ['cta', 'Book a call'],
 ] as const
 const PER = 5                                   // ticks per section: one long, four short
 const SP = 9                                    // px between ticks

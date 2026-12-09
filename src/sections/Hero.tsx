@@ -295,7 +295,7 @@ export function Hero() {
           {/* PromiseTag is hidden for now */}
         </div>
         <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.3, ease, delay: 0.5 }} className="pb-3 md:pb-4">
-          <LiquidReel shots={SHOTS} className="relative h-[310px] w-full select-none md:h-[540px]" />
+          <LiquidReel shots={SHOTS} className="relative -my-[60px] h-[400px] w-full select-none md:-my-[50px] md:h-[640px]" />
           <Logos />
         </motion.div>
         <span className="dot -bottom-[5px] -left-[5px]" /><span className="dot -bottom-[5px] -right-[5px]" />

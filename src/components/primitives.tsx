@@ -37,7 +37,7 @@ export const item: Variants = {
   hidden: { opacity: 0, y: 28, filter: 'blur(8px)' },
   show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 1, ease } },
 }
-export function RevealItem({ children, className, as = 'div' }: { children: React.ReactNode; className?: string; as?: 'div' | 'li' | 'p' | 'h2' | 'span' }) {
+export function RevealItem({ children, className, as = 'div' }: { children: React.ReactNode; className?: string; as?: 'div' | 'li' | 'p' | 'h1' | 'h2' | 'h3' | 'ul' | 'span' }) {
   const C = motion[as] as typeof motion.div
   return <C className={className} variants={item}>{children}</C>
 }
@@ -59,15 +59,7 @@ export function SectionLabel({ icon, children }: { icon?: React.ReactNode; child
 /* The highlighted words get a hand-drawn orange stroke under them that
    draws itself in when the heading comes into view. */
 export function Swash({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="hl relative inline-block">
-      {children}
-      <motion.svg aria-hidden="true" viewBox="0 0 200 12" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.12em] left-[2%] h-[0.22em] w-[96%] overflow-visible text-orange">
-        <motion.path d="M2 8.5C40 3.5 92 2.2 128 3.6c26 1 48 2.6 70 4.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke"
-          initial={{ pathLength: 0, opacity: 0 }} whileInView={{ pathLength: 1, opacity: 0.85 }} viewport={{ once: true, margin: '-15% 0px' }} transition={{ duration: 0.9, ease, delay: 0.55 }} />
-      </motion.svg>
-    </span>
-  )
+  return <span className="hl">{children}</span>
 }
 
 /* ------------------------------ Heading ------------------------------ */

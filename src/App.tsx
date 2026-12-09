@@ -10,11 +10,13 @@ import { Problems } from '@/sections/Problems'
 import { Services } from '@/sections/Services'
 import { Work } from '@/sections/Work'
 import { Process } from '@/sections/Process'
-import { Game } from '@/sections/Game'
 import { Pricing } from '@/sections/Pricing'
 import { Guarantee } from '@/sections/Guarantee'
 import { Testimonials, Faq, FinalCta, Footer, Underlay } from '@/sections/Closing'
 import { installGlobalTaps, sfx } from '@/lib/sfx'
+import { usePath } from '@/lib/route'
+const AppticsCase = React.lazy(() => import('@/pages/Apptics').then((m) => ({ default: m.AppticsCase })))
+const HOME_TITLE = document.title
 
 /** The new theme opens as a circle from the pull cord (top right) and
  *  grows until it covers the page. Falls back to a plain swap. */
@@ -37,6 +39,9 @@ function switchTheme(next: boolean, setDark: (v: boolean) => void) {
 
 function Shell() {
   const { dark, setDark } = useTheme()
+  const path = usePath()
+  const page = path.startsWith('/work/apptics') ? 'apptics' : 'home'
+  React.useEffect(() => { if (page === 'home') document.title = HOME_TITLE }, [page])
   React.useEffect(() => installGlobalTaps(), [])
   /* The tab calls you back when you leave. */
   React.useEffect(() => {
@@ -72,22 +77,23 @@ function Shell() {
       {/* Pull-cord light switch (FeralUI): yank it to swap light/dark */}
       <PullCord className="pullcord--sway" pulled={!dark} ariaLabel={dark ? 'Switch to light theme' : 'Switch to dark theme'} onPull={() => { sfx('toggle'); switchTheme(!dark, setDark) }} />
       <Nav />
-      <SectionNav />
+      {page === 'home' && <SectionNav />}
       <div ref={sheet} className="relative z-10 rounded-b-[28px] bg-paper shadow-[0_30px_60px_-20px_rgb(0_0_0/.35)] md:rounded-b-[40px]">
+      {page === 'apptics' ? <React.Suspense fallback={<div className="min-h-screen" />}><AppticsCase /></React.Suspense> : <>
       <main className="overflow-x-clip">
         <Hero />
         <Problems />
         <Services />
         <Work />
         <Process />
-        <Game />
         <Pricing />
-        <Guarantee />
         <Testimonials />
+        <Guarantee />
         <Faq />
         <FinalCta />
       </main>
       <Footer />
+      </>}
       </div>
       <Underlay />
       <div aria-hidden="true" className="h-[40vh]" />

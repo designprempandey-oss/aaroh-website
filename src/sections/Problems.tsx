@@ -57,12 +57,6 @@ export function Problems() {
       <Reveal className="mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" stagger={0.06}>
         {all.map((p, i) => <Card key={p.n} p={p} i={i} />)}
       </Reveal>
-      <Reveal className="mt-14 flex flex-col items-center gap-4 text-center">
-        <RevealItem as="p" className="text-[clamp(24px,2.8vw,34px)] font-semibold leading-tight tracking-[-0.04em]">
-          We design for your <span className="hl">buyers</span>, not your taste.
-        </RevealItem>
-        <RevealItem><TextLink href="#guarantee">{problems.stanceLink}</TextLink></RevealItem>
-      </Reveal>
     </Rail>
   )
 }

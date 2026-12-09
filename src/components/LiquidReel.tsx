@@ -60,7 +60,7 @@ void main(){
   float a = abs(d);
   float e = smoothstep(.56, 1., a) * glass;
   // cylinder bend: taller and tighter toward the sides
-  float s = 1. + .26 * a * a + .55 * e * e;
+  float s = 1. + .2 * a * a + .26 * e * e;   // max 1.46: the canvas has room for the tallest edge cards, so nothing is cut
   float g = a + .30 * e * e;
   vec2 c = vec2(res.x * .5 + sign(d) * g * res.x * .5, res.y * .5 + (px.y - res.y * .5) / s);
   float aa = .9 * s;
