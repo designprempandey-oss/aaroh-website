@@ -18,24 +18,43 @@ const mod = (a: number, n: number) => ((a % n) + n) % n
 type Item = { s: Swipe; i: number; x: number; y: number; w: number; h: number }
 type Layout = { items: Item[]; tw: number; th: number }
 
+/* the wall shows light copies: small stills and the 360p loops; the viewer loads the full files */
+const thumb = (u: string) => u.replace(/\.jpg$/, '.t.jpg')
+const lite = (s: Swipe): Swipe => ({ ...s, src: s.video ? s.src.replace(/\.mp4$/, '.r.mp4') : thumb(s.src), poster: s.poster && thumb(s.poster) })
+
+/* the sphere we stand inside: its radius, how far round it you can see, and the camera distance */
+const radius = (vw: number, vh: number) => Math.max(vw, vh) * 0.62
+const REACH = 1.3
+const P = 1000
+
+/** a small seeded random, so the scatter is random but the same on every visit */
+const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
+
 function layout(pool: Swipe[], vw: number, vh: number): Layout {
   const phone = vw < 640
-  const w = phone ? 168 : vw < 1200 ? 250 : 290
-  const g = phone ? 14 : 24
-  /* enough columns (and rows of content) that the tile is bigger than the screen, so nothing shows twice */
-  const cols = Math.max(phone ? 4 : 5, Math.ceil((vw + w) / (w + g)) + 1)
-  let list = pool.map((s, i) => ({ s, i }))
+  const w = phone ? 200 : vw < 1200 ? 300 : 350
+  const g = phone ? 28 : 52
+  const r = rng(11 + pool.length * 7)
+  /* the tile has to cover everything you can see round the sphere, so nothing shows twice */
+  const span = radius(vw, vh) * REACH * 2 + w * 1.5
+  const cols = Math.max(4, Math.ceil(span / (w + g)))
+  const order = pool.map((s, i) => ({ s, i, k: r() })).sort((p, q) => p.k - q.k)
+  let list = order
   const hOf = (s: Swipe) => Math.round((w * s.h) / s.w)
-  while (list.reduce((a, b) => a + hOf(b.s) + g, 0) / cols < vh + 600) list = [...list, ...pool.map((s, i) => ({ s, i }))]
-  const colItems: { s: Swipe; i: number; h: number }[][] = Array.from({ length: cols }, () => [])
-  const sums: number[] = Array(cols).fill(0)
-  list.forEach(({ s, i }) => { const c = sums.indexOf(Math.min(...sums)); const h = hOf(s); colItems[c].push({ s, i, h }); sums[c] += h + g })
-  const th = Math.max(...sums)
+  while (list.reduce((t, b) => t + hOf(b.s) + g * 1.8, 0) / cols < span) list = [...list, ...order]
+  const colItems: { s: Swipe; i: number; h: number; gap: number; jx: number }[][] = Array.from({ length: cols }, () => [])
+  const sums: number[] = Array.from({ length: cols }, () => r() * w * 0.9)
+  list.forEach(({ s, i }) => {
+    const c = sums.indexOf(Math.min(...sums)), h = hOf(s), gap = g * (0.7 + r() * 1.6)
+    colItems[c].push({ s, i, h, gap, jx: (r() - 0.5) * g * 0.8 }); sums[c] += h + gap
+  })
+  const th = Math.max(...sums) + g
   const items: Item[] = []
   colItems.forEach((col, c) => {
-    const extra = (th - sums[c]) / Math.max(1, col.length)
-    let y = (c % 2) * 140 + (c % 3) * 40
-    col.forEach((it) => { items.push({ s: it.s, i: it.i, x: c * (w + g), y, w, h: it.h }); y += it.h + g + extra })
+    const used = col.reduce((t, it) => t + it.h + it.gap, 0)
+    const extra = (th - used) / Math.max(1, col.length)
+    let y = r() * (th - used)
+    col.forEach((it) => { items.push({ s: it.s, i: it.i, x: c * (w + g) + it.jx, y, w, h: it.h }); y += it.h + it.gap + extra })
   })
   return { items, tw: cols * (w + g), th }
 }
@@ -158,24 +177,29 @@ export function Playground() {
         c.x += c.vx; c.y += c.vy
       }
       const speed = Math.hypot(c.vx, c.vy)
-      c.s += (1 - Math.min(0.08, speed * 0.004) - c.s) * 0.12
-      /* lean into the move: a little shear and stretch along the direction of travel */
-      /* the orb: the wall bends away at the edges like the skin of a sphere, and bends more while it moves */
+      c.s += (1 - Math.min(0.05, speed * 0.003) - c.s) * 0.12
+      /* the inside of a sphere: you stand in the middle, the wall wraps round you and its edges come
+         towards you; it closes in a little more while it moves */
       c.kx += (Math.min(1, speed / 30) - c.kx) * 0.08
-      const bend = reduce ? 0 : 1 + c.kx * 0.6
       if (wall.current) wall.current.style.transform = `scale(${c.s.toFixed(4)})`
       const W = window.innerWidth, H = window.innerHeight
+      const R = radius(W, H) / (reduce ? 1 : 1 + c.kx * 0.22)
+      const ox = W / 2 - L.tw / 2, oy = H / 2 - L.th / 2
       const seen = n++ % 12 === 0 ? new Set<number>() : null
       for (let i = 0; i < L.items.length; i++) {
         const el = nodes.current[i]; if (!el) continue
         const p = L.items[i]
-        const x = mod(p.x + c.x + p.w, L.tw) - p.w
-        const y = mod(p.y + c.y + p.h, L.th) - p.h
-        const nx = (x + p.w / 2 - W / 2) / (W / 2), ny = (y + p.h / 2 - H / 2) / (H / 2)
-        const ax = Math.max(-1.4, Math.min(1.4, nx)), ay = Math.max(-1.4, Math.min(1.4, ny))
-        const ry = ax * 32 * bend, rx = -ay * 22 * bend, z = -(ax * ax + ay * ay) * 140 * bend
-        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`
-        if (seen && x < W && x + p.w > 0 && y < H && y + p.h > 0) seen.add(i)
+        const x = mod(p.x + c.x - ox, L.tw) + ox
+        const y = mod(p.y + c.y - oy, L.th) + oy
+        const lon = (x + p.w / 2 - W / 2) / R, lat = (y + p.h / 2 - H / 2) / R
+        if (Math.abs(lon) > REACH || Math.abs(lat) > REACH) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; continue }
+        if (el.style.visibility) el.style.visibility = ''
+        const X = R * Math.sin(lon), Y = R * Math.sin(lat), Z = R * 0.62 * (2 - Math.cos(lon) - Math.cos(lat))
+        el.style.transform = `translate3d(${(W / 2 + X - p.w / 2).toFixed(1)}px, ${(H / 2 + Y - p.h / 2).toFixed(1)}px, ${Z.toFixed(1)}px) rotateY(${(-lon * 57.3).toFixed(2)}deg) rotateX(${(lat * 57.3).toFixed(2)}deg)`
+        if (seen) {
+          const k = P / (P - Z), sx = W / 2 + X * k, sy = H / 2 + Y * k
+          if (Math.abs(sx - W / 2) < W / 2 + p.w && Math.abs(sy - H / 2) < H / 2 + p.h) seen.add(i)
+        }
       }
       if (seen) setVis((old) => (old.size === seen.size && [...seen].every((k) => old.has(k)) ? old : seen))
       raf = requestAnimationFrame(tick)
@@ -224,7 +248,7 @@ export function Playground() {
   return (
     <main className="fixed inset-0 z-0 overflow-hidden bg-paper">
       <div ref={stage} className="absolute inset-0 cursor-default touch-none select-none" aria-label="Swipe files: drag to look around">
-        <div ref={wall} className="absolute inset-0 origin-center will-change-transform [perspective:1100px] [transform-style:preserve-3d]">
+        <div ref={wall} className="absolute inset-0 origin-center will-change-transform [perspective:1000px] [transform-style:preserve-3d]">
           {L.items.map((p, i) => {
             const d = Math.hypot(p.x - cx, p.y - cy)
             const on = vis.has(i)
@@ -233,10 +257,10 @@ export function Playground() {
                 onPointerEnter={() => { setHot(i); setLiq(i) }} onPointerLeave={() => setHot((h) => (h === i ? -1 : h))}>
                 <div data-card={pool.indexOf(p.s)} className={cn('group relative size-full overflow-hidden rounded-[14px] bg-paper-2 shadow-[0_18px_40px_-22px_rgb(0_0_0/.45)] transition-[opacity,filter,scale,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]',
                   fade ? 'scale-95 opacity-0 blur-[14px]' : 'opacity-100 blur-0')}
-                  style={{ transitionDelay: fade ? '0ms' : `${Math.min(900, d * 0.45)}ms` }}>
-                  {(on || !p.s.video) && <Media s={p.s} playing={on && vis.has(i)} />}
-                  {p.s.video && !on && p.s.poster && <img src={p.s.poster} alt="" loading="lazy" className="pointer-events-none size-full object-cover" />}
-                  {liq === i && <LiquidImage src={p.s.poster ?? p.s.src} from={p.s.video ? () => nodes.current[i]?.querySelector('video') ?? null : undefined} alt="" active={hot === i} strength={0.35} parallax={0.025} className="pointer-events-none !absolute inset-0" />}
+                  style={{ transitionDelay: fade ? '0ms' : `${Math.min(450, d * 0.25)}ms` }}>
+                  {(on || !p.s.video) && <Media s={lite(p.s)} playing={on} />}
+                  {p.s.video && !on && p.s.poster && <img src={thumb(p.s.poster)} alt="" className="pointer-events-none size-full object-cover" />}
+                  {liq === i && <LiquidImage src={thumb(p.s.poster ?? p.s.src)} from={p.s.video ? () => nodes.current[i]?.querySelector('video') ?? null : undefined} alt="" active={hot === i} strength={0.35} parallax={0.025} className="pointer-events-none !absolute inset-0" />}
                   {p.s.video && <span className="pointer-events-none absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-paper/80 text-[9px] text-ink backdrop-blur">▶</span>}
                 </div>
               </div>
