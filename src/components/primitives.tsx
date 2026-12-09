@@ -122,8 +122,7 @@ export function Rail({ children, id, className, inner, dots = true, rulers = tru
 
 /* ---------------- Buttons: the original site's buttons ---------------- */
 type BtnKind = 'call-big' | 'call-small' | 'work-big' | 'work-small' | 'orange'
-const MEET = asset('images/mYZcuk9fNMef2nfjLklvZOG0J0.png')
-const MEET_WHITE = asset('images/waVQQ2YxWCUTqCqFstyMPF0M0Is.png')
+const MEET = asset('svg/google-meet.svg')
 const FIGMA = asset('images/TGeObKruzrEmA4vbYBrd13uWDY.png')
 export const CAL = 'https://cal.com/prempandey/15min'
 /** Every Book a call button (except the final CTA) goes to the booking page, with the warm page turn. */
@@ -152,12 +151,12 @@ export const AButton = React.forwardRef<HTMLElement, {
     mx.set(dx * 0.22); my.set(dy * 0.36); ix.set(dx * 0.08); iy.set(dy * 0.12)
   }
   const leave = () => { mx.set(0); my.set(0); ix.set(0); iy.set(0); setHover(false) }
-  const text = label ?? (call ? 'Book A Call' : 'Recent works')
+  const text = label ?? (call ? 'Book A Call' : 'See more works')
   const icon = call ? (
     <span className="ab__icon" aria-hidden="true">
       <motion.span className="absolute inset-0" animate={{ y: hover ? '100%' : '0%' }} transition={{ type: 'spring', duration: 0.45, bounce: 0.25 }}>
-        <img src={kind === 'orange' ? MEET_WHITE : MEET} alt="" style={{ top: '-100%' }} />
-        <img src={kind === 'orange' ? MEET_WHITE : MEET} alt="" style={{ top: 0 }} />
+        <img src={MEET} alt="" style={{ top: '-100%', filter: kind === 'orange' ? 'brightness(0) invert(1)' : undefined }} />
+        <img src={MEET} alt="" style={{ top: 0, filter: kind === 'orange' ? 'brightness(0) invert(1)' : undefined }} />
       </motion.span>
     </span>
   ) : (
@@ -180,7 +179,8 @@ export const AButton = React.forwardRef<HTMLElement, {
   ) : (
     call && !href
       ? <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={routeHref('/book')} onClick={toBook} {...props}>{inner}{children}</motion.a>
-      : <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={href ?? WORK} target="_blank" rel="noopener" {...props}>{inner}{children}</motion.a>
+      : href ? <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={href} target="_blank" rel="noopener" {...props}>{inner}{children}</motion.a>
+      : <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={routeHref('/swipe-files')} {...props}>{inner}{children}</motion.a>
   )
 })
 

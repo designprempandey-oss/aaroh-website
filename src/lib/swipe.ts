@@ -1,0 +1,90 @@
+import { href } from '@/lib/route'
+
+/* Swipe files: every shot, loop and experiment on the infinite canvas.
+   Generated from the uploaded Works folder (encoded into public/media). */
+export type SwipeKind = 'Landing pages' | 'Product UI' | 'App design' | 'Branding' | 'Social'
+export type Swipe = { src: string; poster?: string; video: boolean; w: number; h: number; kind: SwipeKind; title: string }
+const m = (p: string) => href(`/media/${p}`)
+
+const ALL: Swipe[] = [
+  { src: m('almanac/almanac-bentos.mp4'), poster: m('almanac/almanac-bentos.jpg'), video: true, w: 1280, h: 1014, kind: 'Landing pages', title: 'Almanac Bentos' },
+  { src: m('almanac/almanac-footer.mp4'), poster: m('almanac/almanac-footer.jpg'), video: true, w: 1280, h: 798, kind: 'Landing pages', title: 'Almanac Footer' },
+  { src: m('almanac/almanac-hero-section.mp4'), poster: m('almanac/almanac-hero-section.jpg'), video: true, w: 1280, h: 886, kind: 'Landing pages', title: 'Almanac Hero Section' },
+  { src: m('almanac/almanac-message.mp4'), poster: m('almanac/almanac-message.jpg'), video: true, w: 1280, h: 714, kind: 'Landing pages', title: 'Almanac Message' },
+  { src: m('almanac/almanac-pricing.mp4'), poster: m('almanac/almanac-pricing.jpg'), video: true, w: 1280, h: 1080, kind: 'Landing pages', title: 'Almanac Pricing' },
+  { src: m('anuvra/anuvra-posts-design-1.jpg'), video: false, w: 1044, h: 1350, kind: 'Social', title: 'Anuvra posts' },
+  { src: m('anuvra/anuvra-posts-design-2.jpg'), video: false, w: 1044, h: 1350, kind: 'Social', title: 'Anuvra posts' },
+  { src: m('anuvra/anuvra-posts-design-3.jpg'), video: false, w: 1044, h: 1350, kind: 'Social', title: 'Anuvra posts' },
+  { src: m('anuvra/anuvra-posts-design-4.jpg'), video: false, w: 1044, h: 1350, kind: 'Social', title: 'Anuvra posts' },
+  { src: m('anuvra/anuvra-posts-design-5.jpg'), video: false, w: 1044, h: 1350, kind: 'Social', title: 'Anuvra posts' },
+  { src: m('anuvra/anuvra-posts-design-6.jpg'), video: false, w: 1044, h: 1350, kind: 'Social', title: 'Anuvra posts' },
+  { src: m('apptics/apptics-works.mp4'), poster: m('apptics/apptics-works.jpg'), video: true, w: 1280, h: 720, kind: 'Landing pages', title: 'Apptics Works' },
+  { src: m('pcos-pal/rec-2026-05-07-at-7-34-18-pm.mp4'), poster: m('pcos-pal/rec-2026-05-07-at-7-34-18-pm.jpg'), video: true, w: 1280, h: 958, kind: 'Landing pages', title: 'PCOS Pal · Landing page motion' },
+  { src: m('spacesheep/spacesheep-01-tldr.mp4'), poster: m('spacesheep/spacesheep-01-tldr.jpg'), video: true, w: 1080, h: 1350, kind: 'Social', title: 'SpaceSheep TL;DR post' },
+  { src: m('spacesheep/spacesheep-branding.mp4'), poster: m('spacesheep/spacesheep-branding.jpg'), video: true, w: 1280, h: 720, kind: 'Branding', title: 'SpaceSheep Branding' },
+  { src: m('spacesheep/spacesheep-logo-animation-v2.mp4'), poster: m('spacesheep/spacesheep-logo-animation-v2.jpg'), video: true, w: 1080, h: 1080, kind: 'Branding', title: 'SpaceSheep Logo Animation' },
+  { src: m('spacesheep/spacesheep-mockup-1.jpg'), video: false, w: 1080, h: 1350, kind: 'Social', title: 'SpaceSheep Mockup' },
+  { src: m('spacesheep/spacesheep-mockup-2.jpg'), video: false, w: 1080, h: 1350, kind: 'Social', title: 'SpaceSheep Mockup' },
+  { src: m('spacesheep/spacesheep-mockup-3.jpg'), video: false, w: 1080, h: 1350, kind: 'Social', title: 'SpaceSheep Mockup' },
+  { src: m('spacesheep/spacesheep-mockup-4.jpg'), video: false, w: 1080, h: 1350, kind: 'Social', title: 'SpaceSheep Mockup' },
+  { src: m('spacesheep/spacesheep-posts-1.jpg'), video: false, w: 1600, h: 900, kind: 'Social', title: 'SpaceSheep Posts' },
+  { src: m('spacesheep/spacesheep-posts-2.jpg'), video: false, w: 1600, h: 900, kind: 'Social', title: 'SpaceSheep Posts' },
+  { src: m('spacesheep/spacesheep-posts-3.jpg'), video: false, w: 1600, h: 1318, kind: 'Social', title: 'SpaceSheep Posts' },
+  { src: m('spacesheep/spacesheep-posts.jpg'), video: false, w: 1600, h: 1318, kind: 'Social', title: 'SpaceSheep Posts' },
+  { src: m('swipe/avelyn-footers-1.jpg'), video: false, w: 1400, h: 852, kind: 'Product UI', title: 'Avelyn Footers' },
+  { src: m('swipe/branding-1.jpg'), video: false, w: 1400, h: 1230, kind: 'Branding', title: 'Branding' },
+  { src: m('swipe/branding-2.jpg'), video: false, w: 1400, h: 1230, kind: 'Branding', title: 'Branding' },
+  { src: m('swipe/branding-3.jpg'), video: false, w: 1400, h: 1230, kind: 'Branding', title: 'Branding' },
+  { src: m('swipe/branding-4.jpg'), video: false, w: 1400, h: 1230, kind: 'Branding', title: 'Branding' },
+  { src: m('swipe/branding-5.jpg'), video: false, w: 1400, h: 1230, kind: 'Branding', title: 'Branding' },
+  { src: m('swipe/branding-6.jpg'), video: false, w: 1400, h: 1230, kind: 'Branding', title: 'Branding' },
+  { src: m('swipe/branding-7.jpg'), video: false, w: 1400, h: 1230, kind: 'Branding', title: 'Branding' },
+  { src: m('swipe/branding-8.jpg'), video: false, w: 1400, h: 1230, kind: 'Branding', title: 'Branding' },
+  { src: m('swipe/branding-9.jpg'), video: false, w: 1400, h: 1230, kind: 'Branding', title: 'Branding' },
+  { src: m('swipe/climate-app-animation.mp4'), poster: m('swipe/climate-app-animation.jpg'), video: true, w: 1080, h: 992, kind: 'App design', title: 'Climate App Animation' },
+  { src: m('swipe/dashboard-designs-1.jpg'), video: false, w: 1400, h: 1050, kind: 'Product UI', title: 'Dashboard Designs' },
+  { src: m('swipe/dashboard-designs-2.jpg'), video: false, w: 1400, h: 1050, kind: 'Product UI', title: 'Dashboard Designs' },
+  { src: m('swipe/dashboard-designs-3.jpg'), video: false, w: 1400, h: 1050, kind: 'Product UI', title: 'Dashboard Designs' },
+  { src: m('swipe/dashboard-designs-4.jpg'), video: false, w: 1400, h: 1050, kind: 'Product UI', title: 'Dashboard Designs' },
+  { src: m('swipe/den-landing-page-animation.mp4'), poster: m('swipe/den-landing-page-animation.jpg'), video: true, w: 1080, h: 768, kind: 'Landing pages', title: 'Den Landing Page Animation' },
+  { src: m('swipe/didit-jitter-animation.mp4'), poster: m('swipe/didit-jitter-animation.jpg'), video: true, w: 1080, h: 888, kind: 'Landing pages', title: 'Didit Jitter Animation' },
+  { src: m('swipe/ezgif-com-gif-maker-1.mp4'), poster: m('swipe/ezgif-com-gif-maker-1.jpg'), video: true, w: 1080, h: 950, kind: 'Branding', title: 'Brand motion' },
+  { src: m('swipe/ezgif-com-gif-maker.mp4'), poster: m('swipe/ezgif-com-gif-maker.jpg'), video: true, w: 1080, h: 608, kind: 'Branding', title: 'Brand motion' },
+  { src: m('swipe/finance-icons-1.jpg'), video: false, w: 1400, h: 956, kind: 'Product UI', title: 'Finance Icons' },
+  { src: m('swipe/finance-icons-2.jpg'), video: false, w: 1400, h: 956, kind: 'Product UI', title: 'Finance Icons' },
+  { src: m('swipe/finance-icons-3.jpg'), video: false, w: 1400, h: 956, kind: 'Product UI', title: 'Finance Icons' },
+  { src: m('swipe/finance-icons-4.jpg'), video: false, w: 1400, h: 956, kind: 'Product UI', title: 'Finance Icons' },
+  { src: m('swipe/harvest-dashboard-4.jpg'), video: false, w: 1400, h: 844, kind: 'Product UI', title: 'Harvest Dashboard' },
+  { src: m('swipe/heros-collection.mp4'), poster: m('swipe/heros-collection.jpg'), video: true, w: 1080, h: 608, kind: 'Landing pages', title: 'Hero collection' },
+  { src: m('swipe/hoi-branding-deck.jpg'), video: false, w: 1400, h: 1230, kind: 'Branding', title: 'HOI Branding Deck' },
+  { src: m('swipe/kiwi-icon-set-9.jpg'), video: false, w: 1400, h: 1750, kind: 'Branding', title: 'Kiwi Icon Set' },
+  { src: m('swipe/logo-b-w-v1.mp4'), poster: m('swipe/logo-b-w-v1.jpg'), video: true, w: 1080, h: 1350, kind: 'Branding', title: 'Logo B&W' },
+  { src: m('swipe/morrow-dashboard-animation.mp4'), poster: m('swipe/morrow-dashboard-animation.jpg'), video: true, w: 1080, h: 860, kind: 'Product UI', title: 'Morrow Dashboard Animation' },
+  { src: m('swipe/morrow-grain-animation.mp4'), poster: m('swipe/morrow-grain-animation.jpg'), video: true, w: 1080, h: 862, kind: 'Product UI', title: 'Morrow Grain Animation' },
+  { src: m('swipe/oryne-branding.mp4'), poster: m('swipe/oryne-branding.jpg'), video: true, w: 1080, h: 608, kind: 'Branding', title: 'Oryne Branding' },
+  { src: m('swipe/oryne-dashboard-animated.mp4'), poster: m('swipe/oryne-dashboard-animated.jpg'), video: true, w: 1080, h: 608, kind: 'Product UI', title: 'Oryne Dashboard Animated' },
+  { src: m('swipe/oryne-hero-design.jpg'), video: false, w: 1400, h: 778, kind: 'Landing pages', title: 'Oryne Hero Design' },
+  { src: m('swipe/progress-bar-ui.mp4'), poster: m('swipe/progress-bar-ui.jpg'), video: true, w: 1080, h: 906, kind: 'Product UI', title: 'Progress Bar UI' },
+  { src: m('swipe/rec-2025-10-24-at-7-13-16-pm-copy.mp4'), poster: m('swipe/rec-2025-10-24-at-7-13-16-pm-copy.jpg'), video: true, w: 1080, h: 1078, kind: 'Product UI', title: 'Interface motion' },
+  { src: m('swipe/rec-2025-12-24-at-6-24-16-pm.mp4'), poster: m('swipe/rec-2025-12-24-at-6-24-16-pm.jpg'), video: true, w: 1080, h: 614, kind: 'Landing pages', title: 'Landing page motion' },
+  { src: m('swipe/rec-2026-02-10-at-2-27-57-pm.mp4'), poster: m('swipe/rec-2026-02-10-at-2-27-57-pm.jpg'), video: true, w: 1080, h: 684, kind: 'Landing pages', title: 'Landing page motion' },
+  { src: m('swipe/rec-2026-03-18-at-6-42-40-pm.mp4'), poster: m('swipe/rec-2026-03-18-at-6-42-40-pm.jpg'), video: true, w: 1080, h: 678, kind: 'Landing pages', title: 'Landing page motion' },
+  { src: m('swipe/rec-2026-03-21-at-10-26-31-pm.mp4'), poster: m('swipe/rec-2026-03-21-at-10-26-31-pm.jpg'), video: true, w: 1080, h: 608, kind: 'Landing pages', title: 'Landing page motion' },
+  { src: m('swipe/rec-2026-03-26-at-10-13-40-pm.mp4'), poster: m('swipe/rec-2026-03-26-at-10-13-40-pm.jpg'), video: true, w: 1080, h: 608, kind: 'Landing pages', title: 'Landing page motion' },
+  { src: m('swipe/rec-2026-04-01-at-6-16-06-pm.mp4'), poster: m('swipe/rec-2026-04-01-at-6-16-06-pm.jpg'), video: true, w: 1080, h: 1050, kind: 'Product UI', title: 'Interface motion' },
+  { src: m('swipe/rec-2026-04-30-at-10-23-16-pm.mp4'), poster: m('swipe/rec-2026-04-30-at-10-23-16-pm.jpg'), video: true, w: 1080, h: 806, kind: 'Landing pages', title: 'Landing page motion' },
+  { src: m('swipe/rec-2026-05-09-at-1-39-24-pm.mp4'), poster: m('swipe/rec-2026-05-09-at-1-39-24-pm.jpg'), video: true, w: 1080, h: 676, kind: 'Landing pages', title: 'Landing page motion' },
+  { src: m('swipe/rec-2026-05-09-at-2-06-49-pm.mp4'), poster: m('swipe/rec-2026-05-09-at-2-06-49-pm.jpg'), video: true, w: 1080, h: 740, kind: 'Landing pages', title: 'Landing page motion' },
+  { src: m('swipe/rec-2026-11-16-at-6-11-41-pm.mp4'), poster: m('swipe/rec-2026-11-16-at-6-11-41-pm.jpg'), video: true, w: 1080, h: 1536, kind: 'App design', title: 'App motion' },
+  { src: m('swipe/rec-2026-11-24-at-6-35-30-pm.mp4'), poster: m('swipe/rec-2026-11-24-at-6-35-30-pm.jpg'), video: true, w: 1080, h: 1460, kind: 'App design', title: 'App motion' },
+  { src: m('swipe/state-mindfulness-app-design-1.jpg'), video: false, w: 1400, h: 872, kind: 'App design', title: 'State Mindfulness App Design' },
+  { src: m('swipe/suno-ai-landing.mp4'), poster: m('swipe/suno-ai-landing.jpg'), video: true, w: 1080, h: 810, kind: 'Landing pages', title: 'Suno AI Landing' },
+  { src: m('swipe/text-editor-animation.mp4'), poster: m('swipe/text-editor-animation.jpg'), video: true, w: 1080, h: 862, kind: 'Product UI', title: 'Text Editor Animation' },
+]
+/* deal the kinds out in turn so neighbours differ */
+const by = new Map<SwipeKind, Swipe[]>()
+ALL.forEach((s) => { if (!by.has(s.kind)) by.set(s.kind, []); by.get(s.kind)!.push(s) })
+const lanes = [...by.values()]
+export const SWIPE: Swipe[] = []
+for (let i = 0; SWIPE.length < ALL.length; i++) lanes.forEach((l) => { if (l[i]) SWIPE.push(l[i]) })
+export const SWIPE_KINDS: ('All' | SwipeKind)[] = ['All', 'Landing pages', 'Product UI', 'App design', 'Branding', 'Social']

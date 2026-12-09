@@ -14,7 +14,7 @@ const SERVICES = [
   { icon: PresentationBarChart01Icon, title: 'Launch & sales assets', body: 'Decks, App Store, launch kits', href: '#services' },
   { icon: AiMagicIcon, title: 'AI-ready design systems', body: 'Tokens your AI tools can build from', href: '#services' },
 ]
-const LINKS = [{ label: 'Work', href: '#work' }, { label: 'Playground', href: '/playground' }, { label: 'Process', href: '#process' }, { label: 'Pricing', href: '#pricing' }]
+const LINKS = [{ label: 'Work', href: '#work' }, { label: 'Swipe files', href: '/swipe-files' }, { label: 'Process', href: '#process' }, { label: 'Pricing', href: '#pricing' }]
 
 export function Nav() {
   const [scrolled, setScrolled] = React.useState(false)
@@ -42,7 +42,7 @@ export function Nav() {
               </button>
             </li>
             {LINKS.map((l) => (
-              <li key={l.href}><a href={l.href} className="rounded-full px-3.5 py-2 text-[15px] text-muted transition-colors hover:text-ink">{l.label}</a></li>
+              <li key={l.href}><a href={l.href} className="whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] text-muted transition-colors hover:text-ink">{l.label}</a></li>
             ))}
           </ul>
 

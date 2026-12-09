@@ -250,7 +250,7 @@ function BrushDots() {
   const ref = React.useRef<HTMLCanvasElement>(null)
   React.useEffect(() => {
     const cv = ref.current!, host = cv.parentElement!, ctx = cv.getContext('2d')!
-    const S = 8, R = 30, O = 4, D = 0.55   // pitch, brush radius, offset, dot radius
+    const S = 8, R = 30, O = 4, D = 0.8   // pitch, brush radius, offset, dot radius (a touch bolder)
     let W = 0, H = 0, cols = 0, rows = 0, ink = new Float32Array(0), raf = 0, last = 0, px = -1, py = -1, dpr = 1
     let base = '', wet = ''
     const colours = () => { const cs = getComputedStyle(host); base = cs.getPropertyValue('--line-2').trim() || '#d4d4d4'; wet = cs.getPropertyValue('--ink').trim() || '#171717' }
@@ -266,7 +266,7 @@ function BrushDots() {
       ctx.fillStyle = wet
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         const v = ink[r * cols + c]; if (v < 0.04) continue
-        ctx.globalAlpha = 0.18 + v * 0.72; ctx.beginPath(); ctx.arc(c * S + O, r * S + O, D + v * 0.95, 0, 6.2832); ctx.fill()
+        ctx.globalAlpha = 0.16 + v * 0.3; ctx.beginPath(); ctx.arc(c * S + O, r * S + O, D + v * 0.55, 0, 6.2832); ctx.fill()
       }
       ctx.globalAlpha = 1
     }

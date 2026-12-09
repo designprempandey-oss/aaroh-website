@@ -5,6 +5,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { TextBoldIcon, TextItalicIcon, TextUnderlineIcon, TextStrikethroughIcon } from '@hugeicons/core-free-icons'
 import { AButton, asset, ease } from '@/components/primitives'
 import { LiquidReel } from '@/components/LiquidReel'
+import { SWIPE } from '@/lib/swipe'
 import { Ticker } from '@/components/Ticker'
 import { cn } from '@/lib/utils'
 
@@ -236,7 +237,9 @@ function Trusted() {
 }
 
 /* Work reel: see LiquidReel (WebGL, two rows, liquid glass at the sides). */
-const SHOTS = ['LatPMInXm1SQpikAibUn7HcVaY', 'YtJgRW4zELPcdh96WLaPYJYN0', 'fPmsbDRN5B6UfxbfLky13dN2nk', 'y0NhOb6hoyo9AQunP7hxBisQiXM', 'MjE4biVBPmlmRBSGrHvK6GYaHk', '7y5kg0jeN0IH5PUKnckwD4dVI', 'FJ191q3fzmT72WT9oYiwkAeUs', '4n1JChQsCLtfTUHwFugKDQTQML0', 'XHGkAD4lhgctNRUytJGSLNn0Qt4', 'OzbEcpReafl4uz6i1HipnGK3UVo', 'I4Csuhk7jL5sf6k4APjUVDG3R0', 'KLw8Kq6TZ2RxP4V1QxNF6vyrXU', 'xXV9NaXNZcYvpkmFxBTmiCgfYik', '9hLsfSwVPy8OZGHGmyyD7D1q8', 'gPQLViJFxXvnCm4OW01SR2ynkA', 'kYNk6TsL5rXUtoL8ciBLiXjFrTg']
+/* the uploaded work, each at its own shape: every card the same height, as wide as its picture */
+const PICK = ['Almanac Hero Section', 'SpaceSheep Branding', 'Oryne Hero Design', 'Anuvra posts', 'Morrow Dashboard Animation', 'Branding', 'Climate App Animation', 'Suno AI Landing', 'SpaceSheep Mockup', 'Harvest Dashboard', 'Almanac Bentos', 'Logo B&W', 'Den Landing Page Animation', 'Kiwi Icon Set', 'Dashboard Designs', 'PCOS Pal · Landing page motion', 'Oryne Branding', 'Finance Icons', 'Apptics Works', 'State Mindfulness App Design', 'HOI Branding Deck', 'Almanac Pricing']
+const SHOTS = PICK.map((t) => SWIPE.find((x) => x.title === t)).filter((x): x is NonNullable<typeof x> => !!x).map((x) => ({ src: x.poster ?? x.src, r: x.w / x.h }))
 
 /* ==========================================================================
    Logos ticker. The logos are the ones from Figma (Aaroh New, 1477:253):

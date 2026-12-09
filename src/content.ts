@@ -78,7 +78,7 @@ export const services = {
 export const work = {
   eyebrow: 'Selected work',
   title: ['Brands, sites and products', 'built to be chosen.'],
-  all: 'All work & concepts',
+  all: 'See more works',
   items: [
     { name: 'PCOS Pal', tags: ['Product', 'Brand', 'Website'], desc: 'Health app for women with PCOS', result: '4.7★ from 2.7K App Store ratings · came back for 4 more projects', visual: 'PCOS Pal: app screens + site', concept: false },
     { name: 'DevlopAI', tags: ['Website', 'Landing page'], desc: 'A landing page that shows an AI app builder working, not just promising', result: 'Landing page design', visual: 'DevlopAI landing page', concept: false },

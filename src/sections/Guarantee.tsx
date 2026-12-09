@@ -4,6 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { CheckmarkBadge01Icon } from '@hugeicons/core-free-icons'
 import { guarantee } from '@/content'
 import { Rail, SectionHead, Logo } from '@/components/primitives'
+import { cn } from '@/lib/utils'
 
 /* One plain sheet in the handwritten font, with two more sheets tucked
    behind it. Hover and the bottom-right corner lifts a little, like paper.
@@ -19,13 +20,16 @@ const SIG = [
 ]
 const SIG_T = [0.35, 0.75, 0.9, 0.12, 1.3]   // seconds per stroke
 
+/** Prem's signature, written stroke by stroke. Click it and it signs again. */
 export function Signature({ go, className }: { go: boolean; className?: string }) {
+  const [run, setRun] = React.useState(0)
   let at = 0
   return (
-    <svg viewBox="0 0 1030 863" className={className} role="img" aria-label="Prem's signature">
+    <svg viewBox="0 0 1030 863" className={cn('cursor-pointer', className)} role="button" tabIndex={0} aria-label="Prem's signature (click to sign again)"
+      onClick={() => setRun((r) => r + 1)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setRun((r) => r + 1) } }}>
       {SIG.map((d, i) => {
         const delay = at; at += SIG_T[i] + 0.06
-        return <motion.path key={i} d={d} fill="none" stroke="currentColor" strokeWidth={22} strokeLinecap="round" strokeLinejoin="round"
+        return <motion.path key={`${run}-${i}`} d={d} fill="none" stroke="currentColor" strokeWidth={15} strokeLinecap="round" strokeLinejoin="round"
           initial={{ pathLength: 0, opacity: 0 }} animate={go ? { pathLength: 1, opacity: 1 } : {}}
           transition={{ pathLength: { duration: SIG_T[i], delay, ease: [0.45, 0, 0.35, 1] }, opacity: { duration: 0.01, delay } }} />
       })}

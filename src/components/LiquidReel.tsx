@@ -22,11 +22,16 @@ precision highp float;
 uniform sampler2D atlas;
 uniform vec2 res;        // canvas size, css px
 uniform float dpr;
-uniform vec2 card;       // card w, h (css px)
+#define MAXN 24
+uniform float cardH;     // card height (css px); every card is this tall, widths follow each picture
 uniform float gap;
 uniform float radius;
 uniform vec2 off;        // scroll offset of each row (css px)
-uniform float n;         // cards per row
+uniform vec2 cnt;        // cards in each row
+uniform vec2 tot;        // each row's total width, in card heights
+uniform float aw;        // atlas width, in card heights
+uniform float pre[MAXN * 2];  // where each card starts in its row (card heights)
+uniform float wid[MAXN * 2];  // each card's width (card heights)
 uniform float glass;     // 0..1, how strong the edge glass is
 out vec4 o;
 
@@ -34,22 +39,31 @@ float sdBox(vec2 q, vec2 b, float r){ vec2 d = abs(q) - b + r; return length(max
 
 // what the flat ticker shows at content point c: colour, and distance to the card edge
 vec4 ticker(vec2 c, out float sd){
-  float rowH = card.y + gap;
-  float top = res.y * .5 - (card.y * 2. + gap) * .5;
+  float rowH = cardH + gap;
+  float top = res.y * .5 - (cardH * 2. + gap) * .5;
   float ly = c.y - top;
   float row = floor(ly / rowH);
   sd = 1e3;
   if (row < 0. || row > 1.) return vec4(0.);
   float yIn = ly - row * rowH;
-  float pitch = card.x + gap;
-  float strip = n * pitch;
-  float sx = c.x + (row < .5 ? off.x : off.y);
+  bool r0 = row < .5;
+  float n = r0 ? cnt.x : cnt.y;
+  float strip = (r0 ? tot.x : tot.y) * cardH + n * gap;
+  float sx = c.x + (r0 ? off.x : off.y);
   sx = sx - strip * floor(sx / strip);
-  float idx = floor(sx / pitch);
-  float xIn = sx - idx * pitch;
+  int base = r0 ? 0 : MAXN;
+  float st = 0., w = 0., p0 = 0.;
+  for (int k = 0; k < MAXN; k++) {
+    if (float(k) >= n) break;
+    float s0 = pre[base + k] * cardH + float(k) * gap;
+    w = wid[base + k] * cardH; p0 = pre[base + k]; st = s0;
+    if (sx < s0 + w + gap) break;
+  }
+  float xIn = sx - st;
+  vec2 card = vec2(w, cardH);
   sd = sdBox(vec2(xIn, yIn) - card * .5, card * .5, radius);
   if (sd > 1.5) return vec4(0.);
-  vec2 uv = vec2((idx + clamp(xIn / card.x, 0., 1.)) / n, (row + clamp(yIn / card.y, 0., 1.)) * .5);
+  vec2 uv = vec2((p0 + clamp(xIn / w, 0., 1.) * (w / cardH)) / aw, (row + clamp(yIn / cardH, 0., 1.)) * .5);
   vec3 col = texture(atlas, uv).rgb;
   return vec4(col, 1.);
 }
@@ -98,11 +112,14 @@ void main(){
   o = vec4(col * mask, mask);
 }`
 
-type Size = { w: number; h: number; gap: number; r: number }
-const sizeFor = (vw: number): Size => (vw < 768 ? { w: 200, h: 128, gap: 10, r: 12 } : { w: 320, h: 208, gap: 16, r: 16 })
+type Size = { h: number; gap: number; r: number }
+const sizeFor = (vw: number): Size => (vw < 768 ? { h: 128, gap: 10, r: 12 } : { h: 208, gap: 16, r: 16 })
+const MAXN = 24
 
-/** a shot is an id from the home set, or a full path */
-const srcOf = (id: string) => (id.includes('/') ? id : asset(`images/${id}.png`))
+/** a shot is an id from the home set, a full path (3:2), or a path with its width/height ratio */
+export type ReelShot = string | { src: string; r: number }
+const srcOf = (s: ReelShot) => (typeof s !== 'string' ? s.src : s.includes('/') ? s : asset(`images/${s}.png`))
+const ratioOf = (s: ReelShot) => (typeof s === 'string' ? 1.5 : Math.max(0.5, Math.min(2.4, s.r)))
 
 function compile(gl: WebGL2RenderingContext, type: number, src: string) {
   const s = gl.createShader(type)!
@@ -111,7 +128,7 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string) {
   return s
 }
 
-export function LiquidReel({ shots, className }: { shots: string[]; className?: string }) {
+export function LiquidReel({ shots, className }: { shots: ReelShot[]; className?: string }) {
   const host = React.useRef<HTMLDivElement>(null)
   const cv = React.useRef<HTMLCanvasElement>(null)
   const [fallback, setFallback] = React.useState(false)
@@ -133,15 +150,18 @@ export function LiquidReel({ shots, className }: { shots: string[]; className?: 
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
     const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
     const U = (k: string) => gl.getUniformLocation(prog, k)
-    const u = { res: U('res'), dpr: U('dpr'), card: U('card'), gap: U('gap'), radius: U('radius'), off: U('off'), n: U('n'), glass: U('glass') }
+    const u = { res: U('res'), dpr: U('dpr'), cardH: U('cardH'), gap: U('gap'), radius: U('radius'), off: U('off'), cnt: U('cnt'), tot: U('tot'), aw: U('aw'), pre: U('pre'), wid: U('wid'), glass: U('glass') }
 
-    /* the atlas: two rows of cards, each card cropped like object-fit: cover */
-    const per = Math.ceil(shots.length / 2)
-    const rows = [shots.slice(0, per), shots.slice(per)]
+    /* the atlas: two rows of cards, all one height, each as wide as its picture */
+    const per = Math.min(MAXN, Math.ceil(shots.length / 2))
+    const rows = [shots.slice(0, per), shots.slice(per, per * 2)]
     while (rows[1].length < per) rows[1].push(rows[0][rows[1].length % per])
+    const pre = new Float32Array(MAXN * 2), wid = new Float32Array(MAXN * 2), tot = [0, 0]
+    rows.forEach((r, ri) => r.forEach((sh, ci) => { pre[ri * MAXN + ci] = tot[ri]; wid[ri * MAXN + ci] = ratioOf(sh); tot[ri] += ratioOf(sh) }))
+    const AW = Math.max(tot[0], tot[1])
     const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
-    const CW = Math.min(480, Math.floor(max / per)), CH = Math.round(CW * 0.65)
-    const atlas = document.createElement('canvas'); atlas.width = CW * per; atlas.height = CH * 2
+    const CH = Math.min(320, Math.floor(max / AW))
+    const atlas = document.createElement('canvas'); atlas.width = Math.ceil(CH * AW); atlas.height = CH * 2
     const actx = atlas.getContext('2d')!
     actx.fillStyle = getComputedStyle(el).getPropertyValue('--paper-2') || '#eee'; actx.fillRect(0, 0, atlas.width, atlas.height)
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex)
@@ -152,10 +172,11 @@ export function LiquidReel({ shots, className }: { shots: string[]; className?: 
     rows.forEach((r, ri) => r.forEach((id, ci) => {
       const im = new Image(); im.decoding = 'async'; im.src = srcOf(id)
       im.onload = () => {
+        const x0 = pre[ri * MAXN + ci] * CH, CW = wid[ri * MAXN + ci] * CH
         const s = Math.max(CW / im.naturalWidth, CH / im.naturalHeight)
         const w = im.naturalWidth * s, h = im.naturalHeight * s
-        actx.save(); actx.beginPath(); actx.rect(ci * CW, ri * CH, CW, CH); actx.clip()
-        actx.drawImage(im, ci * CW + (CW - w) / 2, ri * CH + (CH - h) / 2, w, h); actx.restore()
+        actx.save(); actx.beginPath(); actx.rect(x0, ri * CH, CW, CH); actx.clip()
+        actx.drawImage(im, x0 + (CW - w) / 2, ri * CH + (CH - h) / 2, w, h); actx.restore()
         dirtyTex = true; wake()
       }
       imgs.push(im)
@@ -184,10 +205,11 @@ export function LiquidReel({ shots, className }: { shots: string[]; className?: 
         if (m !== null) { off[r] += m * dt; mom[r] = m * Math.exp(-dt / 0.45); if (Math.abs(mom[r]!) < Math.abs(base) + 1) mom[r] = null } else off[r] += base * dt
       }
       if (dirtyTex) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas); dirtyTex = false }
-      gl.uniform2f(u.res, W, H); gl.uniform1f(u.dpr, dpr); gl.uniform2f(u.card, S.w, S.h); gl.uniform1f(u.gap, S.gap); gl.uniform1f(u.radius, S.r)
-      const strip = per * (S.w + S.gap)
-      gl.uniform2f(u.off, ((off[0] % strip) + strip) % strip, ((off[1] % strip) + strip) % strip)
-      gl.uniform1f(u.n, per); gl.uniform1f(u.glass, 1)
+      gl.uniform2f(u.res, W, H); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.cardH, S.h); gl.uniform1f(u.gap, S.gap); gl.uniform1f(u.radius, S.r)
+      const st0 = tot[0] * S.h + per * S.gap, st1 = tot[1] * S.h + per * S.gap
+      gl.uniform2f(u.off, ((off[0] % st0) + st0) % st0, ((off[1] % st1) + st1) % st1)
+      gl.uniform2f(u.cnt, per, per); gl.uniform2f(u.tot, tot[0], tot[1]); gl.uniform1f(u.aw, AW)
+      gl.uniform1fv(u.pre, pre); gl.uniform1fv(u.wid, wid); gl.uniform1f(u.glass, 1)
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       if (visible && (!reduce || mom[0] !== null || mom[1] !== null || drag >= 0)) raf = requestAnimationFrame(frame)
@@ -225,7 +247,7 @@ export function LiquidReel({ shots, className }: { shots: string[]; className?: 
       <div className={className}>
         {[0, 1].map((r) => (
           <div key={r} className="flex gap-3 overflow-x-auto py-1.5 [scrollbar-width:none]">
-            {shots.slice(r * 8, r * 8 + 8).map((id) => <img key={id} src={srcOf(id)} alt="" loading="lazy" className="h-[128px] w-[200px] shrink-0 rounded-[12px] object-cover md:h-[208px] md:w-[320px]" />)}
+            {shots.slice(r * 8, r * 8 + 8).map((id, k) => <img key={k} src={srcOf(id)} alt="" loading="lazy" className="h-[128px] w-auto shrink-0 rounded-[12px] object-cover md:h-[208px]" />)}
           </div>
         ))}
       </div>
