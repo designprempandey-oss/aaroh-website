@@ -8,6 +8,7 @@ import { LiquidReel } from '@/components/LiquidReel'
 import { SWIPE } from '@/lib/swipe'
 import { Ticker } from '@/components/Ticker'
 import { cn } from '@/lib/utils'
+import { dropdown, menuItem, tooltip, EASE_OUT, D } from '@/lib/motion'
 
 /* ==========================================================================
    Headline: "Product and brand design for [phrase]". The phrase is typed
@@ -106,16 +107,16 @@ function EditorTitle() {
 function TBtn({ on, label, keys, onClick, children }: { on?: boolean; label: string; keys?: string; onClick: () => void; children: React.ReactNode }) {
   const [tip, setTip] = React.useState(false)
   return (
-    <motion.button type="button" aria-label={label} aria-pressed={on} onClick={onClick} whileTap={{ scale: 0.9 }} transition={silk}
+    <motion.button type="button" aria-label={label} aria-pressed={on} onClick={onClick} whileTap={{ scale: 0.96 }} transition={silk}
       onPointerEnter={() => setTip(true)} onPointerLeave={() => setTip(false)} onFocus={() => setTip(true)} onBlur={() => setTip(false)}
       className={cn('relative grid size-9 place-items-center rounded-[10px] transition-colors duration-200', on ? 'text-ink' : 'text-muted hover:bg-paper-2 hover:text-ink')}>
       <AnimatePresence initial={false}>
-        {on && <motion.span key="on" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={silk} className="absolute inset-0 rounded-[10px] bg-paper-2 shadow-[inset_0_0_0_1px_var(--line)]" />}
+        {on && <motion.span key="on" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1, transition: { duration: D.fast, ease: EASE_OUT } }} exit={{ opacity: 0, scale: 0.9, transition: { duration: D.quick, ease: EASE_OUT } }} className="absolute inset-0 rounded-[10px] bg-paper-2 shadow-[inset_0_0_0_1px_var(--line)]" />}
       </AnimatePresence>
       <span className="relative">{children}</span>
       <AnimatePresence>
         {tip && (
-          <motion.span role="tooltip" initial={{ opacity: 0, y: 4, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 2 }} transition={{ duration: 0.16 }}
+          <motion.span role="tooltip" {...tooltip} style={{ transformOrigin: '50% 100%' }}
             className="pointer-events-none absolute -top-10 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-ink px-2 py-1 text-[12px] font-medium text-paper shadow-[var(--shadow-lg)]">
             {label}{keys && <kbd className="rounded-[4px] bg-paper/15 px-1 font-sans text-[11px] text-paper/80">{keys}</kbd>}
           </motion.span>
@@ -138,14 +139,14 @@ function Toolbar({ st, set }: { st: Style; set: (p: Partial<Style>) => void }) {
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="listbox" className={cn('flex h-9 items-center gap-2 rounded-[10px] pl-2.5 pr-2 text-[13.5px] font-medium transition-colors', open ? 'bg-paper-2 text-ink' : 'text-ink-2 hover:bg-paper-2 hover:text-ink')}>
           <span className="grid size-6 place-items-center rounded-[6px] border border-line bg-paper text-[13px] leading-none" style={{ fontFamily: font.css }}>Aa</span>
           <span className="w-[52px] text-left">{font.label}</span>
-          <motion.svg animate={{ rotate: open ? 180 : 0 }} transition={silk} viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" className="text-muted"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></motion.svg>
+          <motion.svg animate={{ rotate: open ? 180 : 0 }} transition={{ duration: D.fast, ease: EASE_OUT }} viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" className="text-muted"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></motion.svg>
         </button>
         <AnimatePresence>
           {open && (
-            <motion.ul role="listbox" initial={{ opacity: 0, y: -6, scale: 0.96, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -4, scale: 0.97, filter: 'blur(4px)' }} transition={silk} style={{ transformOrigin: '20% 0' }}
+            <motion.ul role="listbox" {...dropdown} style={{ transformOrigin: '0 0' }}
               className="absolute left-0 top-[46px] z-30 w-[184px] rounded-[14px] border border-line bg-card p-1.5 text-left shadow-[var(--shadow-lg)]">
               {FONTS.map((f, i) => (
-                <motion.li key={f.id} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} transition={{ ...silk, delay: i * 0.03 }}>
+                <motion.li key={f.id} {...menuItem(i)}>
                   <button type="button" role="option" aria-selected={f.id === st.font} onClick={() => { set({ font: f.id }); setOpen(false) }} className="flex w-full items-center gap-3 rounded-[9px] px-2.5 py-2 text-left transition-colors hover:bg-paper-2">
                     <span className="w-7 text-[18px] leading-none" style={{ fontFamily: f.css }}>Aa</span>
                     <span className="flex-1 text-[13.5px] text-ink-2">{f.label}</span>

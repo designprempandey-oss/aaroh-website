@@ -110,7 +110,39 @@
 }
 
 /* tokens the ported legacy styles expect */
-:root { --dark: rgb(16 16 16); --dark-2: rgb(21 21 21); --dark-3: rgb(46 46 46); --border: rgb(224 224 224); --f-display: "Inter Display", "Inter", sans-serif; --f-inter: "Inter", sans-serif; --f-sf: "SF Pro", -apple-system, "Inter", sans-serif; }
+:root {
+  /* Motion tokens (transitions.dev): use these instead of one-off durations and curves */
+  /* Durations */
+  --duration-stagger: 40ms;  /* per-item stagger offset */
+  --duration-micro: 80ms;  /* tooltip/path delay, shake segment, large stagger */
+  --duration-quick: 150ms;  /* modal/dropdown close, text swap, tooltip appear */
+  --duration-fast: 250ms;  /* icon swap, dropdown/modal open, tabs sliding, page slide */
+  --duration-medium: 350ms;  /* panel close, toast close */
+  --duration-slow: 400ms;  /* panel open, skeleton content reveal, input clear */
+  --duration-very-slow: 500ms;  /* emphasis moments, badge appear, text reveal, success check */
+  /* Easings */
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);  /* modal/dropdown/panel open + close, page slide, resize, position change */
+  --ease-in-out: ease-in-out;  /* icon swap, text swap, text reveal, skeleton reveal */
+  --ease-out: ease-out;  /* tooltip open / close */
+  --ease-linear: linear;  /* shimmer, skeleton pulse, spinner */
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);  /* badge pop open */
+  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);  /* bouncy hover-out (avatar return) */
+  /* Distances */
+  --distance-micro: 4px;  /* text swap */
+  --distance-small: 6px;  /* error shake (small segment) */
+  --distance-base: 8px;  /* badge diagonal reveal, page slide, error shake (large segment) */
+  --distance-medium: 12px;  /* text reveal */
+  --distance-large: 30px;  /* check badge appear */
+  /* Scales */
+  --scale-large: 0.96;  /* modal open / close */
+  --scale-medium: 0.97;  /* dropdown open */
+  --scale-small: 0.98;  /* tooltip open */
+  --scale-tiny: 0.99;  /* dropdown close */
+  /* Blur */
+  --blur-small: 2px;  /* panel reveal, icon swap, text swap, skeleton reveal, number pop-in */
+  --blur-medium: 3px;  /* page slide, text reveal */
+  --blur-large: 8px;  /* success check open */
+ --dark: rgb(16 16 16); --dark-2: rgb(21 21 21); --dark-3: rgb(46 46 46); --border: rgb(224 224 224); --f-display: "Inter Display", "Inter", sans-serif; --f-inter: "Inter", sans-serif; --f-sf: "SF Pro", -apple-system, "Inter", sans-serif; }
 
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -248,3 +280,11 @@ html[data-sweep] [data-underlay] { visibility: hidden !important; }
 .mq-row--rev { animation-direction: reverse; }
 .mq:hover .mq-row { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .mq-row { animation: none; } }
+
+/* Keyboard focus: a clear orange ring wherever focus lands from the keyboard, never on mouse clicks */
+:where(a, button, [role="button"], [tabindex], input, select, textarea, summary):focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* Reduced motion: CSS loops and transitions settle at once (motion/react follows MotionConfig reducedMotion="user") */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

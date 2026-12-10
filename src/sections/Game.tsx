@@ -5,6 +5,7 @@ import { GameController03Icon } from '@hugeicons/core-free-icons'
 import { Rail, SectionHead, AButton, Logo, spring } from '@/components/primitives'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
+import { modal, D, EASE_OUT } from '@/lib/motion'
 
 /**
  * "Fix this landing page" — six things are broken on a generic AI-startup
@@ -134,7 +135,7 @@ export function Game() {
             <Confetti run={burst} />
             <AnimatePresence>
               {done && (
-                <motion.div initial={{ opacity: 0, scale: 0.9, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ ...spring, delay: 0.5 }} className="glass absolute left-1/2 top-1/2 z-30 w-[min(86%,360px)] -translate-x-1/2 -translate-y-1/2 rounded-[20px] p-6 text-center">
+                <motion.div initial={modal.initial} animate={{ ...modal.animate, transition: { duration: D.fast, ease: EASE_OUT, delay: 0.5 } }} exit={modal.exit} className="glass absolute left-1/2 top-1/2 z-30 w-[min(86%,360px)] -translate-x-1/2 -translate-y-1/2 rounded-[20px] p-6 text-center">
                   <p className="text-[15px] text-muted">Fixed in</p>
                   <p className="text-[44px] font-semibold tabular-nums tracking-[-0.05em]">{time.toFixed(1)}<span className="text-[24px] text-muted">s</span></p>
                   <p className="mt-1 text-[14.5px] text-muted">That was six blocks. We do this for your whole product, with research behind every move.</p>

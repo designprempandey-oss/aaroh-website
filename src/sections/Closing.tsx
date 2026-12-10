@@ -11,6 +11,7 @@ import { Rail, SectionHead, Reveal, RevealItem, AButton, TextLink, Logo, Arrow, 
 import { Ticker } from '@/components/Ticker'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
+import { accordion, iconOn, iconOff, iconSwap } from '@/lib/motion'
 
 /* ---------------- Testimonials: two tickers ---------------- */
 export function Testimonials() {
@@ -48,13 +49,14 @@ function QA({ q, a, open, toggle }: { q: string; a: string; open: boolean; toggl
         <button type="button" aria-expanded={open} onClick={() => { toggle(); sfx(open ? 'tap' : 'pop') }} className="flex w-full items-center justify-between gap-6 px-6 py-5 text-left" data-nosfx>
           <span className="text-[17px] font-medium tracking-[-0.02em]">{q}</span>
           <span className="relative grid size-8 shrink-0 place-items-center rounded-full border border-line bg-paper">
-            <span className="absolute h-[2px] w-3.5 rounded bg-ink" />
-            <motion.span animate={{ rotate: open ? 0 : 90 }} transition={spring} className="absolute h-[2px] w-3.5 rounded bg-ink" />
+            {/* plus ↔ minus: an icon swap in the same slot */}
+            <motion.svg initial={false} animate={open ? iconOff : iconOn} transition={iconSwap} viewBox="0 0 14 14" width="14" height="14" className="absolute text-ink" aria-hidden="true"><path d="M1 7h12M7 1v12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></motion.svg>
+            <motion.svg initial={false} animate={open ? iconOn : iconOff} transition={iconSwap} viewBox="0 0 14 14" width="14" height="14" className="absolute text-ink" aria-hidden="true"><path d="M1 7h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></motion.svg>
           </span>
         </button>
         <AnimatePresence initial={false}>
           {open && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', duration: 0.55, bounce: 0.05 }} className="overflow-hidden">
+            <motion.div {...accordion} className="overflow-hidden">
               <p className="max-w-[60ch] px-6 pb-6 text-[15.5px] leading-[1.65] text-muted">{a}</p>
             </motion.div>
           )}
@@ -329,7 +331,7 @@ export function FinalCta() {
       <BrushDots />
       <div className="relative z-[2] flex flex-col items-start">
         <span className="inline-flex h-8 items-center gap-2 rounded-full border border-line bg-paper px-3 text-[13px] text-ink-2 shadow-[var(--shadow)]"><span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-green opacity-60" /><span className="relative size-2 rounded-full bg-green" /></span>Taking 2 new projects this month</span>
-        <h2 className="mt-6 max-w-[14ch] text-[clamp(34px,4.4vw,58px)] font-semibold leading-[1.02] tracking-[-0.05em]">
+        <h2 className="mt-6 max-w-[14ch] text-[clamp(34px,4.4vw,58px)] font-semibold leading-[1.02] tracking-[-0.05em] text-balance">
           {finalCta.title[0]} <span className="hl">{finalCta.title[1]}</span>
         </h2>
         <p className="mt-5 max-w-[42ch] text-[17px] leading-[1.6] text-muted">{finalCta.sub}</p>

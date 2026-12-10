@@ -31,7 +31,7 @@ function Tile({ title, body, children, className, big, tags, flip }: { title: st
         style={{ ['--hairline-plate' as string]: 'var(--card)' }}>
         <div className={cn('relative z-[1] flex flex-col p-6 md:px-7 md:pb-6', big ? 'md:w-[36%] md:shrink-0 md:justify-between md:py-7' : 'order-2 pt-3 md:pt-2')}>
           <div>
-            <h3 className={cn('font-semibold tracking-[-0.035em]', big ? 'text-[26px]' : 'text-[20px]')}>{title}</h3>
+            <h3 className={cn('font-semibold tracking-[-0.035em] text-balance', big ? 'text-[26px]' : 'text-[20px]')}>{title}</h3>
             <p className="mt-2.5 max-w-[44ch] text-[15px] leading-[1.6] text-muted">{body}</p>
           </div>
           {tags && <ul className="mt-6 flex flex-wrap gap-2">{tags.map(([t, ic]) => <Tag key={t} label={t} icon={ic} />)}</ul>}

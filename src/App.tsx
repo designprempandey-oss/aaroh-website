@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { MotionConfig } from 'motion/react'
 import { PullCord } from 'pullcord'
 import { TooltipProvider } from '@/components/fabricui/tooltip'
 import { ThemeProvider, useTheme } from '@/lib/theme'
@@ -132,5 +133,6 @@ function Shell() {
 }
 
 export default function App() {
-  return <ThemeProvider><Shell /></ThemeProvider>
+  /* reducedMotion="user": people who ask their OS for less motion get fades instead of movement, everywhere */
+  return <MotionConfig reducedMotion="user"><ThemeProvider><Shell /></ThemeProvider></MotionConfig>
 }

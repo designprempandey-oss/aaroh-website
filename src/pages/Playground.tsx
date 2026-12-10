@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { SWIPE, SWIPE_KINDS, type Swipe, type SwipeKind } from '@/lib/swipe'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
+import { backdrop, EASE_OUT, D } from '@/lib/motion'
 
 /* Swipe files: an infinite canvas of shots, loops and experiments you can
    pan in every direction. Every card is the same width and as tall as its
@@ -90,7 +91,7 @@ function Viewer({ list, at, from, onClose, onAt }: { list: Swipe[]; at: number |
   return (
     <AnimatePresence>
       {s && (
-        <motion.div className="fixed inset-0 z-[120] flex flex-col bg-paper/80 backdrop-blur-2xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.35 } }} onClick={onClose}>
+        <motion.div className="fixed inset-0 z-[120] flex flex-col bg-paper/80 backdrop-blur-2xl" {...backdrop} onClick={onClose}>
           <div className="flex items-center justify-between px-5 pt-5 md:px-8 md:pt-6" onClick={(e) => e.stopPropagation()}>
             <p className="text-[14px]"><b className="font-medium">{s.title}</b> <span className="text-muted">· {s.kind}</span></p>
             <div className="flex items-center gap-3">
@@ -102,10 +103,9 @@ function Viewer({ list, at, from, onClose, onAt }: { list: Swipe[]; at: number |
             <AnimatePresence mode="popLayout" initial={false} custom={dir}>
               <motion.div key={s.src} custom={dir}
                 drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.6} onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 90 || Math.abs(i.velocity.x) > 500) step(i.offset.x < 0 ? 1 : -1) }}
-                initial={first.current ? { opacity: 0, scale: origin.scale, x: origin.x, y: origin.y, filter: 'blur(6px)' } : { opacity: 0, x: dir * 160, scale: 0.94, filter: 'blur(18px)' }}
-                animate={{ opacity: 1, scale: 1, x: 0, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, x: dir * -160, scale: 0.94, filter: 'blur(18px)' }}
-                transition={{ type: 'spring', duration: 0.6, bounce: 0.12 }}
+                initial={first.current ? { opacity: 0, scale: origin.scale, x: origin.x, y: origin.y } : { opacity: 0, x: dir * 48, scale: 0.98, filter: 'blur(3px)' }}
+                animate={{ opacity: 1, scale: 1, x: 0, y: 0, filter: 'blur(0px)', transition: { duration: first.current ? D.slow : D.fast, ease: EASE_OUT } }}
+                exit={{ opacity: 0, x: dir * -48, scale: 0.98, filter: 'blur(3px)', transition: { duration: D.quick, ease: EASE_OUT } }}
                 onAnimationComplete={() => { first.current = false }}
                 onClick={(e) => e.stopPropagation()}
                 className="relative max-h-full cursor-grab overflow-hidden rounded-[18px] shadow-[0_50px_100px_-30px_rgb(0_0_0/.55)] active:cursor-grabbing"
@@ -264,7 +264,9 @@ export function Playground() {
             const on = vis.has(i)
             return (
               <div key={`${shown}-${i}`} ref={(n) => { nodes.current[i] = n }} className="absolute left-0 top-0 will-change-transform" style={{ width: p.w, height: p.h }}>
-                <div data-card={pool.indexOf(p.s)} className={cn('group relative size-full overflow-hidden rounded-[10px] bg-paper-2 shadow-[0_12px_28px_-18px_rgb(0_0_0/.4)] transition-[opacity,filter,scale,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]',
+                <div data-card={pool.indexOf(p.s)} role="button" tabIndex={0} aria-label={`Open ${p.s.title}`}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx('tap'); setOpen({ at: pool.indexOf(p.s), from: e.currentTarget.getBoundingClientRect() }) } }}
+                  className={cn('group relative size-full overflow-hidden rounded-[10px] bg-paper-2 shadow-[0_12px_28px_-18px_rgb(0_0_0/.4)] transition-[opacity,filter,scale,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]',
                   fade ? 'scale-95 opacity-0 blur-[14px]' : 'opacity-100 blur-0')}
                   style={{ transitionDelay: fade ? '0ms' : `${Math.min(450, d * 0.25)}ms` }}>
                   <div data-pz className="size-full transition-transform duration-[900ms] ease-[cubic-bezier(.22,1,.36,1)] will-change-transform">

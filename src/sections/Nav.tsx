@@ -6,6 +6,7 @@ import { Logo, AButton, spring, toBook } from '@/components/primitives'
 import { href as routeHref } from '@/lib/route'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
+import { dropdown, menuItem, iconOn, iconOff, iconSwap } from '@/lib/motion'
 
 const SERVICES = [
   { icon: DashboardSquare01Icon, title: 'Product UI/UX', body: 'Flows, dashboards and apps people finish', href: '#services' },
@@ -38,7 +39,7 @@ export function Nav() {
             <li onPointerEnter={openMenu} onPointerLeave={closeMenu}>
               <button type="button" aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="flex items-center gap-1 rounded-full px-3.5 py-2 text-[15px] text-muted transition-colors hover:text-ink">
                 Services
-                <motion.svg animate={{ rotate: menu ? 180 : 0 }} transition={spring} viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></motion.svg>
+                <motion.svg animate={{ rotate: menu ? 180 : 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }} viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></motion.svg>
               </button>
             </li>
             {LINKS.map((l) => (
@@ -49,9 +50,9 @@ export function Nav() {
           <div className="hidden md:block"><AButton kind="call-small" /></div>
 
           <button type="button" className="grid size-11 place-items-center rounded-full md:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            <span className="relative block h-3 w-5">
-              <motion.span className="absolute left-0 h-[2px] w-5 rounded bg-orange" animate={open ? { top: 5, rotate: 45 } : { top: 0, rotate: 0 }} transition={spring} />
-              <motion.span className="absolute left-0 h-[2px] w-5 rounded bg-orange" animate={open ? { top: 5, rotate: -45 } : { top: 10, rotate: 0 }} transition={spring} />
+            <span className="grid text-orange" aria-hidden="true">
+              <motion.svg initial={false} animate={open ? iconOff : iconOn} transition={iconSwap} viewBox="0 0 20 20" width="20" height="20" className="[grid-area:1/1]"><path d="M3 6.5h14M3 13.5h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></motion.svg>
+              <motion.svg initial={false} animate={open ? iconOn : iconOff} transition={iconSwap} viewBox="0 0 20 20" width="20" height="20" className="[grid-area:1/1]"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></motion.svg>
             </span>
           </button>
         </div>
@@ -59,9 +60,9 @@ export function Nav() {
         {/* Services dropdown (AlignUI) */}
         <AnimatePresence>
           {menu && (
-            <motion.div onPointerEnter={openMenu} onPointerLeave={closeMenu} initial={{ opacity: 0, y: -6, scale: 0.98, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -6, scale: 0.98, filter: 'blur(6px)' }} transition={{ type: 'spring', duration: 0.45, bounce: 0.1 }} className="absolute left-1/2 top-[74px] hidden w-[440px] -translate-x-1/2 rounded-[22px] border border-line bg-card p-2 shadow-[var(--shadow-lg)] md:block" style={{ transformOrigin: '50% 0' }}>
+            <motion.div onPointerEnter={openMenu} onPointerLeave={closeMenu} {...dropdown} className="absolute left-1/2 top-[74px] hidden w-[440px] -translate-x-1/2 rounded-[22px] border border-line bg-card p-2 shadow-[var(--shadow-lg)] md:block" style={{ transformOrigin: '50% 0' }}>
               {SERVICES.map((s, i) => (
-                <motion.a key={s.title} href={s.href} onClick={() => setMenu(false)} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ ...spring, delay: 0.03 * i }} className="group flex items-center gap-4 rounded-[16px] p-3 transition-colors hover:bg-paper">
+                <motion.a key={s.title} href={s.href} onClick={() => setMenu(false)} {...menuItem(i)} className="group flex items-center gap-4 rounded-[16px] p-3 transition-colors hover:bg-paper">
                   <span className="grid size-12 shrink-0 place-items-center rounded-[14px] border border-line bg-card text-ink-2 transition-colors group-hover:text-orange"><HugeiconsIcon icon={s.icon} size={22} strokeWidth={1.5} /></span>
                   <span className="flex-1"><span className="block text-[16px] font-medium text-ink">{s.title}</span><span className="block text-[14px] text-muted">{s.body}</span></span>
                   <HugeiconsIcon icon={ArrowRight01Icon} size={18} className="text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-orange" />
@@ -73,9 +74,9 @@ export function Nav() {
 
         <AnimatePresence>
           {open && (
-            <motion.div initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={spring} className="mt-2 rounded-[24px] border border-line bg-card p-3 shadow-[var(--shadow-lg)] md:hidden">
+            <motion.div {...dropdown} style={{ transformOrigin: '100% 0' }} className="mt-2 rounded-[24px] border border-line bg-card p-3 shadow-[var(--shadow-lg)] md:hidden">
               {[{ label: 'Services', href: '#services' }, ...LINKS].map((l, i) => (
-                <motion.a key={l.href} href={l.href} onClick={() => setOpen(false)} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ ...spring, delay: 0.03 * i }} className="block rounded-xl px-4 py-3 text-[17px] text-ink hover:bg-paper">{l.label}</motion.a>
+                <motion.a key={l.href} href={l.href} onClick={() => setOpen(false)} {...menuItem(i)} className="block rounded-xl px-4 py-3 text-[17px] text-ink hover:bg-paper">{l.label}</motion.a>
               ))}
               <div className="mt-2 flex items-center gap-2">
                 <a href={routeHref('/book')} onClick={(e) => { setOpen(false); toBook(e) }} className="ab ab--primary ab--sm flex-1">Book A Call</a>

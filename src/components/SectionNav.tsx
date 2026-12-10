@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { sfx } from '@/lib/sfx'
+import { backdrop, menuItem, EASE_OUT, D } from '@/lib/motion'
 
 export type Sections = readonly (readonly [string, string])[]
 const HOME: Sections = [
@@ -141,13 +142,14 @@ function MobileSpy({ sections: SECTIONS, active, pos, go }: { sections: Sections
       </AnimatePresence>
       <AnimatePresence>
         {open && (
-          <motion.div className="fixed inset-0 z-[60] flex items-end bg-paper/70 backdrop-blur-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={() => setOpen(false)}>
-            <motion.nav aria-label="Sections" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={silk} onClick={(e) => e.stopPropagation()}
+          <motion.div className="fixed inset-0 z-[60] flex items-end bg-paper/70 backdrop-blur-xl" {...backdrop} onClick={() => setOpen(false)}>
+            {/* a sheet from the bottom edge: in on the smooth ease-out, out quicker */}
+            <motion.nav aria-label="Sections" initial={{ y: 24, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1, transition: { duration: D.fast, ease: EASE_OUT } }} exit={{ y: 16, opacity: 0, scale: 0.98, transition: { duration: D.quick, ease: EASE_OUT } }} style={{ transformOrigin: '50% 100%' }} onClick={(e) => e.stopPropagation()}
               className="mx-3 mb-3 w-full rounded-[24px] border border-line bg-card p-3 shadow-[var(--shadow-lg)]">
               <div className="flex items-center justify-between px-3 pb-2 pt-1"><span className="text-[13px] text-muted">Jump to</span><button type="button" onClick={() => setOpen(false)} className="h-8 rounded-full bg-paper-2 px-3 text-[13px] font-medium text-ink-2">Close</button></div>
               <ul>
                 {SECTIONS.map(([id, l], i) => (
-                  <motion.li key={id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ ...silk, delay: 0.03 * i }}>
+                  <motion.li key={id} {...menuItem(i)}>
                     <button type="button" onClick={() => { setOpen(false); setTimeout(() => go(i), 180) }} aria-current={i === active ? 'true' : undefined}
                       className="flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left text-[16px] tracking-[-0.01em] active:bg-paper-2">
                       <span className="flex w-7 flex-col gap-[3px]" aria-hidden="true">

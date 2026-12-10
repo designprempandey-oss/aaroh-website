@@ -34,8 +34,9 @@ export default function Below() {
       if (a && need(a.getAttribute('href')!.slice(1))) e.preventDefault()
     }
     const ask = (e: Event) => need((e as CustomEvent<string>).detail)
-    document.addEventListener('click', click, true); window.addEventListener('aaroh:need', ask)
-    return () => { document.removeEventListener('click', click, true); window.removeEventListener('aaroh:need', ask) }
+    const hash = () => need(window.location.hash.slice(1))
+    document.addEventListener('click', click, true); window.addEventListener('aaroh:need', ask); window.addEventListener('hashchange', hash)
+    return () => { document.removeEventListener('click', click, true); window.removeEventListener('aaroh:need', ask); window.removeEventListener('hashchange', hash) }
   }, [])
   React.useEffect(() => {
     if (!goTo || n < PARTS.length) return

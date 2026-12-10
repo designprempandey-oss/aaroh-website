@@ -6,6 +6,7 @@ import { process } from '@/content'
 import { Rail, SectionHead } from '@/components/primitives'
 import { SCENES } from '@/components/processScenes'
 import { cn } from '@/lib/utils'
+import { accordion } from '@/lib/motion'
 
 const DUR = 6
 type Step = (typeof process.steps)[number]
@@ -41,7 +42,7 @@ function Steps() {
                 </span>
                 <AnimatePresence initial={false}>
                   {on && (
-                    <motion.span initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', duration: 0.5, bounce: 0 }} className="block overflow-hidden">
+                    <motion.span {...accordion} className="block overflow-hidden">
                       <span className="block pl-9 pt-2 text-[14px] leading-[1.55] text-muted">{s.body}</span>
                       <span className="ml-9 mt-2 inline-flex"><Get s={s} /></span>
                     </motion.span>
