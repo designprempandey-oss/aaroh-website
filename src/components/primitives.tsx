@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
 import { Invert } from '@/lib/theme'
 import { navigate, href as routeHref } from '@/lib/route'
-import { iconOn, iconOff, iconSwap } from '@/lib/motion'
 
 /** Apple-like motion: soft springs with almost no overshoot, long ease-outs. */
 export const spring = { type: 'spring' as const, duration: 0.6, bounce: 0.12 }
@@ -171,12 +170,11 @@ export const AButton = React.forwardRef<HTMLElement, {
   const text = label ?? (call ? 'Book A Call' : 'See more works')
   const icon = call ? (
     <span className="ab__icon" aria-hidden="true">
-      {/* icon swap: on hover the Meet mark blurs out and a fresh one scales in, in the same slot */}
-      {[false, true].map((b) => (
-        <motion.span key={String(b)} className="absolute inset-0" initial={false} animate={hover === b ? iconOn : iconOff} transition={iconSwap}>
-          <img src={MEET} alt="" style={{ top: 0, filter: kind === 'orange' ? 'brightness(0) invert(1)' : undefined }} />
-        </motion.span>
-      ))}
+      {/* on hover one Meet mark drops out and a new one drops in from above */}
+      <motion.span className="absolute inset-0" animate={{ y: hover ? '100%' : '0%' }} transition={{ type: 'spring', duration: 0.45, bounce: 0.25 }}>
+        <img src={MEET} alt="" style={{ top: '-100%', filter: kind === 'orange' ? 'brightness(0) invert(1)' : undefined }} />
+        <img src={MEET} alt="" style={{ top: 0, filter: kind === 'orange' ? 'brightness(0) invert(1)' : undefined }} />
+      </motion.span>
     </span>
   ) : (
     <span className="ab__icon ab__folder" aria-hidden="true">
