@@ -7,6 +7,7 @@ import { ThemeProvider, useTheme } from '@/lib/theme'
 import { Nav } from '@/sections/Nav'
 import { SectionNav } from '@/components/SectionNav'
 import { Hero } from '@/sections/Hero'
+import { Analytics } from '@vercel/analytics/react'
 /* the home page below the hero, the footer and the orange underlay load after the first paint */
 const Below = React.lazy(() => import('@/sections/Below'))
 const Footer = React.lazy(() => import('@/sections/Closing').then((m) => ({ default: m.Footer })))
@@ -140,5 +141,12 @@ function Shell() {
 
 export default function App() {
   /* reducedMotion="user": people who ask their OS for less motion get fades instead of movement, everywhere */
-  return <MotionConfig reducedMotion="user"><ThemeProvider><Shell /></ThemeProvider></MotionConfig>
+  return (
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <Shell />
+        <Analytics />
+      </ThemeProvider>
+    </MotionConfig>
+  )
 }
