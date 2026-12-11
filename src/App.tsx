@@ -59,6 +59,12 @@ function Shell() {
   const page = pageOf(path)
   const later = useLater()
   React.useEffect(() => { if (page === 'home') document.title = HOME_TITLE }, [page])
+  /* each page names its own address on aaroh.studio, so search engines and link previews use the real domain */
+  React.useEffect(() => {
+    const url = 'https://aaroh.studio' + (path.replace(/\/$/, '') || '/')
+    document.querySelector('link[rel=canonical]')?.setAttribute('href', url)
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', url)
+  }, [path])
   /* links between pages turn the page with the warm ring: /paths, and #sections of home from other pages */
   React.useEffect(() => {
     const on = (e: MouseEvent) => {
