@@ -27,7 +27,7 @@ const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 
 type Frame = { x: number; y: number; w: number; h: number; label?: string; size?: string }
 
-export function Mat({ tone = 'orange', unit = 16, rulers = true, arcs = 'bl', blinds = true, frame, className, style, children, ariaHidden = true }: {
+export function Mat({ tone = 'orange', unit = 16, rulers = true, arcs = 'bl', blinds = true, flat = false, frame, className, style, children, ariaHidden = true }: {
   tone?: MatTone
   /** grid step in px */
   unit?: number
@@ -35,6 +35,8 @@ export function Mat({ tone = 'orange', unit = 16, rulers = true, arcs = 'bl', bl
   /** where the protractor arcs sit: bottom-left, top-right, both or none */
   arcs?: 'bl' | 'tr' | 'both' | 'none'
   blinds?: boolean
+  /** a truly flat mat: no light, no shadows, no vignette (grain only) */
+  flat?: boolean
   /** a crop-marked frame, in grid units from the top-left of the grid */
   frame?: Frame
   className?: string
@@ -111,7 +113,7 @@ export function Mat({ tone = 'orange', unit = 16, rulers = true, arcs = 'bl', bl
   return (
     <div ref={host} aria-hidden={ariaHidden || undefined} className={cn('relative isolate overflow-hidden', className)} style={{ background: c.bg, color: c.ink, ...style }}>
       {/* light falling from the top-left */}
-      <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 70% at 18% 20%, rgba(255,255,255,.16), transparent 70%)' }} />
+      {!flat && <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 70% at 18% 20%, rgba(255,255,255,.16), transparent 70%)' }} />}
       {w > 0 && (
         <svg className="pointer-events-none absolute inset-0" width={w} height={h} style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums' }}>
           {grid}{ruler}{(arcs === 'bl' || arcs === 'both') && protractor('bl')}{(arcs === 'tr' || arcs === 'both') && protractor('tr')}{crop}
@@ -119,13 +121,13 @@ export function Mat({ tone = 'orange', unit = 16, rulers = true, arcs = 'bl', bl
       )}
       <div className="relative z-[1] h-full">{children}</div>
       {/* window-blind shadows, vignette, grain: over everything, like light on a real mat */}
-      {blinds && (
+      {blinds && !flat && (
         <div className="pointer-events-none absolute inset-0 z-[2] overflow-hidden">
           <div className="absolute" style={{ left: '-60%', top: '-60%', width: '220%', height: '220%', transform: 'rotate(-34deg)', background: 'repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 9%, rgba(0,0,0,0) 14% 23%, rgba(0,0,0,.28) 28%)', filter: 'blur(26px)', mixBlendMode: 'multiply' }} />
         </div>
       )}
-      <div className="pointer-events-none absolute inset-0 z-[2]" style={{ background: 'radial-gradient(130% 100% at 50% 50%, transparent 62%, rgba(0,0,0,.2) 100%)' }} />
-      <div className="pointer-events-none absolute inset-0 z-[2] opacity-30 mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+      {!flat && <div className="pointer-events-none absolute inset-0 z-[2]" style={{ background: 'radial-gradient(130% 100% at 50% 50%, transparent 62%, rgba(0,0,0,.2) 100%)' }} />}
+      <div className={cn('pointer-events-none absolute inset-0 z-[2] mix-blend-overlay', flat ? 'opacity-20' : 'opacity-30')} style={{ backgroundImage: GRAIN }} />
     </div>
   )
 }

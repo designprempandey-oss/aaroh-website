@@ -96,9 +96,26 @@ function Shell() {
     document.addEventListener('visibilitychange', on)
     return () => document.removeEventListener('visibilitychange', on)
   }, [])
-  /* Scroll past the footer and the page lifts off the mat below, which stays
-     in view so its animation can play. */
+  /* Scroll past the footer and the page lifts off the orange sheet below;
+     let go and it settles back onto the footer. */
   const sheet = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    let t = 0
+    const on = () => {
+      clearTimeout(t)
+      t = window.setTimeout(() => {
+        const el = sheet.current; if (!el) return
+        const end = el.offsetTop + el.offsetHeight - window.innerHeight
+        if (window.scrollY > end + 4) {
+          window.scrollTo({ top: end, behavior: 'smooth' })
+          /* a small bounce as the page lands back on the floor */
+          el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(8px)' }, { transform: 'translateY(-2px)' }, { transform: 'translateY(0)' }], { duration: 650, delay: 420, easing: 'ease-out' })
+        }
+      }, 260)
+    }
+    window.addEventListener('scroll', on, { passive: true })
+    return () => { window.removeEventListener('scroll', on); clearTimeout(t) }
+  }, [])
   return (
     <TooltipProvider>
       {/* Pull-cord light switch (FeralUI): yank it to swap light/dark */}
@@ -116,7 +133,7 @@ function Shell() {
       </>}
       </div>
       {later && <React.Suspense fallback={null}><Underlay /></React.Suspense>}
-      <div aria-hidden="true" className="h-[50vh]" />
+      <div aria-hidden="true" className="h-[40vh]" />
     </TooltipProvider>
   )
 }

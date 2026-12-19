@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { motion, AnimatePresence, useMotionValue, useTransform, type MotionValue } from 'motion/react'
+import { motion, AnimatePresence, animate, useMotionValue, useTransform, type MotionValue } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Tag01Icon, Mail01Icon, NewTwitterIcon, Calendar03Icon, BalanceScaleIcon, Money03Icon, Clock01Icon, Layers01Icon, Search01Icon, Shield01Icon, UserIcon, Building03Icon, UserAccountIcon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { Aakar, Arambh, Shilpa, Sarathi } from '@/components/figures'
@@ -147,11 +147,11 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
             <div>
               <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>{p.from ? 'FEE · FROM' : 'note' in p ? `FEE · ${(p as { note: string }).note.toUpperCase()}` : 'FEE'}</span>
               {/* the old price keeps its line either way, so nothing jumps when the offer flips */}
-              <p className={cn('mt-0.5 h-[16px] text-[12px] tabular-nums line-through decoration-1 transition-opacity duration-300', soft, off ? 'opacity-100' : 'opacity-0')} aria-hidden={!off}>{usd(p.price)}{p.per}</p>
+              <motion.p className={cn('mt-0.5 h-[16px] text-[12px] tabular-nums', soft)} aria-hidden={!off} initial={false} animate={{ opacity: off ? 1 : 0, y: off ? 0 : 4, filter: off ? 'blur(0px)' : 'blur(2px)' }} transition={{ type: 'spring', duration: 0.6, bounce: 0, delay: off ? i * 0.06 + 0.15 : 0 }}>
+                <span className="relative">{usd(p.price)}{p.per}<motion.i className="absolute inset-x-0 top-1/2 h-px origin-left bg-current" initial={false} animate={{ scaleX: off ? 1 : 0 }} transition={{ type: 'spring', duration: 0.6, bounce: 0, delay: off ? i * 0.06 + 0.3 : 0 }} /></span>
+              </motion.p>
               <p className="flex text-[28px] font-semibold leading-none tracking-[-0.05em] tabular-nums">
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span key={off} initial={{ y: '60%', opacity: 0, filter: 'blur(3px)' }} animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }} exit={{ y: '-60%', opacity: 0, filter: 'blur(3px)' }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} style={{ color: off ? 'var(--orange)' : undefined }}>{usd(Math.round(p.price * (1 - off / 100)))}</motion.span>
-                </AnimatePresence>
+                <Price value={Math.round(p.price * (1 - off / 100))} delay={i * 0.06} hot={!!off} />
                 <span className={cn('self-end text-[13px] font-normal tracking-normal', soft)}>{p.per}</span>
               </p>
             </div>
@@ -181,6 +181,7 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
             </span>
           </button>
 
+          <Sheen trigger={off} delay={i * 0.06} />
           <HoldWash hold={hold} phase={phase} i={i} sk={p.sk} />
         </article>
       </div>
@@ -216,16 +217,50 @@ function HoldWash({ hold, phase, i, sk }: { hold: MotionValue<number>; phase: 0 
 /* The Black Friday ticket: a small orange mat with a switch. Off by default;
    switch it on and every price below drops by the offer. */
 function OfferToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  const [press, setPress] = React.useState(false)
+  /* iOS-style switch: the knob stretches while held, then springs across */
+  const W = 44, H = 26, K = 20, P = 3, stretch = press ? 6 : 0
+  const spring = { type: 'spring' as const, stiffness: 520, damping: 34, mass: 0.9 }
   return (
-    <Mat tone="orange" unit={8} rulers={false} arcs="none" ariaHidden={false} className="mx-auto mt-7 w-fit max-w-full rounded-[14px] shadow-[0_12px_26px_-16px_rgb(255_86_0/.7)]">
-      <button type="button" role="switch" aria-checked={on} onClick={() => { set(!on); sfx('tap') }} className="flex items-center gap-3 py-2 pl-2.5 pr-3 text-left text-white">
-        <span className="rounded-[7px] bg-[#F6F1EB] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.08em] text-[#FF5600] shadow-[0_2px_6px_-2px_rgb(20_10_5/.35)]">{pricing.offer.name.toUpperCase()}</span>
-        <span className="text-[13.5px]"><b className="font-semibold">{OFF}% off</b> <span className="text-[#FFE1CF]">{on ? 'applied to every plan' : 'switch on to apply'}</span></span>
-        <span className={cn('relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200', on ? 'bg-[#F6F1EB]' : 'bg-black/25')} style={{ boxShadow: 'inset 0 1px 2px rgb(0 0 0 / .3)' }}>
-          <motion.span className={cn('absolute top-[3px] size-4 rounded-full shadow-[0_1px_3px_rgb(0_0_0/.35)]', on ? 'bg-[#FF5600]' : 'bg-white')} animate={{ left: on ? 19 : 3 }} transition={{ type: 'spring', duration: 0.3, bounce: 0.2 }} />
+    <Mat tone="orange" unit={8} rulers={false} arcs="none" ariaHidden={false} className="mx-auto mt-7 w-fit max-w-full rounded-[16px] shadow-[0_12px_26px_-16px_rgb(255_86_0/.7)]">
+      <motion.button type="button" role="switch" aria-checked={on} aria-label={`${pricing.offer.name}: ${OFF}% off every plan`}
+        onClick={() => { set(!on); sfx('toggle') }}
+        onPointerDown={() => setPress(true)} onPointerUp={() => setPress(false)} onPointerLeave={() => setPress(false)}
+        whileTap={{ scale: 0.98 }} transition={spring}
+        className="flex items-center gap-3 py-2 pl-2.5 pr-2.5 text-left text-white">
+        <span className="whitespace-nowrap rounded-[7px] bg-[#F6F1EB] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.08em] text-[#FF5600]">{pricing.offer.name.toUpperCase()}</span>
+        <span className="whitespace-nowrap text-[13.5px]"><b className="font-semibold">{OFF}% off</b>{' '}
+          <span className="relative inline-grid text-[#FFE1CF]">
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.span key={String(on)} initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -6, filter: 'blur(3px)' }} transition={{ type: 'spring', duration: 0.45, bounce: 0 }}>{on ? 'on every plan' : 'switch on to apply'}</motion.span>
+            </AnimatePresence>
+          </span>
         </span>
-      </button>
+        <motion.span className="relative shrink-0 rounded-full" style={{ width: W, height: H, boxShadow: 'inset 0 1px 2px rgb(0 0 0 / .25)' }} initial={false} animate={{ backgroundColor: on ? '#F6F1EB' : 'rgba(0,0,0,.24)' }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
+          <motion.span className="absolute rounded-full" style={{ top: P, height: K, boxShadow: '0 3px 8px rgb(0 0 0 / .18), 0 1px 1px rgb(0 0 0 / .16)' }} initial={false}
+            animate={{ left: on ? W - P - K - stretch : P, width: K + stretch, backgroundColor: on ? '#FF5600' : '#ffffff' }} transition={spring} />
+        </motion.span>
+      </motion.button>
     </Mat>
+  )
+}
+
+/* A price that counts to its new value instead of swapping. */
+function Price({ value, delay, hot }: { value: number; delay: number; hot: boolean }) {
+  const mv = useMotionValue(value)
+  const text = useTransform(mv, (v) => usd(Math.round(v)))
+  React.useEffect(() => { const c = animate(mv, value, { type: 'spring', duration: 0.9, bounce: 0, delay }); return () => c.stop() }, [value, delay, mv])
+  return <motion.span initial={false} animate={{ color: hot ? '#ff5600' : '#171717', scale: [1, hot ? 1.06 : 0.97, 1] }} transition={{ color: { duration: 0.4, delay }, scale: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] } }} className="inline-block origin-left">{text}</motion.span>
+}
+
+/* A soft band of light that crosses the card when its price changes. */
+function Sheen({ trigger, delay }: { trigger: number; delay: number }) {
+  const first = React.useRef(true)
+  const [n, setN] = React.useState(0)
+  React.useEffect(() => { if (first.current) { first.current = false; return } setN((v) => v + 1) }, [trigger])
+  if (!n) return null
+  return (
+    <motion.span key={n} aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-10 w-1/2" style={{ background: 'linear-gradient(100deg, transparent, rgb(255 255 255 / .7), transparent)' }} initial={{ left: '-60%' }} animate={{ left: '120%' }} transition={{ duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] }} />
   )
 }
 
