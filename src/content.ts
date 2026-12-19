@@ -109,14 +109,16 @@ export const pricing = {
   title: ['Clear prices.', 'Pick where you are.'],
   sub: 'Fixed scope and price, agreed before we start. Add only what you need.',
   plans: [
-    { sk: 'Aakar', meaning: 'form', name: 'Brand Sprint', for: 'For founders who’ve outgrown their first logo.', price: 3000, from: false, per: '', time: '1 week', items: ['Positioning session', 'Logo & wordmark', 'Colour & type system', 'Brand guidelines', 'AI-ready brand kit'], featured: false },
-    { sk: 'Arambh', meaning: 'beginning', name: 'Launch Site', for: 'For a launch, a raise, or a site you’ve outgrown.', price: 2500, from: false, per: '', time: '1–2 weeks', items: ['Conversion copywriting', 'Up to 8 sections', 'Built in Framer, with CMS', 'SEO & analytics', '30 days of changes'], featured: false },
-    { sk: 'Shilpa', meaning: 'craft', name: 'Product Sprint', for: 'For MVPs, core flows and redesigns users finish. Priced on scope.', price: 5000, from: true, per: '', time: '2–3 weeks', items: ['UX audit', 'Core flows, up to 12 screens', 'Component starter', 'Clickable prototype', 'Dev-ready handoff'], featured: false },
-    { sk: 'Sarathi', meaning: 'charioteer', name: 'Design Partner', for: 'We steer design while you lead the company.', price: 3000, from: false, per: '/mo', note: 'Founding rate', time: 'Monthly · pause anytime', items: ['Brand, site & product', 'Decks & App Store', 'Private Slack', 'Updates every 48h', 'Week-one refund'], featured: true },
+    { sk: 'Aakar', meaning: 'form', name: 'Brand Sprint', for: 'For founders who’ve outgrown their first logo.', price: 3000, from: false, per: '', time: '1 week', items: ['Positioning session', 'Logo & wordmark', 'Colour & type system', 'Brand guidelines', 'AI-ready brand kit'], perks: ['Love the direction, or stop', 'Pay 50% to start', 'You own every file'], featured: false },
+    { sk: 'Arambh', meaning: 'beginning', name: 'Launch Site', for: 'For a launch, a raise, or a site you’ve outgrown.', price: 2500, from: false, per: '', time: '1–2 weeks', items: ['Conversion copywriting', 'Up to 8 sections', 'Built in Framer, with CMS', 'SEO & analytics', '30 days of changes'], perks: ['Love the direction, or stop', 'Pay 50% to start', 'You own every file'], featured: false },
+    { sk: 'Shilpa', meaning: 'craft', name: 'Product Sprint', for: 'For MVPs, core flows and redesigns users finish. Priced on scope.', price: 5000, from: true, per: '', time: '2–3 weeks', items: ['UX audit', 'Core flows, up to 12 screens', 'Component starter', 'Clickable prototype', 'Dev-ready handoff'], perks: ['Love the direction, or stop', 'Pay 50% to start', 'You own every file'], featured: false },
+    { sk: 'Sarathi', meaning: 'charioteer', name: 'Design Partner', for: 'We steer design while you lead the company.', price: 3000, from: false, per: '/mo', note: 'Founding rate', time: 'Monthly · pause anytime', items: ['Brand, site & product', 'Decks & App Store', 'Private Slack', 'Updates every 48h'], perks: ['Week-one trial, or money back', 'Pause or cancel anytime', 'You own every file'], featured: true },
   ],
   details: 'See details',
   /* the offer: a share off every plan; set off to 0 to end it */
   offer: { name: 'Black Friday', off: 15 },
+  /* under the badges: for anyone who doesn't see their fit above */
+  talk: { title: 'Not what you need?', body: 'Every project is a little different. Tell us yours and we’ll shape a plan around it.', email: 'design.prempandey@gmail.com', x: 'https://x.com/prem_uiux' },
 }
 
 export const guarantee = {
@@ -185,7 +187,7 @@ export const footer = {
   tagline: 'Brand, web & product studio for startups on the rise.',
   cols: [
     { title: 'Studio', links: nav },
-    { title: 'Start', links: [{ label: 'Book a call', href: '/book' }, { label: 'Free teardown', href: '#teardown' }, { label: 'hello@[domain]', href: '#' }] },
+    { title: 'Start', links: [{ label: 'Book a call', href: '/book' }, { label: 'Free teardown', href: '#teardown' }, { label: 'design.prempandey@gmail.com', href: 'mailto:design.prempandey@gmail.com' }] },
     { title: 'Follow', links: [{ label: 'X', href: 'https://x.com/prem_uiux' }, { label: 'LinkedIn', href: 'https://www.linkedin.com/in/prempandeydesign/' }] },
   ],
   copyright: '© 2026 Aaroh. All rights reserved.',

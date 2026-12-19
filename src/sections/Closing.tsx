@@ -10,7 +10,8 @@ import { Rail, SectionHead, Reveal, RevealItem, AButton, TextLink, Logo, Arrow, 
 import { Ticker } from '@/components/Ticker'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
-import { Mat, MatteDefs } from '@/components/Mat'
+import { Mat, MAT } from '@/components/Mat'
+import { MatFloor } from '@/components/MatFloor'
 import { accordion, iconOn, iconOff, iconSwap } from '@/lib/motion'
 
 /* ---------------- Testimonials: two tickers ---------------- */
@@ -188,6 +189,8 @@ function BoardCard({ c, i, rect, cell, onDrop, onLift, z }: { c: (typeof CTA_CAR
 }
 
 function CtaBoard() {
+  const { pageDark } = useTheme()
+  const tone = pageDark ? 'night' : 'fog'
   const area = React.useRef<HTMLDivElement>(null)
   const [size, setSize] = React.useState({ w: 640, h: 560 })
   const [cells, setCells] = React.useState(START)
@@ -234,11 +237,11 @@ function CtaBoard() {
   }
   return (
     <div ref={area} data-dw-skip className="relative hidden h-[580px] md:block">
-      {/* the board is an orange cutting mat; empty blocks are dashed cut-outs on it */}
-      <Mat tone="orange" unit={14} arcs="tr" blinds={false} className="absolute -inset-5 rounded-[26px]" />
+      {/* the board is a cutting mat (dark at night, fog grey by day); empty blocks are dashed cut-outs on it */}
+      <Mat tone={tone} unit={14} arcs="tr" blinds={false} className="absolute -inset-5 rounded-[26px] ring-1 ring-line" />
       {Array.from({ length: total }, (_, k) => {
         const r = at(k)
-        return <span key={k} aria-hidden="true" className="absolute rounded-[20px] border border-dashed border-[#FFE1CF]/70 bg-[#d94800]/25" style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />
+        return <span key={k} aria-hidden="true" className="absolute rounded-[20px] border border-dashed" style={{ left: r.x, top: r.y, width: r.w, height: r.h, borderColor: MAT[tone].ink, background: pageDark ? 'rgb(255 255 255 / .03)' : 'rgb(0 0 0 / .03)' }} />
       })}
       {CTA_CARDS.map((c, i) => (
         <BoardCard key={c.title} c={c} i={i} cell={cells[i]} rect={at(cells[i])} onDrop={drop} onLift={() => { held.current = true; setOrder((o) => [...o.filter((v) => v !== i), i]) }} z={1 + order.indexOf(i)} />
@@ -414,52 +417,6 @@ export function Footer() {
  *  camera pans slowly along it instead. It's hidden until the footer has
  *  actually lifted off it, so it never flashes through while the page is
  *  loading or while the page leans in for the booking wave. */
-/* The floor under the page: the orange cutting mat from the brand canvas, with the Aaroh mark
-   cut from matte paper inside crop marks, and a few matte paper shapes left on the mat. */
-const MARK = 'M146.571 42.782L220.462 239.269H118.303V216.537C118.303 208.679 119.8 200.892 122.714 193.592C129.03 177.769 141.59 165.233 157.446 158.93L168.518 154.535C142.823 142.803 122.212 122.238 110.455 96.5982C98.6982 122.236 78.0945 142.803 52.4008 154.535L63.4723 158.93C79.3289 165.233 91.8883 177.769 98.2043 193.592C101.118 200.892 102.616 208.679 102.616 216.537V239.269H0L73.8911 42.782H146.571Z'
-function Crop({ className, label, size, children }: { className?: string; label?: string; size?: string; children?: React.ReactNode }) {
-  const corner = 'absolute size-3.5 border-[#FFE1CF]'
-  return (
-    <div className={cn('absolute border border-[#FFE1CF]/80', className)}>
-      <i className={cn(corner, '-left-[7px] -top-[7px] border-l-[1.5px] border-t-[1.5px]')} /><i className={cn(corner, '-right-[7px] -top-[7px] border-r-[1.5px] border-t-[1.5px]')} />
-      <i className={cn(corner, '-bottom-[7px] -left-[7px] border-b-[1.5px] border-l-[1.5px]')} /><i className={cn(corner, '-bottom-[7px] -right-[7px] border-b-[1.5px] border-r-[1.5px]')} />
-      {label && <span className="absolute -top-6 left-0 text-[11px] font-medium tracking-[0.08em] text-[#FFE1CF]">{label}</span>}
-      {size && <span className="absolute -bottom-6 right-0 text-[11px] tabular-nums text-[#FFE1CF]/85">{size}</span>}
-      {children}
-    </div>
-  )
-}
-const drift = (d: number, y = 6, r = 0) => ({ animate: { y: [0, -y, 0], rotate: [r, r + 2, r] }, transition: { duration: d, repeat: Infinity, ease: 'easeInOut' as const } })
-function MatFloor() {
-  return (
-    <Mat tone="orange" unit={18} arcs="both" className="absolute inset-0">
-      <div className="wrap relative mx-auto h-full px-6 md:px-10">
-        {/* the mark, cut from matte paper */}
-        <Crop className="left-1/2 top-[22%] aspect-square h-[54%] -translate-x-1/2" label="AAROH · MARK 01" size="232 × 232">
-          <svg viewBox="-30 20 280 240" className="absolute inset-[12%] size-[76%] overflow-visible">
-            <MatteDefs id="floor" />
-            <path d={MARK} fill="url(#floor-paper)" filter="url(#floor)" />
-          </svg>
-        </Crop>
-        {/* matte paper offcuts left on the mat */}
-        <motion.svg {...drift(9, 5, -8)} viewBox="0 0 120 120" className="absolute left-[8%] top-[30%] hidden w-[9vw] max-w-[130px] overflow-visible md:block">
-          <MatteDefs id="o1" /><circle cx="60" cy="60" r="52" fill="url(#o1-paper)" filter="url(#o1)" /><circle cx="60" cy="60" r="20" fill="#FF5600" />
-        </motion.svg>
-        <motion.svg {...drift(11, 7, 12)} viewBox="0 0 120 110" className="absolute left-[22%] top-[62%] hidden w-[6vw] max-w-[90px] overflow-visible md:block">
-          <MatteDefs id="o2" /><path d="M60 6L114 104H6Z" fill="#E24B00" filter="url(#o2)" />
-        </motion.svg>
-        <motion.svg {...drift(10, 4, 0)} viewBox="0 0 120 120" className="absolute right-[20%] top-[24%] hidden w-[6.5vw] max-w-[96px] overflow-visible md:block">
-          <MatteDefs id="o3" /><path d="M6 114V6a108 108 0 0 1 108 108Z" fill="url(#o3-paper)" filter="url(#o3)" />
-        </motion.svg>
-        <motion.svg {...drift(12, 6, 18)} viewBox="0 0 120 120" className="absolute right-[7%] top-[56%] hidden w-[7.5vw] max-w-[110px] overflow-visible md:block">
-          <MatteDefs id="o4" /><rect x="10" y="10" width="100" height="100" rx="6" fill="#1a1a1a" filter="url(#o4)" /><rect x="34" y="34" width="52" height="52" rx="3" fill="#FF5600" />
-        </motion.svg>
-        <p className="absolute bottom-[9%] left-6 text-[11px] leading-[1.5] text-[#FFE1CF]/90 md:left-10">Aaroh Studio · Brand, web & product<br />aaroh.studio</p>
-        <p className="absolute bottom-[9%] right-6 text-right text-[11px] leading-[1.5] text-[#FFE1CF]/90 md:right-10">Brief → Design → Build → Launch → Grow<br />Made with care in India</p>
-      </div>
-    </Mat>
-  )
-}
 export function Underlay() {
   const [near, setNear] = React.useState(false)
   /* the scene mounts the first time the page gets close to the bottom, so the reveal itself never stutters */
@@ -475,7 +432,7 @@ export function Underlay() {
     return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
   }, [])
   return (
-    <div aria-hidden="true" data-underlay className="fixed inset-x-0 bottom-0 -z-10 h-[48vh] overflow-hidden" style={{ visibility: near ? 'visible' : 'hidden' }}>
+    <div aria-hidden="true" data-underlay className="fixed inset-x-0 bottom-0 -z-10 h-[56vh] overflow-hidden" style={{ visibility: near ? 'visible' : 'hidden' }}>
       {seen && <MatFloor />}
     </div>
   )

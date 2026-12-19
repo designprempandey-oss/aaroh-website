@@ -463,41 +463,65 @@ export function Shilpa(p: FigProps) {
   )
 }
 
-/** Sarathi (charioteer): a chariot at full gallop. The charioteer holds the
- *  reins, the wheels turn, the horses run; hover and it picks up speed. */
+/** Sarathi (design partner): an always-on design engine. Requests drop
+ *  into the inbox, a turntable keeps brand, site, product and deck work
+ *  turning around a 48-hour hub, and finished pieces ride the belt out.
+ *  Hover and the whole engine runs faster. */
 export function Sarathi(p: FigProps) {
   const { hover } = useIsoHover()
   const [a, setA] = React.useState(0)
   const speed = React.useRef(1)
-  useAnimationFrame((_, dt) => { speed.current += ((hover ? 2.6 : 1) - speed.current) * 0.06; setA((v) => v + dt * 0.004 * speed.current) })
-  const spokes = (cy: number) => [0, 1, 2, 3].map((k) => { const t = a + (k * Math.PI) / 4; return <Line key={k} p={[[-6 + Math.cos(t) * 9, cy, 9 + Math.sin(t) * 9], [-6 - Math.cos(t) * 9, cy, 9 - Math.sin(t) * 9]]} tone="mid" /> })
-  const gallop = (k: number) => Math.sin(a * 1.6 + k) * 1.4
-  const horse = (y: number, k: number) => (
-    <g key={y} transform={`translate(0 ${gallop(k).toFixed(2)})`}>
-      {[0, 1].map((l) => <Line key={l} p={[[34 + l * 12, y + 2.5, 12], [34 + l * 12 + Math.sin(a * 1.6 + k + l * 2) * 3, y + 2.5, 0.5]]} tone="edge" />)}
-      <Box x={30} y={y} z={11} w={20} d={5} h={7} tone="edge" />
-      <Box x={47} y={y + 0.5} z={16} w={4} d={4} h={9} tone="edge" />
-      <Box x={48} y={y + 0.5} z={23} w={8} d={4} h={4} tone="edge" />
-      <Line p={[[30, y + 2.5, 17], [25, y + 2.5, 13 + gallop(k + 1)]]} tone="mid" />
-    </g>
-  )
+  useAnimationFrame((_, dt) => { speed.current += ((hover ? 2.4 : 1) - speed.current) * 0.06; setA((v) => v + dt * 0.0006 * speed.current) })
+  const CX = 30, CY = 20, R = 14
+  /* the four kinds of work riding the turntable, drawn back to front */
+  const work = [0, 1, 2, 3].map((k) => { const t = a + (k * Math.PI) / 2; return { k, x: CX + Math.cos(t) * R, y: CY + Math.sin(t) * R } }).sort((p, q) => p.x + p.y - (q.x + q.y))
+  const piece = (k: number, x: number, y: number) => {
+    const z = 4
+    if (k === 0) return <g key={k}><Box x={x - 2} y={y - 1} z={z} w={4} d={2} h={9} tone="edge" /><Line p={[[x - 1, y - 1, z + 7], [x + 1, y - 1, z + 7]]} tone="mid" /><Line p={[[x - 1.2, y - 1, z + 2], [x + 1.2, y - 1, z + 2], [x + 1.2, y - 1, z + 4], [x - 1.2, y - 1, z + 4]]} close tone="accent" fill={tint(25)} /></g>
+    if (k === 1) return <g key={k}><Box x={x - 5} y={y - 1} z={z} w={10} d={2} h={7} tone="edge" /><Line p={[[x - 5, y - 1, z + 5.6], [x + 5, y - 1, z + 5.6]]} tone="mid" /><Line p={[[x - 3, y - 1, z + 3.6], [x + 2, y - 1, z + 3.6]]} tone="mid" /><Line p={[[x - 3, y - 1, z + 1.2], [x, y - 1, z + 1.2], [x, y - 1, z + 2.4], [x - 3, y - 1, z + 2.4]]} close tone="accent" fill={tint(30)} /></g>
+    if (k === 2) return <g key={k}><Box x={x - 3} y={y - 3} z={z} w={6} d={6} h={6} tone="accent" top={tint(35)} side={tint(10)} /></g>
+    return <g key={k}><Box x={x - 4.5} y={y - 0.8} z={z} w={9} d={1.6} h={5.5} tone="edge" />{[0, 1, 2].map((i) => <Line key={i} p={[[x - 3.5, y - 0.8, z + 1 + i * 1.3], [x - 3.5 + 1.5 + i * 1.5, y - 0.8, z + 1 + i * 1.3]]} tone="mid" />)}</g>
+  }
+  const belt = (k: number) => ((a * 9 + k * 14) % 42)
+  const tick = (Math.floor(a * 2) % 4)
   return (
-    <F label="A charioteer driving a two-horse chariot at full gallop" ratio={16 / 9} {...p}>
-      <Plane x={-26} y={-6} w={92} d={34} tone="lo" />
-      {[0, 1, 2].map((k) => <Line key={k} p={[[-30 - ((a * 8 + k * 9) % 26), 4 + k * 8, 0.2], [-24 - ((a * 8 + k * 9) % 26), 4 + k * 8, 0.2]]} tone="lo" />)}
-      {/* far wheel, body, near wheel */}
-      <Line p={ring(-6, 0, 9, 9, 'y')} close tone="edge" fill="none" />{spokes(0)}
-      {horse(1, 0)}
-      <Box x={-14} y={1} z={8} w={16} d={18} h={7} tone="edge" />
-      <Line p={[[2, 10, 10], [30, 10, 12]]} tone="edge" />
-      <Cylinder x={-6} y={10} z={15} r={3.2} h={10} tone="edge" />
-      <Line p={ring(-6, 10, 29, 2.8, 'x', 20)} close tone="edge" />
-      {horse(14, 1.7)}
-      <Line p={ring(-6, 20, 9, 9, 'y')} close tone="edge" fill="var(--hairline-plate)" />{spokes(20)}
-      <Line p={[[-6, 20, 9], [-6, 20, 9]]} tone="edge" />
-      {/* reins */}
-      <Line p={[[-4, 10, 23], [20, 6, 24], [50, 3, 25]]} tone="accent" />
-      <Line p={[[-4, 10, 23], [22, 14, 24], [50, 16, 25]]} tone="accent" />
+    <F label="An always-on design engine: requests drop into an inbox, a turntable keeps brand, site, product and deck work turning around a 48-hour hub, and finished work rides out on a belt" ratio={16 / 9} {...p}>
+      <Plane x={-20} y={-4} w={104} d={46} tone="lo" />
+      {/* inbox tray, with requests dropping in */}
+      <Box x={-16} y={4} w={14} d={12} h={3} tone="edge" />
+      <Plane x={-15} y={5} z={3.1} w={12} d={10} tone="mid" />
+      {[0, 1].map((k) => (
+        <motion.g key={k} animate={{ y: [-12, -12, 0, 0], opacity: [0, 1, 1, 0] }} transition={{ ...loop(3, k * 1.5), times: [0, 0.15, 0.55, 1] }}>
+          <Line p={[[-13, 7, 4], [-5, 7, 4], [-5, 13, 4], [-13, 13, 4]]} close tone={k ? 'mid' : 'accent'} fill={k ? undefined : tint(22)} />
+          <Line p={[[-12, 9, 4], [-7, 9, 4]]} tone="lo" />
+        </motion.g>
+      ))}
+      <Line p={[[-2, 10, 2], [CX - R - 4, CY - 4, 2]]} tone="lo" dash="2 3" />
+      {/* turntable: base, rotating rim marks */}
+      <Cylinder x={CX} y={CY} r={R + 5} h={2} tone="edge" />
+      <Cylinder x={CX} y={CY} z={2} r={R + 4} h={1.5} tone="mid" />
+      {Array.from({ length: 12 }, (_, i) => { const t = a + (i * Math.PI) / 6; return <Line key={i} p={[[CX + Math.cos(t) * (R + 2.5), CY + Math.sin(t) * (R + 2.5), 3.6], [CX + Math.cos(t) * (R + 3.8), CY + Math.sin(t) * (R + 3.8), 3.6]]} tone="lo" /> })}
+      <Line p={ring(CX, CY, 3.6, R, 'z')} close tone="lo" dash="1.5 2.5" />
+      {/* pieces behind the hub, the hub, then pieces in front */}
+      {work.filter((w) => w.x + w.y < CX + CY).map((w) => piece(w.k, w.x, w.y))}
+      <Cylinder x={CX} y={CY} z={3.5} r={3.6} h={14} tone="edge" />
+      <Cylinder x={CX} y={CY} z={17.5} r={6.5} h={2} tone="edge" top={tint(18)} />
+      {[0, 1, 2, 3].map((i) => <Line key={i} p={ring(CX, CY, 19.6, 5.2, 'z', 36).slice(i * 9, i * 9 + 8)} tone={i === tick ? 'accent' : 'lo'} />)}
+      {/* the hub is a clock: one turn every 48 hours, sped way up */}
+      <Line p={[[CX, CY, 19.6], [CX + Math.cos(a * 3) * 4.4, CY + Math.sin(a * 3) * 4.4, 19.6]]} tone="edge" />
+      <Line p={[[CX, CY, 19.6], [CX + Math.cos(a * 0.25) * 3, CY + Math.sin(a * 0.25) * 3, 19.6]]} tone="accent" />
+      <motion.g animate={{ opacity: [0.4, 1, 0.4] }} transition={loop(1.6)}><Ring c={[CX, CY, 19.6]} r={0.9} tone="accent" fill={tint(60)} /></motion.g>
+      {/* orbit of the 48h cadence */}
+      <Line p={ring(CX, CY, 24, R + 2, 'z', 48)} close tone="lo" dash="2 4" fill="none" />
+      {(() => { const t = a * 1.5; const [x, y] = sp([CX + Math.cos(t) * (R + 2), CY + Math.sin(t) * (R + 2), 24]); return <circle cx={x} cy={y} r={1.6} fill="var(--accent, var(--orange))" /> })()}
+      {work.filter((w) => w.x + w.y >= CX + CY).map((w) => piece(w.k, w.x, w.y))}
+      {/* out belt: finished work rides off to the right */}
+      <Box x={52} y={30} w={34} d={8} h={2} tone="edge" />
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => <Line key={i} p={[[54 + ((i * 5 + a * 9) % 32), 30, 2], [54 + ((i * 5 + a * 9) % 32), 38, 2]]} tone="lo" />)}
+      {[0, 1, 2].map((k) => { const x = 52 + belt(k); return x < 84 ? <Box key={k} x={x} y={32} z={2} w={4} d={4} h={3} tone={k === 0 ? 'accent' : 'mid'} top={k === 0 ? tint(30) : undefined} /> : null })}
+      <Line p={[[CX + R + 4, CY + 6, 2], [52, 34, 2]]} tone="lo" dash="2 3" />
+      {/* the shipped stack */}
+      {[0, 1, 2].map((k) => <Box key={k} x={88} y={30} z={k * 2} w={8} d={8} h={2} tone={k === 2 ? 'accent' : 'edge'} top={k === 2 ? tint(25) : undefined} />)}
     </F>
   )
 }

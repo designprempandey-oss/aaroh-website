@@ -15,6 +15,8 @@ export const MAT = {
   teal: { bg: '#0A5A66', ink: '#B4ECF2' },
   slate: { bg: '#2F3B4C', ink: '#D5E0EE' },
   ink: { bg: '#151515', ink: '#D4D4D4' },
+  night: { bg: '#141414', ink: '#8F8F8F' },
+  fog: { bg: '#E7E7E5', ink: '#6E6E6E' },
 } as const
 export type MatTone = keyof typeof MAT
 

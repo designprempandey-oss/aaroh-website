@@ -1,7 +1,7 @@
 import * as React from 'react'
-import { motion, useMotionValue, useTransform, type MotionValue } from 'motion/react'
+import { motion, AnimatePresence, useMotionValue, useTransform, type MotionValue } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Tag01Icon, BalanceScaleIcon, Money03Icon, Clock01Icon, Layers01Icon, Search01Icon, Shield01Icon, UserIcon, Building03Icon, UserAccountIcon, Cancel01Icon } from '@hugeicons/core-free-icons'
+import { Tag01Icon, Mail01Icon, NewTwitterIcon, Calendar03Icon, BalanceScaleIcon, Money03Icon, Clock01Icon, Layers01Icon, Search01Icon, Shield01Icon, UserIcon, Building03Icon, UserAccountIcon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { Aakar, Arambh, Shilpa, Sarathi } from '@/components/figures'
 import { pricing, compare } from '@/content'
 import { Rail, SectionHead, Reveal, RevealItem, Check, Logo, Arrow } from '@/components/primitives'
@@ -20,7 +20,7 @@ const ACCENT = ['var(--blue)', 'var(--red)', 'var(--green)', 'var(--orange)']
 const IDS = ['AA-035', 'AA-045', 'AA-060', 'AA-500']
 const LEVEL = [1, 2, 3, 3]
 const STRAP = 110
-/* the running offer: OFF percent off every plan (0 = none) */
+/* the offer: OFF percent off every plan, applied only while the toggle is on */
 const OFF = pricing.offer.off
 const usd = (n: number) => '$' + n.toLocaleString('en-US')
 /* hold-to-book washes, one per plan: Aakar blue, Arambh red, Shilpa green, Sarathi orange */
@@ -97,7 +97,7 @@ export function bookCall(plan?: string) {
   navigate('/book')
 }
 
-function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
+function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; off: number }) {
   const { dark } = useTheme()
   const base = [2.2, -1, 1, -2.2][i]
   const { card, strap, hold, phase } = useBadge(base, i * 900, () => { sfx('success'); bookCall(p.sk) })
@@ -136,7 +136,7 @@ function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
           <div className="flex items-end justify-between gap-2 px-1">
             <div className="min-w-0">
               <b className="block font-serif text-[27px] font-semibold italic leading-none tracking-[-0.03em]" style={{ color: ACCENT[i] }}>{p.sk}</b>
-              <span className={cn('mt-1 block text-[12px]', soft)}>“{p.meaning}” · {p.name}</span>
+              <span className={cn('mt-1 block text-[12px]', soft)}>{p.name}</span>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>CLEARANCE · L{LEVEL[i]}</span>
@@ -146,8 +146,14 @@ function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
           <div className="flex items-end justify-between border-t border-dashed px-1 pt-3" style={{ borderColor: line }}>
             <div>
               <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>{p.from ? 'FEE · FROM' : 'note' in p ? `FEE · ${(p as { note: string }).note.toUpperCase()}` : 'FEE'}</span>
-              {OFF > 0 && <p className={cn('mt-0.5 text-[12px] tabular-nums line-through decoration-1', soft)}>{usd(p.price)}{p.per}</p>}
-              <p className="text-[28px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{usd(Math.round(p.price * (1 - OFF / 100)))}<span className={cn('text-[13px] font-normal', soft)}>{p.per}</span></p>
+              {/* the old price keeps its line either way, so nothing jumps when the offer flips */}
+              <p className={cn('mt-0.5 h-[16px] text-[12px] tabular-nums line-through decoration-1 transition-opacity duration-300', soft, off ? 'opacity-100' : 'opacity-0')} aria-hidden={!off}>{usd(p.price)}{p.per}</p>
+              <p className="flex text-[28px] font-semibold leading-none tracking-[-0.05em] tabular-nums">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span key={off} initial={{ y: '60%', opacity: 0, filter: 'blur(3px)' }} animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }} exit={{ y: '-60%', opacity: 0, filter: 'blur(3px)' }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} style={{ color: off ? 'var(--orange)' : undefined }}>{usd(Math.round(p.price * (1 - off / 100)))}</motion.span>
+                </AnimatePresence>
+                <span className={cn('self-end text-[13px] font-normal tracking-normal', soft)}>{p.per}</span>
+              </p>
             </div>
             <div className="text-right">
               <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>TIMELINE</span>
@@ -157,6 +163,13 @@ function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
           <ul className="flex flex-col gap-1.5 px-1">
             {p.items.map((it) => <li key={it} className="flex items-start gap-2 text-[12.5px] leading-snug text-black/75"><Check className="mt-[2px] shrink-0" />{it}</li>)}
           </ul>
+          {/* the guarantees that come with this plan */}
+          <div className="rounded-[12px] border border-dashed px-3 py-2.5" style={{ borderColor: ACCENT[i], background: `color-mix(in oklab, ${ACCENT[i]} 6%, #fff)` }}>
+            <span className="flex items-center gap-1.5 text-[8.5px] font-semibold tracking-[1.4px]" style={{ color: ACCENT[i] }}><HugeiconsIcon icon={Shield01Icon} size={11} strokeWidth={2} />GUARANTEED</span>
+            <ul className="mt-1.5 flex flex-col gap-1">
+              {p.perks.map((g) => <li key={g} className="text-[12px] leading-snug text-black/75">{g}</li>)}
+            </ul>
+          </div>
           <div aria-hidden="true" className="flex h-6 items-end gap-[2px] px-1 opacity-60">
             {Array.from({ length: 40 }, (_, k) => <i key={k} className="bg-black" style={{ width: (k * 7) % 5 === 0 ? 3 : 1, height: '100%' }} />)}
           </div>
@@ -200,22 +213,50 @@ function HoldWash({ hold, phase, i, sk }: { hold: MotionValue<number>; phase: 0 
   )
 }
 
+/* The Black Friday ticket: a small orange mat with a switch. Off by default;
+   switch it on and every price below drops by the offer. */
+function OfferToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  return (
+    <Mat tone="orange" unit={8} rulers={false} arcs="none" ariaHidden={false} className="mx-auto mt-7 w-fit max-w-full rounded-[14px] shadow-[0_12px_26px_-16px_rgb(255_86_0/.7)]">
+      <button type="button" role="switch" aria-checked={on} onClick={() => { set(!on); sfx('tap') }} className="flex items-center gap-3 py-2 pl-2.5 pr-3 text-left text-white">
+        <span className="rounded-[7px] bg-[#F6F1EB] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.08em] text-[#FF5600] shadow-[0_2px_6px_-2px_rgb(20_10_5/.35)]">{pricing.offer.name.toUpperCase()}</span>
+        <span className="text-[13.5px]"><b className="font-semibold">{OFF}% off</b> <span className="text-[#FFE1CF]">{on ? 'applied to every plan' : 'switch on to apply'}</span></span>
+        <span className={cn('relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200', on ? 'bg-[#F6F1EB]' : 'bg-black/25')} style={{ boxShadow: 'inset 0 1px 2px rgb(0 0 0 / .3)' }}>
+          <motion.span className={cn('absolute top-[3px] size-4 rounded-full shadow-[0_1px_3px_rgb(0_0_0/.35)]', on ? 'bg-[#FF5600]' : 'bg-white')} animate={{ left: on ? 19 : 3 }} transition={{ type: 'spring', duration: 0.3, bounce: 0.2 }} />
+        </span>
+      </button>
+    </Mat>
+  )
+}
+
+/* For anyone who doesn't see their fit in the four badges. */
+function TalkToUs() {
+  const t = pricing.talk
+  const chip = 'inline-flex h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-[13.5px] font-medium text-ink-2 shadow-[var(--shadow)] transition-colors duration-200 hover:text-ink'
+  return (
+    <div className="mx-auto mt-16 flex max-w-[1160px] flex-col items-center justify-between gap-5 rounded-[20px] border border-dashed border-line bg-paper-2/60 px-6 py-6 text-center md:mt-20 md:flex-row md:text-left">
+      <div>
+        <p className="text-[19px] font-semibold tracking-[-0.03em]">{t.title}</p>
+        <p className="mt-1 max-w-[52ch] text-[14.5px] text-muted">{t.body}</p>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button type="button" onClick={() => bookCall()} className={cn(chip, 'border-transparent bg-orange text-white hover:bg-[#ff6a1f] hover:text-white')}><HugeiconsIcon icon={Calendar03Icon} size={16} />Talk with us</button>
+        <a href={`mailto:${t.email}`} className={chip}><HugeiconsIcon icon={Mail01Icon} size={16} />Email us</a>
+        <a href={t.x} target="_blank" rel="noreferrer" className={chip}><HugeiconsIcon icon={NewTwitterIcon} size={15} />Message on X</a>
+      </div>
+    </div>
+  )
+}
+
 export function Pricing() {
   const { dark } = useTheme()
+  const [bf, setBf] = React.useState(false)
   const METAL = dark ? GUNMETAL : SILVER
   return (
     <>
       <Rail id="pricing" lazy={false} className="z-20" inner="px-5 pb-16 pt-16 md:px-6 md:pb-24 md:pt-24">
         <SectionHead label={pricing.eyebrow} icon={<HugeiconsIcon icon={Tag01Icon} size={16} />} title={pricing.title} sub={pricing.sub} />
-        {OFF > 0 && (
-          <Mat tone="orange" unit={10} rulers={false} arcs="none" ariaHidden={false} className="mx-auto mt-8 w-fit max-w-full rounded-[16px] shadow-[0_14px_30px_-16px_rgb(255_86_0/.7)]">
-            <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-5 py-3 text-center text-[#FFE1CF]">
-              <span className="rounded-[8px] bg-[#F6F1EB] px-2.5 py-1 text-[12px] font-semibold tracking-[0.08em] text-[#FF5600] shadow-[0_3px_8px_-2px_rgb(20_10_5/.35)]">{pricing.offer.name.toUpperCase()}</span>
-              <span className="text-[15px] text-white"><b className="text-[22px] font-semibold tracking-[-0.03em]">{OFF}% off</b> every plan</span>
-              <span className="text-[12.5px]">Prices below already include it</span>
-            </p>
-          </Mat>
-        )}
+        {OFF > 0 && <OfferToggle on={bf} set={setBf} />}
         {/* phones: one row that scrolls sideways (pull a badge by its strap); desktop: the full rail */}
         <p className="mt-6 text-center text-[13px] text-muted md:hidden">Swipe for all four · pull a strap down and hold to book</p>
         <div className="-mx-5 mt-6 overflow-x-auto overscroll-x-contain px-5 pb-[110px] [scrollbar-width:none] max-md:-mb-[96px] max-md:snap-x max-md:snap-mandatory md:mx-auto md:mt-12 md:max-w-[1160px] md:overflow-visible md:px-0 md:pb-0">
@@ -225,10 +266,11 @@ export function Pricing() {
             <span aria-hidden="true" className="absolute -top-1 left-4 z-10 size-5 rounded-full" style={{ background: METAL, boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
             <span aria-hidden="true" className="absolute -top-1 right-4 z-10 size-5 rounded-full" style={{ background: METAL, boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
             <div className="relative flex items-start gap-5 px-8 pt-1.5 max-md:[zoom:.68] md:flex-wrap md:justify-center md:gap-x-8 md:gap-y-12 md:px-0" style={{ perspective: 1200 }}>
-              {pricing.plans.map((p, i) => <Badge key={p.sk} p={p} i={i} />)}
+              {pricing.plans.map((p, i) => <Badge key={p.sk} p={p} i={i} off={bf ? OFF : 0} />)}
             </div>
           </div>
         </div>
+        <TalkToUs />
       </Rail>
       <Compare />
     </>
