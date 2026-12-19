@@ -1,6 +1,6 @@
 import { href } from '@/lib/route'
 
-/* Swipe files: every shot, loop and experiment on the infinite canvas.
+/* Playground: every shot, loop and experiment on the infinite canvas.
    Generated from the uploaded Works folder (encoded into public/media). */
 export type SwipeKind = 'Landing pages' | 'Product UI' | 'App design' | 'Branding' | 'Social'
 export type Swipe = { src: string; poster?: string; video: boolean; w: number; h: number; kind: SwipeKind; title: string }

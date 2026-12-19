@@ -15,7 +15,7 @@ const SERVICES = [
   { icon: PresentationBarChart01Icon, title: 'Launch & sales assets', body: 'Decks, App Store, launch kits', href: '#services' },
   { icon: AiMagicIcon, title: 'AI-ready design systems', body: 'Tokens your AI tools can build from', href: '#services' },
 ]
-const LINKS = [{ label: 'Work', href: '#work' }, { label: 'Swipe files', href: '/swipe-files' }, { label: 'Process', href: '#process' }, { label: 'Pricing', href: '#pricing' }]
+const LINKS = [{ label: 'Work', href: '#work' }, { label: 'Playground', href: '/playground' }, { label: 'Process', href: '#process' }, { label: 'Pricing', href: '#pricing' }]
 
 export function Nav() {
   const [scrolled, setScrolled] = React.useState(false)

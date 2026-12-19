@@ -109,12 +109,14 @@ export const pricing = {
   title: ['Clear prices.', 'Pick where you are.'],
   sub: 'Fixed scope and price, agreed before we start. Add only what you need.',
   plans: [
-    { sk: 'Aakar', meaning: 'form', name: 'Brand Sprint', for: 'For founders who’ve outgrown their first logo.', price: '$3,500', per: '', time: '1 week', items: ['Positioning session', 'Logo & wordmark', 'Colour & type system', 'Brand guidelines', 'AI-ready brand kit'], featured: false },
-    { sk: 'Arambh', meaning: 'beginning', name: 'Launch Site', for: 'For a launch, a raise, or a site you’ve outgrown.', price: '$4,500', per: '', time: '1–2 weeks', items: ['Conversion copywriting', 'Up to 8 sections', 'Built in Framer, with CMS', 'SEO & analytics', '30 days of changes'], featured: false },
-    { sk: 'Shilpa', meaning: 'craft', name: 'Product Sprint', for: 'For MVPs, core flows and redesigns users finish.', price: '$6,000', per: '', time: '2–3 weeks', items: ['UX audit', 'Core flows, up to 12 screens', 'Component starter', 'Clickable prototype', 'Dev-ready handoff'], featured: false },
-    { sk: 'Sarathi', meaning: 'charioteer', name: 'Design Partner', for: 'We steer design while you lead the company.', price: '$5,000', per: '/mo', time: 'Monthly · pause anytime', items: ['Brand, site & product', 'Decks & App Store', 'Private Slack', 'Updates every 48h', 'Week-one refund'], featured: true },
+    { sk: 'Aakar', meaning: 'form', name: 'Brand Sprint', for: 'For founders who’ve outgrown their first logo.', price: 3000, from: false, per: '', time: '1 week', items: ['Positioning session', 'Logo & wordmark', 'Colour & type system', 'Brand guidelines', 'AI-ready brand kit'], featured: false },
+    { sk: 'Arambh', meaning: 'beginning', name: 'Launch Site', for: 'For a launch, a raise, or a site you’ve outgrown.', price: 2500, from: false, per: '', time: '1–2 weeks', items: ['Conversion copywriting', 'Up to 8 sections', 'Built in Framer, with CMS', 'SEO & analytics', '30 days of changes'], featured: false },
+    { sk: 'Shilpa', meaning: 'craft', name: 'Product Sprint', for: 'For MVPs, core flows and redesigns users finish. Priced on scope.', price: 5000, from: true, per: '', time: '2–3 weeks', items: ['UX audit', 'Core flows, up to 12 screens', 'Component starter', 'Clickable prototype', 'Dev-ready handoff'], featured: false },
+    { sk: 'Sarathi', meaning: 'charioteer', name: 'Design Partner', for: 'We steer design while you lead the company.', price: 3000, from: false, per: '/mo', note: 'Founding rate', time: 'Monthly · pause anytime', items: ['Brand, site & product', 'Decks & App Store', 'Private Slack', 'Updates every 48h', 'Week-one refund'], featured: true },
   ],
   details: 'See details',
+  /* the offer: a share off every plan; set off to 0 to end it */
+  offer: { name: 'Black Friday', off: 15 },
 }
 
 export const guarantee = {

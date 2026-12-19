@@ -4,7 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { WorkflowSquare03Icon } from '@hugeicons/core-free-icons'
 import { process } from '@/content'
 import { Rail, SectionHead } from '@/components/primitives'
-import { SCENES } from '@/components/processScenes'
+import { MAT_SCENES as SCENES } from '@/components/processMats'
 import { cn } from '@/lib/utils'
 import { accordion } from '@/lib/motion'
 
@@ -57,7 +57,7 @@ function Steps() {
       </ol>
       <div className="relative aspect-[600/360] overflow-hidden rounded-[22px] border border-line bg-paper-2" style={plate}>
         <AnimatePresence mode="wait">
-          <motion.div key={k} className="absolute inset-0 p-2 md:p-3" initial={{ opacity: 0, filter: 'blur(8px)', scale: 0.985 }} animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }} exit={{ opacity: 0, filter: 'blur(8px)', scale: 1.01 }} transition={{ duration: 0.45 }}>
+          <motion.div key={k} className="absolute inset-0 rounded-[21px]" initial={{ opacity: 0, filter: 'blur(8px)', scale: 0.985 }} animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }} exit={{ opacity: 0, filter: 'blur(8px)', scale: 1.01 }} transition={{ duration: 0.45 }}>
             <Scene />
           </motion.div>
         </AnimatePresence>

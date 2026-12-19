@@ -6,7 +6,7 @@ import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 import { backdrop, EASE_OUT, D } from '@/lib/motion'
 
-/* Swipe files: an infinite canvas of shots, loops and experiments you can
+/* Playground: an infinite canvas of shots, loops and experiments you can
    pan in every direction. Every card is the same width and as tall as its
    picture. The wall is one tile of columns, wrapped in both directions, with
    exactly one element per item (so it stays light and leaves instantly).
@@ -146,7 +146,7 @@ export function Playground() {
   const cam = React.useRef({ x: 0, y: 0, vx: -0.7, vy: -0.9, drag: false, idle: 0, s: 1, kx: 0, ky: 0, paused: false })
 
   React.useEffect(() => {
-    document.title = 'Swipe files · Aaroh'
+    document.title = 'Playground · Aaroh'
     const root = document.documentElement, prev = root.style.overflow
     root.style.overflow = 'hidden'
     const on = () => setSize({ w: window.innerWidth, h: window.innerHeight }); window.addEventListener('resize', on)
@@ -257,7 +257,7 @@ export function Playground() {
 
   return (
     <main className="fixed inset-0 z-0 overflow-hidden bg-paper">
-      <div ref={stage} className="absolute inset-0 cursor-default touch-none select-none" aria-label="Swipe files: drag to look around">
+      <div ref={stage} className="absolute inset-0 cursor-default touch-none select-none" aria-label="Playground: drag to look around">
         <div ref={wall} className="absolute inset-0 origin-center will-change-transform [perspective:1000px] [transform-style:preserve-3d]">
           {L.items.map((p, i) => {
             const d = Math.hypot(p.x - cx, p.y - cy)

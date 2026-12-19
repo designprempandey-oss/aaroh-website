@@ -6,6 +6,7 @@ import { Aakar, Arambh, Shilpa, Sarathi } from '@/components/figures'
 import { pricing, compare } from '@/content'
 import { Rail, SectionHead, Reveal, RevealItem, Check, Logo, Arrow } from '@/components/primitives'
 import { useTheme } from '@/lib/theme'
+import { Mat } from '@/components/Mat'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 import { navigate } from '@/lib/route'
@@ -19,6 +20,9 @@ const ACCENT = ['var(--blue)', 'var(--red)', 'var(--green)', 'var(--orange)']
 const IDS = ['AA-035', 'AA-045', 'AA-060', 'AA-500']
 const LEVEL = [1, 2, 3, 3]
 const STRAP = 110
+/* the running offer: OFF percent off every plan (0 = none) */
+const OFF = pricing.offer.off
+const usd = (n: number) => '$' + n.toLocaleString('en-US')
 /* hold-to-book washes, one per plan: Aakar blue, Arambh red, Shilpa green, Sarathi orange */
 const WASH = [
   'linear-gradient(to top, oklch(62% 0.19 245), oklch(72% 0.15 235) 60%, transparent)',
@@ -141,8 +145,9 @@ function Badge({ p, i }: { p: (typeof pricing.plans)[number]; i: number }) {
           </div>
           <div className="flex items-end justify-between border-t border-dashed px-1 pt-3" style={{ borderColor: line }}>
             <div>
-              <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>FEE</span>
-              <p className="text-[28px] font-semibold leading-none tracking-[-0.05em]">{p.price}<span className={cn('text-[13px] font-normal', soft)}>{p.per}</span></p>
+              <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>{p.from ? 'FEE · FROM' : 'note' in p ? `FEE · ${(p as { note: string }).note.toUpperCase()}` : 'FEE'}</span>
+              {OFF > 0 && <p className={cn('mt-0.5 text-[12px] tabular-nums line-through decoration-1', soft)}>{usd(p.price)}{p.per}</p>}
+              <p className="text-[28px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{usd(Math.round(p.price * (1 - OFF / 100)))}<span className={cn('text-[13px] font-normal', soft)}>{p.per}</span></p>
             </div>
             <div className="text-right">
               <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>TIMELINE</span>
@@ -202,6 +207,15 @@ export function Pricing() {
     <>
       <Rail id="pricing" lazy={false} className="z-20" inner="px-5 pb-16 pt-16 md:px-6 md:pb-24 md:pt-24">
         <SectionHead label={pricing.eyebrow} icon={<HugeiconsIcon icon={Tag01Icon} size={16} />} title={pricing.title} sub={pricing.sub} />
+        {OFF > 0 && (
+          <Mat tone="orange" unit={10} rulers={false} arcs="none" ariaHidden={false} className="mx-auto mt-8 w-fit max-w-full rounded-[16px] shadow-[0_14px_30px_-16px_rgb(255_86_0/.7)]">
+            <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-5 py-3 text-center text-[#FFE1CF]">
+              <span className="rounded-[8px] bg-[#F6F1EB] px-2.5 py-1 text-[12px] font-semibold tracking-[0.08em] text-[#FF5600] shadow-[0_3px_8px_-2px_rgb(20_10_5/.35)]">{pricing.offer.name.toUpperCase()}</span>
+              <span className="text-[15px] text-white"><b className="text-[22px] font-semibold tracking-[-0.03em]">{OFF}% off</b> every plan</span>
+              <span className="text-[12.5px]">Prices below already include it</span>
+            </p>
+          </Mat>
+        )}
         {/* phones: one row that scrolls sideways (pull a badge by its strap); desktop: the full rail */}
         <p className="mt-6 text-center text-[13px] text-muted md:hidden">Swipe for all four · pull a strap down and hold to book</p>
         <div className="-mx-5 mt-6 overflow-x-auto overscroll-x-contain px-5 pb-[110px] [scrollbar-width:none] max-md:-mb-[96px] max-md:snap-x max-md:snap-mandatory md:mx-auto md:mt-12 md:max-w-[1160px] md:overflow-visible md:px-0 md:pb-0">

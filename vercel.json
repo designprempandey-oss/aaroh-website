@@ -1,4 +1,5 @@
 {
+  "redirects": [{ "source": "/swipe-files", "destination": "/playground", "permanent": true }],
   "rewrites": [
     { "source": "/factor-redesign", "destination": "https://aaroh-factor-redesign.vercel.app/factor-redesign" },
     { "source": "/factor-redesign/:path*", "destination": "https://aaroh-factor-redesign.vercel.app/factor-redesign/:path*" },

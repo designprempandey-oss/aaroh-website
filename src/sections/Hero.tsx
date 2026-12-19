@@ -265,7 +265,7 @@ function LogoItem({ l }: { l: (typeof LOGOS)[number] }) {
   const [on, setOn] = React.useState(false)
   return (
     <div onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} className="relative flex h-[92px] w-[180px] shrink-0 flex-col items-center justify-center md:w-[220px]" role="img" aria-label={l.did ? `${l.n}: ${l.did}` : l.n}>
-      <motion.span animate={{ y: on && l.did ? -9 : 0, scale: on ? 1.08 : 1, opacity: on ? 1 : 0.7 }} transition={silk} className="flex items-center justify-center invert dark:invert-0 [zoom:1.25] md:[zoom:1.4]" style={{ fontFamily: 'var(--font-sans)', filter: on ? 'brightness(1.25)' : undefined }}>{l.el}</motion.span>
+      <motion.span animate={{ y: on && l.did ? -9 : 0, scale: on ? 1.08 : 1, opacity: on ? 1 : 0.7 }} transition={silk} className="flex items-center justify-center invert dark:invert-0 [zoom:1.25] md:[zoom:1.4]" style={{ fontFamily: 'var(--font-sans)' }}>{l.el}</motion.span>
       {l.did && <motion.span initial={false} animate={{ opacity: on ? 1 : 0, y: on ? 0 : 6 }} transition={silk} className="absolute bottom-2.5 whitespace-nowrap text-[12px] text-muted">{l.did}</motion.span>}
     </div>
   )

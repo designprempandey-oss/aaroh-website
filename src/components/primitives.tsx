@@ -213,7 +213,7 @@ export const AButton = React.forwardRef<HTMLElement, {
     call && !href
       ? <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={routeHref('/book')} onClick={toBook} {...props}>{inner}{children}</motion.a>
       : href ? <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={href} target="_blank" rel="noopener" {...props}>{inner}{children}</motion.a>
-      : <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={routeHref('/swipe-files')} {...props}>{inner}{children}</motion.a>
+      : <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={routeHref('/playground')} {...props}>{inner}{children}</motion.a>
   )
 })
 
