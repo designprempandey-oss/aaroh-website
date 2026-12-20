@@ -247,32 +247,12 @@ function CtaBoard() {
 }
 
 
-/* Flat matte shapes cut from paper and ink, lying on the CTA mat. Sized in
-   vw and placed in %, so they grow, shrink and step aside with the screen. */
-function CtaShapes() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[5]">
-      {/* paper quarter circle in the corner */}
-      <svg viewBox="0 0 100 100" className="absolute -left-[2%] -top-[2%] w-[clamp(90px,13vw,200px)]"><path d="M0 0H100A100 100 0 0 1 0 100Z" fill="#F6F1EB" /></svg>
-      {/* ink ring */}
-      <svg viewBox="0 0 100 100" className="absolute -bottom-[3%] -left-[1.5%] w-[clamp(70px,7vw,120px)]"><circle cx="50" cy="50" r="38" fill="none" stroke="#151515" strokeWidth="18" /></svg>
-      {/* deep orange half disc */}
-      <svg viewBox="0 0 100 50" className="absolute bottom-0 left-[30%] w-[clamp(110px,14vw,230px)]"><path d="M0 50A50 50 0 0 1 100 50Z" fill="#D94800" /></svg>
-      {/* paper triangle */}
-      <svg viewBox="0 0 100 90" className="absolute right-[3%] top-[6%] hidden w-[clamp(50px,5vw,90px)] md:block"><path d="M50 0L100 90H0Z" fill="#F6F1EB" /></svg>
-      {/* ink square, tilted */}
-      <svg viewBox="0 0 100 100" className="absolute -bottom-[3%] right-[6%] hidden w-[clamp(60px,6vw,110px)] rotate-12 md:block"><rect width="100" height="100" fill="#151515" /><rect x="30" y="30" width="40" height="40" fill="#FF5600" /></svg>
-      {/* deep orange bars */}
-      <svg viewBox="0 0 100 40" className="absolute left-[38%] top-[7%] hidden w-[clamp(60px,6vw,110px)] lg:block"><rect width="100" height="12" fill="#D94800" /><rect y="20" width="64" height="12" fill="#D94800" /></svg>
-    </div>
-  )
-}
-
 export function FinalCta() {
   const { pageDark } = useTheme()
   const [revealed, setRevealed] = React.useState(false)
   const [plan, setPlan] = React.useState<string | undefined>()
   const btn = React.useRef<HTMLSpanElement>(null)
+  const copy = React.useRef<HTMLDivElement>(null)
   /* warm the sweep's code and the calendar once the CTA is near, so the press turns at once */
   const near = useInView(btn, { once: true, margin: '600px 0px' })
   React.useEffect(() => { if (near) { import('@/components/liquid-glass/glass-sweep'); loadCal() } }, [near])
@@ -292,13 +272,12 @@ export function FinalCta() {
 
   const front = (
     <div className="relative isolate grid items-center gap-10 overflow-hidden px-11 py-16 md:min-h-[660px] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:px-14 md:py-16">
-      {/* the whole CTA sits on the orange cutting mat: flat, its grid re-ruled to whatever size the screen is */}
-      <Mat tone="orange" flat arcs="tr" unit={16} className="absolute inset-0 -z-10" />
-      <CtaShapes />
-      <div className="relative z-[2] flex flex-col items-start">
+      {/* the whole CTA sits on the orange cutting mat: a quiet grid, re-ruled to the screen, with a clear space cut around the copy and slow drifting shadows */}
+      <Mat tone="orange" flat drift strength={0.45} arcs="tr" unit={16} clearOf={copy} className="absolute inset-0 -z-10" />
+      <div ref={copy} className="relative z-[2] flex flex-col items-start">
         <span className="inline-flex h-8 items-center gap-2 rounded-full border border-line bg-paper px-3 text-[13px] text-ink-2 shadow-[var(--shadow)]"><span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-green opacity-60" /><span className="relative size-2 rounded-full bg-green" /></span>Taking 2 new projects this month</span>
         <h2 className="mt-6 max-w-[14ch] text-[clamp(34px,4.4vw,58px)] font-semibold leading-[1.02] tracking-[-0.05em] text-balance text-white">
-          {finalCta.title[0]} <span className="hl !text-[#151515]">{finalCta.title[1]}</span>
+          {finalCta.title[0]} <span className="hl !text-white">{finalCta.title[1]}</span>
         </h2>
         <p className="mt-5 max-w-[42ch] text-[17px] leading-[1.6] text-white/85">{finalCta.sub}</p>
         <div className="mt-8 flex flex-wrap items-center gap-4">

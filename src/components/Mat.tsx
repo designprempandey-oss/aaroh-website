@@ -27,7 +27,7 @@ const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 
 type Frame = { x: number; y: number; w: number; h: number; label?: string; size?: string }
 
-export function Mat({ tone = 'orange', unit = 16, rulers = true, arcs = 'bl', blinds = true, flat = false, frame, className, style, children, ariaHidden = true }: {
+export function Mat({ tone = 'orange', unit = 16, rulers = true, arcs = 'bl', blinds = true, flat = false, strength = 1, drift = false, clearOf, frame, className, style, children, ariaHidden = true }: {
   tone?: MatTone
   /** grid step in px */
   unit?: number
@@ -37,6 +37,12 @@ export function Mat({ tone = 'orange', unit = 16, rulers = true, arcs = 'bl', bl
   blinds?: boolean
   /** a truly flat mat: no light, no shadows, no vignette (grain only) */
   flat?: boolean
+  /** how strongly the grid, rulers and arcs show (0–1) */
+  strength?: number
+  /** let the window-blind shadows drift slowly across the mat */
+  drift?: boolean
+  /** keep the grid clear behind this element (measured live, so it follows the layout) */
+  clearOf?: React.RefObject<HTMLElement | null>
   /** a crop-marked frame, in grid units from the top-left of the grid */
   frame?: Frame
   className?: string
@@ -53,6 +59,18 @@ export function Mat({ tone = 'orange', unit = 16, rulers = true, arcs = 'bl', bl
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  /* the clear space: the element's box on the mat, padded, re-measured on any resize */
+  const [hole, setHole] = React.useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  /* a passive effect: by now every ref in the tree, including siblings rendered after the mat, is attached */
+  React.useEffect(() => {
+    const el = host.current, t = clearOf?.current
+    if (!el || !t) return
+    const measure = () => { const a = el.getBoundingClientRect(), b = t.getBoundingClientRect(); setHole({ x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height }) }
+    const ro = new ResizeObserver(measure)
+    ro.observe(el); ro.observe(t); measure()
+    return () => ro.disconnect()
+  }, [clearOf])
+  const maskId = React.useId().replace(/:/g, '')
   const c = MAT[tone]
   const { w, h } = size
   const m = rulers ? unit * 2 : 0
@@ -115,15 +133,29 @@ export function Mat({ tone = 'orange', unit = 16, rulers = true, arcs = 'bl', bl
       {/* light falling from the top-left */}
       {!flat && <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 70% at 18% 20%, rgba(255,255,255,.16), transparent 70%)' }} />}
       {w > 0 && (
-        <svg className="pointer-events-none absolute inset-0" width={w} height={h} style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums' }}>
-          {grid}{ruler}{(arcs === 'bl' || arcs === 'both') && protractor('bl')}{(arcs === 'tr' || arcs === 'both') && protractor('tr')}{crop}
+        <svg className="pointer-events-none absolute inset-0" width={w} height={h} style={{ fontFamily: 'var(--font-sans)', fontVariantNumeric: 'tabular-nums', opacity: strength }}>
+          {hole && (() => {
+            /* snap the clear space outwards to whole grid cells, so it reads as cut from the mat */
+            const p = unit * 1.5
+            const l = x0 + Math.floor((hole.x - p - x0) / unit) * unit, t = y0 + Math.floor((hole.y - p - y0) / unit) * unit
+            const r = x0 + Math.ceil((hole.x + hole.w + p - x0) / unit) * unit, b = y0 + Math.ceil((hole.y + hole.h + p - y0) / unit) * unit
+            const k = unit
+            return <>
+              <defs><mask id={maskId}><rect width={w} height={h} fill="#fff" /><rect x={l} y={t} width={r - l} height={b - t} rx={unit * 0.75} fill="#000" /></mask></defs>
+              <g stroke={c.ink} strokeWidth={1.4} fill="none" strokeOpacity={0.9}>
+                {[[l, t, 1, 1], [r, t, -1, 1], [l, b, 1, -1], [r, b, -1, -1]].map(([x, y, dx, dy], n) => <path key={n} d={`M${x} ${y + dy * k}V${y}H${x + dx * k}`} />)}
+              </g>
+            </>
+          })()}
+          <g mask={hole ? `url(#${maskId})` : undefined}>{grid}{(arcs === 'bl' || arcs === 'both') && protractor('bl')}{(arcs === 'tr' || arcs === 'both') && protractor('tr')}</g>
+          {ruler}{crop}
         </svg>
       )}
       <div className="relative z-[1] h-full">{children}</div>
       {/* window-blind shadows, vignette, grain: over everything, like light on a real mat */}
-      {blinds && !flat && (
-        <div className="pointer-events-none absolute inset-0 z-[2] overflow-hidden">
-          <div className="absolute" style={{ left: '-60%', top: '-60%', width: '220%', height: '220%', transform: 'rotate(-34deg)', background: 'repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 9%, rgba(0,0,0,0) 14% 23%, rgba(0,0,0,.28) 28%)', filter: 'blur(26px)', mixBlendMode: 'multiply' }} />
+      {blinds && (
+        <div className="pointer-events-none absolute inset-0 z-[2] overflow-hidden" style={{ opacity: flat ? 0.55 : 1 }}>
+          <div className={cn('absolute', drift && 'mat-drift')} style={{ left: '-60%', top: '-60%', width: '220%', height: '220%', transform: 'rotate(-34deg)', background: 'repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 9%, rgba(0,0,0,0) 14% 23%, rgba(0,0,0,.28) 28%)', filter: 'blur(26px)', mixBlendMode: 'multiply' }} />
         </div>
       )}
       {!flat && <div className="pointer-events-none absolute inset-0 z-[2]" style={{ background: 'radial-gradient(130% 100% at 50% 50%, transparent 62%, rgba(0,0,0,.2) 100%)' }} />}

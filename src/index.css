@@ -288,3 +288,8 @@ html[data-sweep] [data-underlay] { visibility: hidden !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* the window-blind shadows on a mat, drifting as if the sun moved */
+@keyframes mat-drift { 0%, 100% { transform: rotate(-34deg) translateX(-5%); } 50% { transform: rotate(-34deg) translateX(5%); } }
+.mat-drift { animation: mat-drift 16s ease-in-out infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .mat-drift { animation: none; } }
