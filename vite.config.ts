@@ -38,6 +38,8 @@ function sharePages(): Plugin {
         html = meta(html, 'property', 'og:description', p.description)
         html = meta(html, 'property', 'og:image', p.image)
         html = meta(html, 'property', 'og:image:alt', p.alt)
+        html = meta(html, 'name', 'twitter:title', p.title)
+        html = meta(html, 'name', 'twitter:description', p.description)
         html = meta(html, 'name', 'twitter:image', p.image)
         this.emitFile({ type: 'asset', fileName: p.file, source: html })
       }

@@ -5,8 +5,8 @@
     { "source": "/factor-redesign/:path*", "destination": "https://aaroh-factor-redesign.vercel.app/factor-redesign/:path*" },
     { "source": "/kiwi-redesign", "destination": "https://aaroh-kiwi-redesign.vercel.app/kiwi-redesign" },
     { "source": "/kiwi-redesign/:path*", "destination": "https://aaroh-kiwi-redesign.vercel.app/kiwi-redesign/:path*" },
-    { "source": "/book", "destination": "/book.html" },
-    { "source": "/playground", "destination": "/playground.html" },
+    { "source": "/book{/}?", "destination": "/book.html" },
+    { "source": "/playground{/}?", "destination": "/playground.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
