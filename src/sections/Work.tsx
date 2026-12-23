@@ -50,12 +50,12 @@ export function Work() {
               </div>
               <div className="mt-4 flex flex-col items-start justify-between gap-3 px-1 sm:flex-row sm:gap-4">
                 <div>
-                  <h3 className="text-[19px] font-semibold tracking-[-0.025em]">{w.name}</h3>
+                  <h3 className="text-[19px] font-semibold tracking-[-0.025em] transition-colors duration-150 group-hover:text-orange">{w.name}</h3>
                   <p className="mt-0.5 text-[15px] text-muted">{w.desc}</p>
                   <p className="mt-2 text-[13.5px] text-ink-2">{w.result}</p>
                 </div>
                 <ul className="flex shrink-0 flex-wrap gap-1.5 sm:justify-end">
-                  {w.tags.map((t) => <li key={t} className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[12px] text-muted">{t}</li>)}
+                  {w.tags.map((t) => <li key={t} className="rounded-full bg-fill-h px-2.5 py-0.5 text-[12px] font-medium tracking-[-0.01em] text-muted transition-colors duration-150 group-hover:text-ink-2">{t}</li>)}
                 </ul>
               </div>
             </a>

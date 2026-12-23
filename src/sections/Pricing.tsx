@@ -250,7 +250,7 @@ function Price({ value, delay, hot }: { value: number; delay: number; hot: boole
   const mv = useMotionValue(value)
   const text = useTransform(mv, (v) => usd(Math.round(v)))
   React.useEffect(() => { const c = animate(mv, value, { type: 'spring', duration: 0.9, bounce: 0, delay }); return () => c.stop() }, [value, delay, mv])
-  return <motion.span initial={false} animate={{ color: hot ? '#ff5600' : '#171717', scale: [1, hot ? 1.06 : 0.97, 1] }} transition={{ color: { duration: 0.4, delay }, scale: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] } }} className="inline-block origin-left">{text}</motion.span>
+  return <motion.span initial={false} animate={{ color: hot ? '#ff5600' : '#171717', scale: [1, hot ? 1.06 : 0.97, 1] }} transition={{ color: { duration: 0.4, delay }, scale: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] } }} className="tnum inline-block origin-left">{text}</motion.span>
 }
 
 /* A soft band of light that crosses the card when its price changes. */
@@ -267,7 +267,7 @@ function Sheen({ trigger, delay }: { trigger: number; delay: number }) {
 /* For anyone who doesn't see their fit in the four badges. */
 function TalkToUs() {
   const t = pricing.talk
-  const chip = 'inline-flex h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-[13.5px] font-medium text-ink-2 shadow-[var(--shadow)] transition-colors duration-200 hover:text-ink'
+  const chip = 'press inline-flex h-10 items-center gap-2 rounded-full bg-fill-h px-4 text-[13.5px] font-medium tracking-[-0.01em] text-ink-2 hover:bg-fill-a hover:text-ink'
   return (
     <div className="mx-auto mt-16 flex max-w-[1160px] flex-col items-center justify-between gap-5 rounded-[20px] border border-dashed border-line bg-paper-2/60 px-6 py-6 text-center md:mt-20 md:flex-row md:text-left">
       <div>
@@ -275,7 +275,7 @@ function TalkToUs() {
         <p className="mt-1 max-w-[52ch] text-[14.5px] text-muted">{t.body}</p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={() => bookCall()} className={cn(chip, 'border-transparent bg-orange text-white hover:bg-[#ff6a1f] hover:text-white')}><HugeiconsIcon icon={Calendar03Icon} size={16} />Talk with us</button>
+        <button type="button" onClick={() => bookCall()} className={cn(chip, 'bg-orange text-white hover:bg-[#ff6a1f] hover:text-white')}><HugeiconsIcon icon={Calendar03Icon} size={16} />Talk with us</button>
         <a href={`mailto:${t.email}`} className={chip}><HugeiconsIcon icon={Mail01Icon} size={16} />Email us</a>
         <a href={t.x} target="_blank" rel="noreferrer" className={chip}><HugeiconsIcon icon={NewTwitterIcon} size={15} />Message on X</a>
       </div>
@@ -330,7 +330,7 @@ function Compare() {
                   return (
                     <th key={c} className={cn('border-b border-line p-5 align-bottom text-[15px] font-semibold', k === 0 ? 'bg-orange-soft text-ink' : 'text-ink-2')}>
                       <span className="flex flex-col items-start gap-3">
-                        <span className={cn('grid size-10 place-items-center rounded-[12px] border', k === 0 ? 'border-orange-line bg-card' : 'border-line bg-paper text-muted')}>
+                        <span className={cn('grid size-10 place-items-center rounded-[12px] border', k === 0 ? 'border-orange-line bg-card' : 'border-transparent bg-fill-h text-muted')}>
                           {I ? <HugeiconsIcon icon={I} size={20} strokeWidth={1.6} /> : <Logo markOnly className="h-5 w-auto" />}
                         </span>
                         {c}
@@ -343,15 +343,15 @@ function Compare() {
             <tbody>
               {compare.rows.map((r, ri) => (
                 <tr key={r.label} className="group">
-                  <td className={cn('p-5 text-ink-2', ri && 'border-t border-line')}>
-                    <span className="flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-[10px] border border-line bg-paper text-muted"><HugeiconsIcon icon={ROW_ICONS[ri]} size={16} strokeWidth={1.7} /></span>{r.label}</span>
+                  <td className={cn('p-5 text-ink-2 transition-colors duration-150 ease-[var(--ease-ui)] group-hover:bg-fill group-hover:text-ink', ri && 'border-t border-line')}>
+                    <span className="flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-fill-h text-muted transition-colors duration-150 group-hover:text-orange"><HugeiconsIcon icon={ROW_ICONS[ri]} size={16} strokeWidth={1.7} /></span>{r.label}</span>
                   </td>
                   {r.cells.map((c, k) => (
-                    <td key={k} className={cn('p-5 transition-colors', ri && 'border-t border-line', k === 0 ? 'bg-orange-soft font-medium text-ink' : 'text-muted group-hover:bg-paper')}>
+                    <td key={k} className={cn('p-5 transition-colors duration-150 ease-[var(--ease-ui)]', ri && 'border-t border-line', k === 0 ? 'bg-orange-soft font-medium text-ink' : 'text-muted group-hover:bg-fill group-hover:text-ink-2')}>
                       <span className="flex items-start gap-2.5">
                         {k === 0
                           ? <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-orange text-white"><Check className="size-3" /></span>
-                          : <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-paper-2 text-faint"><HugeiconsIcon icon={Cancel01Icon} size={11} strokeWidth={2.2} /></span>}
+                          : <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-fill-h text-faint"><HugeiconsIcon icon={Cancel01Icon} size={11} strokeWidth={2.2} /></span>}
                         {c}
                       </span>
                     </td>

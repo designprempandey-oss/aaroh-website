@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
 import { Invert } from '@/lib/theme'
 import { navigate, href as routeHref } from '@/lib/route'
+import { PRESS, PRESS_SCALE } from '@/lib/motion'
 
 /** Apple-like motion: soft springs with almost no overshoot, long ease-outs. */
 export const spring = { type: 'spring' as const, duration: 0.6, bounce: 0.12 }
@@ -45,12 +46,12 @@ export function RevealItem({ children, className, as = 'div' }: { children: Reac
 
 /* --------------------- Section label (beam pill) --------------------- */
 export function SectionLabel({ icon, children }: { icon?: React.ReactNode; children: React.ReactNode }) {
+  /* quiet, like a DialKit row: the hover is a small fill step and the icon warms; nothing lifts or shines */
   return (
-    <span className="beam group/chip cursor-default transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] hover:-translate-y-0.5">
-      <span className="relative z-[1] inline-flex h-8 items-center gap-2 overflow-hidden rounded-full border border-line bg-card px-3.5 text-[13.5px] font-medium text-ink-2 transition-[color,border-color,box-shadow] duration-300 group-hover/chip:border-line-2 group-hover/chip:text-ink group-hover/chip:shadow-[var(--shadow)]">
-        {/* a soft sheen sweeps across on hover */}
-        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/50 to-transparent opacity-0 transition-[transform,opacity] duration-700 group-hover/chip:translate-x-[300%] group-hover/chip:opacity-100 dark:via-white/10" />
-        {icon && <span className="grid size-4 place-items-center text-muted transition-colors duration-300 group-hover/chip:text-orange">{icon}</span>}
+    <span className="beam group/chip cursor-default">
+      <span className="relative z-[1] inline-flex h-8 items-center gap-2 overflow-hidden rounded-full border border-line bg-card px-3.5 text-[13px] font-medium tracking-[-0.01em] text-ink-2 transition-colors duration-150 ease-[var(--ease-ui)] group-hover/chip:text-ink">
+        <span aria-hidden="true" className="absolute inset-0 bg-fill-h opacity-0 transition-opacity duration-150 ease-[var(--ease-ui)] group-hover/chip:opacity-100" />
+        {icon && <span className="relative grid size-4 place-items-center text-muted transition-colors duration-150 group-hover/chip:text-orange">{icon}</span>}
         <span className="relative">{children}</span>
       </span>
     </span>
@@ -205,7 +206,7 @@ export const AButton = React.forwardRef<HTMLElement, {
   const props = {
     className: cls, style: { x, y },
     onPointerEnter: () => setHover(true), onPointerMove: move, onPointerLeave: leave,
-    whileTap: { scale: 0.96 }, transition: { type: 'spring' as const, duration: 0.35, bounce: 0.3 },
+    whileTap: { scale: PRESS_SCALE }, transition: PRESS,
   }
   return onClick && !href ? (
     <motion.button ref={ref as React.Ref<HTMLButtonElement>} type="button" onClick={onClick} data-nosfx {...props}>{inner}{children}</motion.button>
@@ -228,7 +229,7 @@ export const Check = ({ className }: { className?: string }) => (
 export function TextLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
   return (
     <a href={href} className={cn('group inline-flex items-center gap-1.5 text-[15px] font-medium text-ink underline decoration-line-2 decoration-1 underline-offset-[6px] transition-colors hover:decoration-ink', className)}>
-      {children} <Arrow className="transition-transform duration-300 group-hover:translate-x-0.5" />
+      {children} <Arrow className="transition-transform duration-[230ms] ease-[var(--ease-release)] group-hover:translate-x-[3px]" />
     </a>
   )
 }

@@ -12,7 +12,7 @@ import { StudioScene } from '@/components/figures'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 import { Mat } from '@/components/Mat'
-import { accordion, iconOn, iconOff, iconSwap } from '@/lib/motion'
+import { accordion, iconOn, iconOff, iconSwap, PRESS, MORPH, FOLD, EASE_UI } from '@/lib/motion'
 
 /* ---------------- Testimonials: two tickers ---------------- */
 export function Testimonials() {
@@ -42,30 +42,37 @@ export function Testimonials() {
   )
 }
 
-/* ---------------- FAQ (a hairline question mark follows the pointer) ---------------- */
-function QA({ q, a, open, toggle }: { q: string; a: string; open: boolean; toggle: () => void }) {
+/* ---------------- FAQ (a hairline question mark follows the pointer) ----------------
+   One grouped panel, like a DialKit folder: rows share a surface and a hairline
+   between them; hover is a fill step; the plus folds into a minus and the
+   answer opens on the same short spring. */
+function QA({ q, a, open, toggle, first }: { q: string; a: string; open: boolean; toggle: () => void; first: boolean }) {
+  const id = React.useId()
   return (
-    <RevealItem>
-      <div className={cn('rounded-[16px] border bg-card shadow-[var(--shadow)] transition-colors', open ? 'border-line-2' : 'border-line')}>
-        <button type="button" aria-expanded={open} onClick={() => { toggle(); sfx(open ? 'tap' : 'pop') }} className="flex w-full items-center justify-between gap-6 px-6 py-5 text-left" data-nosfx>
-          <span className="text-[17px] font-medium tracking-[-0.02em]">{q}</span>
-          <span className="relative grid size-8 shrink-0 place-items-center rounded-full border border-line bg-paper">
-            {/* plus ↔ minus: an icon swap in the same slot */}
-            <motion.svg initial={false} animate={open ? iconOff : iconOn} transition={iconSwap} viewBox="0 0 14 14" width="14" height="14" className="absolute text-ink" aria-hidden="true"><path d="M1 7h12M7 1v12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></motion.svg>
-            <motion.svg initial={false} animate={open ? iconOn : iconOff} transition={iconSwap} viewBox="0 0 14 14" width="14" height="14" className="absolute text-ink" aria-hidden="true"><path d="M1 7h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></motion.svg>
-          </span>
-        </button>
-        <AnimatePresence initial={false}>
-          {open && (
-            <motion.div {...accordion} className="overflow-hidden">
-              <p className="max-w-[60ch] px-6 pb-6 text-[15.5px] leading-[1.65] text-muted">{a}</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </RevealItem>
+    <div className={cn('relative', !first && 'before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-line md:before:inset-x-6')}>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => { toggle(); sfx(open ? 'tap' : 'pop') }} data-nosfx
+        className="group/q flex w-full items-center justify-between gap-6 px-5 py-[18px] text-left transition-colors duration-150 ease-[var(--ease-ui)] hover:bg-fill md:px-6">
+        <span className={cn('text-[16.5px] font-medium tracking-[-0.02em] transition-colors duration-150', open ? 'text-ink' : 'text-ink-2 group-hover/q:text-ink')}>{q}</span>
+        <motion.span whileTap={{ scale: 0.9 }} transition={PRESS} className={cn('relative grid size-7 shrink-0 place-items-center rounded-full transition-colors duration-150', open ? 'bg-fill-a text-ink' : 'bg-fill text-muted group-hover/q:text-ink')}>
+          {/* plus to minus: the upright bar folds flat */}
+          <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" className="overflow-visible">
+            <path d="M1.5 7h11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <motion.path d="M7 1.5v11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" initial={false} animate={{ scaleY: open ? 0 : 1, rotate: open ? 90 : 0 }} transition={MORPH} style={{ originX: '50%', originY: '50%' }} />
+          </svg>
+        </motion.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div id={id} initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={FOLD} className="overflow-hidden">
+            <motion.p initial={{ opacity: 0, y: -4, filter: 'blur(2px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.25, ease: EASE_UI, delay: 0.05 } }} exit={{ opacity: 0, transition: { duration: 0.12 } }}
+              className="max-w-[60ch] px-5 pb-5 text-[15px] leading-[1.65] text-muted md:px-6 md:pb-6">{a}</motion.p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
+
 export function Faq() {
   /* one answer open at a time: opening a question closes the last one */
   const [open, setOpen] = React.useState<number | null>(0)
@@ -78,8 +85,10 @@ export function Faq() {
           </SectionHead>
           <div className="mt-10 hidden max-w-[280px] md:block" style={{ ['--hairline-plate' as string]: 'var(--paper)' }}><Query intensity={0.9} aria-label="A question mark that turns toward you" /></div>
         </div>
-        <Reveal className="flex flex-col gap-2.5" stagger={0.05}>
-          {faq.items.map((f, i) => <QA key={f.q} q={f.q} a={f.a} open={open === i} toggle={() => setOpen((o) => (o === i ? null : i))} />)}
+        <Reveal>
+          <RevealItem className="overflow-hidden rounded-[18px] border border-line bg-card">
+            {faq.items.map((f, i) => <QA key={f.q} q={f.q} a={f.a} first={i === 0} open={open === i} toggle={() => setOpen((o) => (o === i ? null : i))} />)}
+          </RevealItem>
         </Reveal>
       </div>
     </Rail>
@@ -174,7 +183,7 @@ function BoardCard({ c, i, rect, cell, onDrop, onLift, z }: { c: (typeof CTA_CAR
         /* back into its block (or the new one: the layout effect takes over from here) */
         animate(x, 0, glide); animate(y, 0, glide)
       }}
-      whileDrag={{ scale: 1.05, rotate: i % 2 ? 2 : -2 }}
+      whileTap={{ scale: 0.98 }} whileDrag={{ scale: 1.05, rotate: i % 2 ? 2 : -2 }}
       initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ type: 'spring', duration: 0.7, bounce: 0.2, delay: 0.1 + i * 0.07 }}
       className="absolute cursor-grab touch-none select-none active:cursor-grabbing">
       <div className="flex h-full flex-col items-start rounded-[20px] border border-line bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/.04),0_16px_32px_-16px_rgb(0_0_0/.22)] transition-shadow duration-300 hover:shadow-[0_1px_2px_rgb(0_0_0/.05),0_22px_40px_-16px_rgb(0_0_0/.3)]">

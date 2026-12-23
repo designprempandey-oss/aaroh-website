@@ -15,7 +15,8 @@ type Preset = { initial: TargetAndTransition; animate: TargetAndTransition; exit
 /** Menu dropdown (05): grows from its trigger at 0.97 in 250ms, dips to 0.99 and fades out in 150ms. Set transformOrigin to the trigger side. */
 export const dropdown: Preset = {
   initial: { opacity: 0, scale: 0.97 },
-  animate: { opacity: 1, scale: 1, transition: { duration: D.fast, ease: EASE_OUT } },
+  /* opens on a short, bounce-free spring (DialKit popups): immediate, never floaty */
+  animate: { opacity: 1, scale: 1, transition: { type: 'spring', visualDuration: 0.2, bounce: 0 } },
   exit: { opacity: 0, scale: 0.99, transition: { duration: D.quick, ease: EASE_OUT } },
 }
 
@@ -58,3 +59,24 @@ export const accordion: Preset = {
   animate: { height: 'auto', opacity: 1, transition: { duration: D.fast, ease: EASE_OUT } },
   exit: { height: 0, opacity: 0, transition: { duration: D.quick, ease: EASE_OUT } },
 }
+
+/* ---------------------------------------------------------------
+   DialKit's motion language (Josh Puckett): short springs with a small,
+   honest bounce. A spring is described by how long it looks (visualDuration)
+   and how much it bounces, so every control settles in the same "feel".
+   - PRESS: what anything you press does (scale down to PRESS_SCALE, snap back)
+   - UI: things that move or resize (pills, handles, sliding highlights)
+   - FOLD: things that open and close (accordions, panels)
+   - TURN: chevrons and small icons that rotate
+   - MORPH: one shape turning into another (plus to minus, play to pause)
+   - POP: popovers and menus (no bounce: they should feel immediate)
+   Colours and fills change in 150ms on EASE_UI; they never spring.
+   --------------------------------------------------------------- */
+export const PRESS = { type: 'spring', visualDuration: 0.15, bounce: 0.3 } as const
+export const UI = { type: 'spring', visualDuration: 0.35, bounce: 0.1 } as const
+export const FOLD = { type: 'spring', visualDuration: 0.35, bounce: 0.1 } as const
+export const TURN = { type: 'spring', visualDuration: 0.35, bounce: 0.15 } as const
+export const MORPH = { type: 'spring', visualDuration: 0.3, bounce: 0.15 } as const
+export const POP = { type: 'spring', visualDuration: 0.15, bounce: 0 } as const
+export const EASE_UI = [0.2, 0, 0, 1] as const /* --ease-ui */
+export const PRESS_SCALE = 0.97 /* rows and buttons; small icon buttons use 0.9 */

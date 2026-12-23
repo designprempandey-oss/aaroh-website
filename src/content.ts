@@ -136,7 +136,7 @@ export const compare = {
   title: ['Hire, agency, freelancer,', 'or Aaroh?'],
   cols: ['Aaroh', 'Full-time hire', 'Big agency', 'Freelancer'],
   rows: [
-    { label: 'Cost', cells: ['From $3,500, fixed', 'A six-figure salary, plus months of hiring', 'Premium fees, long contracts', 'Cheap, until the rework'] },
+    { label: 'Cost', cells: ['From $2,500, fixed', 'A six-figure salary, plus months of hiring', 'Premium fees, long contracts', 'Cheap, until the rework'] },
     { label: 'Time to start', cells: ['This week', 'Months', 'Weeks of pitching', 'Depends on their queue'] },
     { label: 'Brand, site & product', cells: ['One team', 'One person, one skill set', 'Separate teams', 'Usually one skill'] },
     { label: 'Market research first', cells: ['Always', 'Sometimes', 'Usually, slowly', 'Rarely'] },

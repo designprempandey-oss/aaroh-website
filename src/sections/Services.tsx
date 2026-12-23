@@ -4,18 +4,19 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { Layers01Icon, BrowserIcon, SmartPhone01Icon, DashboardSquare01Icon, Rocket01Icon, ComponentIcon, CursorPointer01Icon, SparklesIcon, PaintBoardIcon, CodeIcon } from '@hugeicons/core-free-icons'
 import { Riffle, Laptop, Slow } from '@lucasmarkes/hairline/react'
 import { services } from '@/content'
-import { Rail, SectionHead, Reveal, RevealItem, spring } from '@/components/primitives'
+import { Rail, SectionHead, Reveal, RevealItem } from '@/components/primitives'
 import { ProductUI, DesignSystem } from '@/components/figures'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
+import { UI } from '@/lib/motion'
 
 const TAG_ICONS = [BrowserIcon, SmartPhone01Icon, DashboardSquare01Icon, Rocket01Icon, ComponentIcon, CursorPointer01Icon]
 const AI_TAGS: [string, typeof Layers01Icon][] = [['Tokens', PaintBoardIcon], ['Components', ComponentIcon], ['AI rules', SparklesIcon], ['Code-ready', CodeIcon]]
 
 function Tag({ label, icon }: { label: string; icon: typeof Layers01Icon }) {
   return (
-    <li className="group/t inline-flex cursor-default items-center gap-1.5 rounded-full border border-line bg-paper py-1 pl-2 pr-3 text-[13px] text-ink-2 transition-[color,background-color,border-color,transform] duration-300 hover:-translate-y-px hover:border-line-2 hover:bg-card hover:text-ink active:scale-[.97] active:border-line-2 active:bg-card active:text-ink">
-      <HugeiconsIcon icon={icon} size={14} strokeWidth={1.8} className="text-muted transition-colors duration-300 group-hover/t:text-orange group-active/t:text-orange" />{label}
+    <li className="press group/t inline-flex cursor-default items-center gap-1.5 rounded-full bg-fill py-1 pl-2 pr-3 text-[13px] font-medium tracking-[-0.01em] text-ink-2 hover:bg-fill-h hover:text-ink active:bg-fill-a">
+      <HugeiconsIcon icon={icon} size={14} strokeWidth={1.8} className="text-muted transition-colors duration-150 ease-[var(--ease-ui)] group-hover/t:text-orange group-active/t:text-orange" />{label}
     </li>
   )
 }
@@ -26,8 +27,8 @@ function Tile({ title, body, children, className, big, tags, flip }: { title: st
   const [hover, setHover] = React.useState(false)
   return (
     <RevealItem className={cn('h-full', className)}>
-      <motion.article onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} animate={{ y: hover ? -3 : 0 }} transition={spring}
-        className={cn('relative flex h-full flex-col overflow-hidden rounded-[22px] border border-line bg-card shadow-[var(--shadow)]', big && (flip ? 'md:flex-row-reverse' : 'md:flex-row'))}
+      <motion.article onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} animate={{ y: hover ? -2 : 0 }} transition={UI}
+        className={cn('relative flex h-full flex-col overflow-hidden rounded-[22px] border bg-card shadow-[var(--shadow)] transition-colors duration-150 ease-[var(--ease-ui)]', hover ? 'border-line-2' : 'border-line', big && (flip ? 'md:flex-row-reverse' : 'md:flex-row'))}
         style={{ ['--hairline-plate' as string]: 'var(--card)' }}>
         <div className={cn('relative z-[1] flex flex-col p-6 md:px-7 md:pb-6', big ? 'md:w-[36%] md:shrink-0 md:justify-between md:py-7' : 'order-2 pt-3 md:pt-2')}>
           <div>

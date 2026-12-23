@@ -49,6 +49,8 @@
   --hairline-mid: #a3a3a3;
   --hairline-lo: #e5e5e5;
   --hairline-stroke: 0.9;
+  /* DialKit-style quiet fills: hover and pressed states are a small step of ink, never a shadow */
+  --fill: rgb(0 0 0 / .045); --fill-h: rgb(0 0 0 / .07); --fill-a: rgb(0 0 0 / .1);
   /* buttons */
   --btn-p-bg: #171717; --btn-p-bg-h: #262626; --btn-p-fg: #ffffff;
   --btn-p-sh: inset 0 1px 0 rgb(255 255 255 / .18), inset 0 -2px 0 rgb(0 0 0 / .45), 0 0 0 1px #0a0a0a, 0 10px 24px -10px rgb(0 0 0 / .55);
@@ -80,6 +82,7 @@
   --hairline-edge: #a1a1aa;
   --hairline-mid: #52525b;
   --hairline-lo: #27272a;
+  --fill: rgb(255 255 255 / .045); --fill-h: rgb(255 255 255 / .075); --fill-a: rgb(255 255 255 / .11);
   --btn-p-bg: #fafafa; --btn-p-bg-h: #ffffff; --btn-p-fg: #09090b;
   --btn-p-sh: inset 0 1px 0 #ffffff, inset 0 -2px 0 rgb(0 0 0 / .16), 0 0 0 1px rgb(255 255 255 / .55), 0 12px 32px -12px rgb(255 255 255 / .22);
   --btn-s-bg: #18181b; --btn-s-bg-h: #1f1f23; --btn-s-fg: #fafafa;
@@ -106,6 +109,7 @@
   --color-faint: var(--faint);
   --color-line: var(--line);
   --color-line-2: var(--line-2);
+  --color-fill: var(--fill); --color-fill-h: var(--fill-h); --color-fill-a: var(--fill-a);
   --color-amber: var(--amber); --color-blue: var(--blue); --color-red: var(--red); --color-green: var(--green); --color-violet: var(--violet); --color-sky: var(--sky); --color-rose: var(--rose);
 }
 
@@ -127,6 +131,9 @@
   --ease-linear: linear;  /* shimmer, skeleton pulse, spinner */
   --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);  /* badge pop open */
   --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);  /* bouncy hover-out (avatar return) */
+  /* DialKit: the UI curve for fills, colours and small moves, and the springy release of a press */
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --ease-release: cubic-bezier(0.3, 1.55, 0.45, 1);
   /* Distances */
   --distance-micro: 4px;  /* text swap */
   --distance-small: 6px;  /* error shake (small segment) */
@@ -147,6 +154,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
+  text-rendering: optimizeLegibility;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -293,3 +301,15 @@ html[data-sweep] [data-underlay] { visibility: hidden !important; }
 @keyframes mat-drift { 0%, 100% { transform: rotate(-34deg) translateX(-5%); } 50% { transform: rotate(-34deg) translateX(5%); } }
 .mat-drift { animation: mat-drift 16s ease-in-out infinite; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .mat-drift { animation: none; } }
+
+/* ---------------- DialKit details ----------------
+   Press: anything pressable dips to .97 and releases with a small overshoot
+   (DialKit's 230ms release curve). Press is quick in, springy out. */
+.press { transition: transform .23s var(--ease-release), background-color .15s var(--ease-ui), color .15s var(--ease-ui); }
+.press:active { transform: scale(.97); transition-duration: .1s, .15s, .15s; transition-timing-function: var(--ease-ui); }
+.press-sm:active { transform: scale(.9); }
+/* numbers that change or sit in columns never shift width */
+.tnum { font-variant-numeric: tabular-nums; }
+/* the small UI voice: 13px, medium, a touch tight (DialKit labels) */
+.ui-label { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+@media (prefers-reduced-motion: reduce) { .press:active { transform: none; } }
