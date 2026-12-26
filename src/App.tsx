@@ -23,7 +23,7 @@ function useLater() {
   }, [ok])
   return ok
 }
-import { installGlobalTaps, sfx } from '@/lib/sfx'
+import { installGlobalTaps } from '@/lib/sfx'
 import { usePath, navigate, href as routeHref } from '@/lib/route'
 const CaseStudy = React.lazy(() => import('@/pages/CaseStudy').then((m) => ({ default: m.CaseStudy })))
 const BookPage = React.lazy(() => import('@/pages/Book').then((m) => ({ default: m.BookPage })))
@@ -119,7 +119,7 @@ function Shell() {
   return (
     <TooltipProvider>
       {/* Pull-cord light switch (FeralUI): yank it to swap light/dark */}
-      <PullCord className="pullcord--sway" pulled={!dark} ariaLabel={dark ? 'Switch to light theme' : 'Switch to dark theme'} onPull={() => { sfx('toggle'); switchTheme(!dark, setDark) }} />
+      <PullCord className="pullcord--sway" pulled={!dark} ariaLabel={dark ? 'Switch to light theme' : 'Switch to dark theme'} onPull={() => switchTheme(!dark, setDark)} />
       <Nav />
       {page === 'home' && <SectionNav key="home" />}
       {page === 'case' && <SectionNav key={path} sections={spyOf(caseOf(caseSlug(path)!)!)} />}

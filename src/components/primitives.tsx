@@ -209,7 +209,7 @@ export const AButton = React.forwardRef<HTMLElement, {
     whileTap: { scale: PRESS_SCALE }, transition: PRESS,
   }
   return onClick && !href ? (
-    <motion.button ref={ref as React.Ref<HTMLButtonElement>} type="button" onClick={onClick} data-nosfx {...props}>{inner}{children}</motion.button>
+    <motion.button ref={ref as React.Ref<HTMLButtonElement>} type="button" onClick={onClick} data-sound="none" {...props}>{inner}{children}</motion.button>
   ) : (
     call && !href
       ? <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={routeHref('/book')} onClick={toBook} {...props}>{inner}{children}</motion.a>

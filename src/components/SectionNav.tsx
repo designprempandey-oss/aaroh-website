@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react'
-import { sfx } from '@/lib/sfx'
+import { sfx, scaleNote } from '@/lib/sfx'
 import { backdrop, menuItem, EASE_OUT, D } from '@/lib/motion'
 
 export type Sections = readonly (readonly [string, string])[]
@@ -83,18 +83,18 @@ export function SectionNav({ sections: SECTIONS = HOME }: { sections?: Sections 
     return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('scroll', measure); window.removeEventListener('resize', measure) }
   }, [raw, SECTIONS, COUNT])
 
-  const go = (s: number) => { sfx('tick'); const id = SECTIONS[s][0]; if (s === 0) window.scrollTo({ top: 0, behavior: 'smooth' }); else { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.dispatchEvent(new CustomEvent('aaroh:need', { detail: id })) } }
+  const go = (s: number) => { sfx('select', { transpose: scaleNote(s) }); const id = SECTIONS[s][0]; if (s === 0) window.scrollTo({ top: 0, behavior: 'smooth' }); else { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.dispatchEvent(new CustomEvent('aaroh:need', { detail: id })) } }
   const local = (e: { clientY: number }) => e.clientY - ref.current!.getBoundingClientRect().top
   const last = React.useRef(-1)
 
   return (
     <>
     <MobileSpy key={SECTIONS[0][0] + SECTIONS.length} sections={SECTIONS} active={active} pos={pos} go={go} />
-    <nav aria-label="Sections" data-nosfx className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
+    <nav aria-label="Sections" className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
       <ul className="sr-only">{SECTIONS.map(([id, l], i) => <li key={id}><a href={`#${id}`} aria-current={i === active ? 'true' : undefined}>{l}</a></li>)}</ul>
       <div ref={ref} aria-hidden="true" className="relative w-[130px] cursor-pointer" style={{ height: H }}
         onPointerEnter={() => setHover(true)}
-        onPointerMove={(e) => { const y = local(e); my.set(y); const t = Math.round(y / SP); if (t !== last.current) { last.current = t; if (t % PER === 0) sfx('tick') } }}
+        onPointerMove={(e) => { const y = local(e); my.set(y); const t = Math.round(y / SP); if (t !== last.current) { last.current = t; if (t % PER === 0) sfx('tick', { transpose: scaleNote(t / PER), gain: 0.7 }) } }}
         onPointerLeave={() => { setHover(false); my.set(-1e6); last.current = -1 }}
         onClick={(e) => go(Math.max(0, Math.min(SECTIONS.length - 1, Math.round(local(e) / (PER * SP)))))}>
         <div className="absolute -inset-y-5 -left-3 right-0" />
@@ -121,10 +121,10 @@ function MobileSpy({ sections: SECTIONS, active, pos, go }: { sections: Sections
   const fill = useTransform(pos, (p) => `${(p / (COUNT - 1)) * 100}%`)
   const silk = { type: 'spring' as const, duration: 0.5, bounce: 0.12 }
   return (
-    <div className="xl:hidden" data-nosfx>
+    <div className="xl:hidden">
       <AnimatePresence>
         {shown && !open && (
-          <motion.button type="button" onClick={() => { sfx('tick'); setOpen(true) }} aria-label={`Sections: ${SECTIONS[active][1]}. Open the section list`}
+          <motion.button type="button" data-sound="open" onClick={() => setOpen(true)} aria-label={`Sections: ${SECTIONS[active][1]}. Open the section list`}
             initial={{ opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.96 }} transition={silk}
             className="fixed bottom-4 left-1/2 z-40 flex h-11 -translate-x-1/2 items-center gap-3 rounded-full border border-line bg-card/85 pl-4 pr-3 text-[13.5px] font-medium text-ink shadow-[var(--shadow-lg)] backdrop-blur-xl">
             <span className="relative flex h-3 w-[66px] items-center justify-between" aria-hidden="true">
@@ -150,7 +150,7 @@ function MobileSpy({ sections: SECTIONS, active, pos, go }: { sections: Sections
               <ul>
                 {SECTIONS.map(([id, l], i) => (
                   <motion.li key={id} {...menuItem(i)}>
-                    <button type="button" onClick={() => { setOpen(false); setTimeout(() => go(i), 180) }} aria-current={i === active ? 'true' : undefined}
+                    <button type="button" data-sound="none" onClick={() => { setOpen(false); setTimeout(() => go(i), 180) }} aria-current={i === active ? 'true' : undefined}
                       className="flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left text-[16px] tracking-[-0.01em] active:bg-paper-2">
                       <span className="flex w-7 flex-col gap-[3px]" aria-hidden="true">
                         <i className={i === active ? 'block h-px w-7 bg-orange' : 'block h-px w-4 bg-ink/45'} />

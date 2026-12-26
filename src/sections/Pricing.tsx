@@ -82,7 +82,7 @@ function useBadge(baseDeg: number, delay: number, onHold: () => void) {
       const el = e.target as HTMLElement
       if (el.closest('a,button')) return
       if (e.pointerType === 'touch' && !el.closest('[data-grip]')) return
-      drag = true; fired = false; px = prev = sx = e.clientX; py = sy = e.clientY; sa = ang; b.style.cursor = 'grabbing'; b.setPointerCapture(e.pointerId); sfx('grab') }
+      drag = true; fired = false; px = prev = sx = e.clientX; py = sy = e.clientY; sa = ang; b.style.cursor = 'grabbing'; b.setPointerCapture(e.pointerId); sfx('lift') }
     const move = (e: PointerEvent) => { if (drag) { px = e.clientX; py = e.clientY } }
     const up = () => { if (!drag) return; drag = false; b.style.cursor = ''; vel *= 1.6; pv = -pull * 0.25 }
     b.addEventListener('pointerdown', down); b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
@@ -106,7 +106,7 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
   const METAL = dark ? GUNMETAL : SILVER
   const soft = 'text-black/50'
   const line = 'rgba(0,0,0,.1)'
-  React.useEffect(() => { if (phase === 1) sfx('charge') }, [phase])
+  React.useEffect(() => { if (phase === 1) sfx('record') }, [phase])
   return (
     <div ref={card} className="relative flex shrink-0 cursor-grab touch-auto select-none snap-center flex-col items-center md:touch-none" style={{ transformOrigin: '50% 0', transform: `rotate(${base}deg)`, transformStyle: 'preserve-3d' }}>
       {/* lanyard: woven strap folded through the clip; it pays out of the reel */}
@@ -224,7 +224,7 @@ function OfferToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
   return (
     <Mat tone="orange" unit={8} rulers={false} arcs="none" ariaHidden={false} className="mx-auto mt-7 w-fit max-w-full rounded-[16px] shadow-[0_12px_26px_-16px_rgb(255_86_0/.7)]">
       <motion.button type="button" role="switch" aria-checked={on} aria-label={`${pricing.offer.name}: ${OFF}% off every plan`}
-        onClick={() => { set(!on); sfx('toggle') }}
+        onClick={() => set(!on)}
         onPointerDown={() => setPress(true)} onPointerUp={() => setPress(false)} onPointerLeave={() => setPress(false)}
         whileTap={{ scale: 0.98 }} transition={spring}
         className="flex items-center gap-3 py-2 pl-2.5 pr-2.5 text-left text-white">

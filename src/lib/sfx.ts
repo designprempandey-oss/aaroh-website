@@ -1,88 +1,85 @@
-// Small, soft UI sounds, synthesized with WebAudio (no files to load).
-// Off until the visitor's first interaction (browsers require a gesture),
-// muteable, and silent when the visitor prefers reduced motion.
+/* ---------------------------------------------------------------------------
+   Sound, made with Tonette (github.com/maybepratikk/tonette, MIT).
 
-type Kind = 'tap' | 'click' | 'hover' | 'toggle' | 'whoosh' | 'pop' | 'tick' | 'paper' | 'success' | 'grab' | 'charge'
+   Aaroh (आरोह) is the ascending half of a raga: the notes that climb. So the
+   site sounds like that. Every sound is a note of one major pentatonic scale
+   on one 40ms beat (Tonette keeps the whole set in tune), and the direction
+   carries the meaning:
+     - up is yes: open, on, light, chosen, done
+     - the same sound five semitones down is no: close, off, dark, back
+     - things that finish climb: Success is three rising notes, and fixing the
+       whole brand in the game plays Achievement, five notes climbing
+     - the section ruler plays the scale itself: each section is the next note
+       up as you go down the page, an aaroh you can scrub
 
-let ctx: AudioContext | null = null
-let muted = (() => { try { return localStorage.getItem('aaroh-sfx') === 'off' } catch { return false } })()
-const listeners = new Set<(m: boolean) => void>()
+   The character is Soft, a felt mallet: warm, close, never sharp, so it sits
+   under a design studio rather than a game. A little brighter and with a
+   little room, like a studio, not a booth.
+
+   How it plays:
+     - Tonette listens to the page and gives every control its sound from what
+       it is, the way a screen reader reads it: buttons tap, switches toggle
+       (lower as they turn off), aria-expanded expands, radios select, menus
+       open. No handlers needed for those.
+     - An element can ask for another sound with data-sound="open", or for
+       silence with data-sound="none" (use that where the code plays its own).
+     - sfx() plays what can't be seen from outside: a page turning, a badge
+       being lifted, a game won.
+   Nothing plays before the visitor's first press (browsers require it).
+   Tonette loads on idle, so it costs the first paint nothing. On localhost it
+   also brings its panel to tune the sounds live; production builds leave it out.
+   --------------------------------------------------------------------------- */
+import type { Changes, SoundName } from 'tonette/vanilla'
+
+export const SOUND_CHANGES: Changes = {
+  all: { preset: 'Soft', brightness: 12, room: 18 },
+}
+
+/* older names the site used, kept so every call site reads naturally */
+type Alias = 'click' | 'whoosh' | 'pop' | 'paper' | 'grab' | 'charge' | 'hover'
+const ALIAS: Record<Alias, SoundName> = { click: 'tap', whoosh: 'swipe', pop: 'expand', paper: 'swipe', grab: 'lift', charge: 'progress', hover: 'select' }
+export type Kind = SoundName | Alias
+export type SfxOptions = { down?: boolean; transpose?: number; gain?: number; on?: Element | null }
+
+/** The major pentatonic, climbing: the n-th note above the key, in semitones. */
+export const scaleNote = (n: number) => [0, 2, 4, 7, 9][((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)
+
+type T = typeof import('tonette/vanilla')
+let tonette: T | null = null
+let loading: Promise<T> | null = null
 const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const listeners = new Set<(m: boolean) => void>()
 
-function ac() {
-  if (!ctx) ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
-  if (ctx.state === 'suspended') ctx.resume()
-  return ctx
+function load() {
+  if (!loading) loading = import('tonette/vanilla').then((t) => (tonette = t))
+  return loading
 }
 
-function blip(freq: number, dur: number, gain: number, type: OscillatorType = 'sine', slideTo?: number) {
-  const a = ac(), t = a.currentTime
-  const o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter()
-  o.type = type
-  o.frequency.setValueAtTime(freq, t)
-  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur)
-  f.type = 'lowpass'; f.frequency.value = 3200
-  g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(gain, t + 0.005)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  o.connect(f).connect(g).connect(a.destination)
-  o.start(t); o.stop(t + dur + 0.02)
-}
-
-function noise(dur: number, gain: number, from: number, to: number) {
-  const a = ac(), t = a.currentTime
-  const buf = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate)
-  const d = buf.getChannelData(0)
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length)
-  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain()
-  s.buffer = buf; f.type = 'bandpass'; f.Q.value = 0.8
-  f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur)
-  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  s.connect(f).connect(g).connect(a.destination); s.start(t)
-}
-
-let lastHover = 0
-export function sfx(kind: Kind) {
-  if (muted || reduce || typeof window === 'undefined') return
+/** Play a sound for something the page can't see by itself. `down` plays it lower: off, closed, back. */
+export function sfx(kind: Kind, opts: SfxOptions = {}) {
+  if (!tonette || reduce) return
+  const name = (ALIAS as Record<string, SoundName>)[kind] ?? (kind as SoundName)
   try {
-    switch (kind) {
-      case 'tap': blip(1350, 0.05, 0.05, 'triangle'); break
-      case 'click': blip(780, 0.07, 0.07, 'triangle', 520); break
-      case 'hover': { const n = performance.now(); if (n - lastHover < 60) return; lastHover = n; blip(2200, 0.025, 0.012, 'sine'); break }
-      case 'tick': blip(1800, 0.02, 0.02, 'triangle'); break
-      case 'paper': noise(0.32, 0.07, 1800, 5200); break
-      case 'grab': blip(300, 0.08, 0.06, 'sine', 210); break
-      case 'charge': blip(440, 0.9, 0.025, 'sine', 1320); break
-      case 'success': [660, 880, 1320].forEach((f, i) => setTimeout(() => blip(f, 0.12, 0.05, 'triangle'), i * 70)); break
-      case 'toggle': blip(520, 0.06, 0.06, 'square', 880); setTimeout(() => blip(1040, 0.05, 0.04, 'triangle'), 45); break
-      case 'pop': blip(420, 0.12, 0.08, 'sine', 980); break
-      case 'whoosh': noise(0.55, 0.05, 300, 2400); break
-    }
+    tonette.play(name, { transpose: opts.down ? -5 : opts.transpose, gain: opts.gain, on: opts.on ?? undefined })
   } catch { /* audio unavailable */ }
 }
 
-export const isMuted = () => muted
+export const isMuted = () => tonette?.isMuted() ?? false
 export function setMuted(m: boolean) {
-  muted = m
-  try { localStorage.setItem('aaroh-sfx', m ? 'off' : 'on') } catch { /* ignore */ }
-  listeners.forEach((l) => l(m))
+  load().then((t) => { t.setMuted(m); listeners.forEach((l) => l(m)) })
 }
 export function onMuteChange(l: (m: boolean) => void) { listeners.add(l); return () => { listeners.delete(l) } }
 
-/** Global: soft tap on every button/link press, and a faint tick when
- *  the pointer reaches one. Opt out with data-nosfx. */
+/** Start the sounds for the whole page, once the browser is idle. */
 export function installGlobalTaps() {
-  const down = (e: PointerEvent) => {
-    const el = (e.target as HTMLElement).closest('a,button,[role="button"],summary,label')
-    if (el && !el.closest('[data-nosfx]')) sfx(el.matches('a') ? 'tap' : 'click')
+  if (typeof window === 'undefined' || reduce) return () => {}
+  let stop: (() => void) | undefined, gone = false
+  const go = () => load().then((t) => { if (!gone) stop = t.start({ changes: SOUND_CHANGES, links: true, hover: true }) })
+  const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+  const id = ric ? ric(go, { timeout: 2500 }) : window.setTimeout(go, 1200)
+  return () => {
+    gone = true
+    if (!ric) clearTimeout(id)
+    stop?.()
   }
-  let last: Element | null = null
-  const over = (e: PointerEvent) => {
-    if (e.pointerType !== 'mouse') return
-    const el = (e.target as HTMLElement).closest('a,button,[role="button"],summary')
-    if (el !== last) { last = el; if (el && !el.closest('[data-nosfx]')) sfx('hover') }
-  }
-  window.addEventListener('pointerdown', down, { passive: true })
-  window.addEventListener('pointerover', over, { passive: true })
-  return () => { window.removeEventListener('pointerdown', down); window.removeEventListener('pointerover', over) }
 }

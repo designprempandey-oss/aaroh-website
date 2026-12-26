@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
+import { tonette } from 'tonette/vite'
 
 /* Link previews (X, LinkedIn, Slack, iMessage) read the HTML without running the app, so pages
    with their own share image get their own copy of index.html; vercel.json routes them there. */
@@ -50,6 +51,6 @@ function sharePages(): Plugin {
 // Builds serve from / by default (Vercel). The GitHub Pages workflow sets BASE_PATH.
 export default defineConfig({
   base: process.env.BASE_PATH || '/',
-  plugins: [react(), tailwindcss(), sharePages()],
+  plugins: [react(), tailwindcss(), sharePages(), tonette()],
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
 })

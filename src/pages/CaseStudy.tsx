@@ -6,7 +6,6 @@ import { LiquidReel } from '@/components/LiquidReel'
 import { LiquidImage } from '@/components/LiquidImage'
 import { navigate, href } from '@/lib/route'
 import { CASES, caseOf, type Case, type Section, type Media } from '@/lib/cases'
-import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 
 /* One template for every case study: the outcome and facts, then straight
@@ -253,9 +252,9 @@ function Why({ c }: { c: Case }) {
 function CaseCard({ slug, side }: { slug: string; side: 'Previous' | 'Next' }) {
   const n = caseOf(slug)!
   const [on, setOn] = React.useState(false)
-  const go = (e: React.MouseEvent) => { e.preventDefault(); sfx('whoosh'); navigate(`/work/${slug}`, { x: e.clientX, y: e.clientY }) }
+  const go = (e: React.MouseEvent) => { e.preventDefault(); navigate(`/work/${slug}`, { x: e.clientX, y: e.clientY }) }
   return (
-    <a href={href(`/work/${slug}`)} onClick={go} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} className="group block">
+    <a href={href(`/work/${slug}`)} onClick={go} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} data-sound="swipe" className="group block">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-paper-2">
         <LiquidImage src={n.cover} video={n.cover.replace(/\.jpg$/, '.mp4')} alt={n.name} active={on} className="absolute inset-0" />
       </div>

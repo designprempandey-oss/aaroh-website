@@ -19,7 +19,7 @@ function Card({ p, i }: { p: Problem; i: number }) {
   const [Prob, Fix] = PROBLEM_FIGS[p.n]
   const { dark } = useTheme()
   const t = { type: 'spring' as const, duration: 0.6, bounce: 0.16 }
-  const set = (v: boolean) => { if (v !== on && v) sfx('pop'); setOn(v) }
+  const set = (v: boolean) => { if (v !== on && v) sfx('expand'); setOn(v) }
   return (
     <RevealItem>
       <button
@@ -29,7 +29,7 @@ function Card({ p, i }: { p: Problem; i: number }) {
         onPointerEnter={(e) => e.pointerType === 'mouse' && set(true)}
         onPointerLeave={(e) => e.pointerType === 'mouse' && set(false)}
         onClick={() => set(!on)}
-        data-nosfx
+        data-sound="none"
         className="relative block h-[320px] w-full overflow-hidden rounded-[18px] border border-line bg-card p-[5px] text-left shadow-[var(--shadow)] outline-offset-4"
       >
         <motion.div animate={{ y: on ? '108%' : 0, scale: on ? 0.9 : 1, opacity: on ? 0 : 1 }} transition={t} className="absolute inset-[5px] flex flex-col rounded-[13px] border border-line bg-paper px-4 pb-5 pt-3" style={{ ['--hairline-plate' as string]: 'var(--paper)' }}>

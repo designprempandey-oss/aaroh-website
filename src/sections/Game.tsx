@@ -56,10 +56,10 @@ function Block({ p, fixed, onFix, area }: { p: Piece; fixed: boolean; onFix: () 
         const r = area.current!.getBoundingClientRect()
         const cx = ((info.point.x - r.left) / r.width) * 100, cy = ((info.point.y - r.top) / r.height) * 100
         const near = Math.abs(cx - (x + w / 2)) < Math.max(14, w / 2) && Math.abs(cy - (y + h / 2)) < Math.max(12, h)
-        if (near) onFix(); else { sfx('tap'); ctl.start({ x: 0, y: 0 }, spring) }
+        if (near) onFix(); else { sfx('error'); ctl.start({ x: 0, y: 0 }, spring) }
       }}
       onTap={() => !fixed && onFix()}
-      data-nosfx
+      data-sound="none"
       className={cn('absolute touch-none', fixed ? 'cursor-default' : 'cursor-grab rounded-[8px] outline outline-1 outline-dashed outline-orange/60 outline-offset-4')}
       style={{ width: `${w}%`, height: `${h}%` }}
     >
@@ -108,11 +108,11 @@ export function Game() {
     const next = { ...fixed, [id]: true }
     setFixed(next); setNow(performance.now())
     if (Object.values(next).filter(Boolean).length === PIECES.length) {
-      sfx('success'); setBurst((b) => b + 1); const t = (performance.now() - s) / 1000
+      sfx('achievement'); setBurst((b) => b + 1); const t = (performance.now() - s) / 1000
       if (!best || t < best) { setBest(t); try { localStorage.setItem('aaroh-best', String(t)) } catch { /* ignore */ } }
-    } else sfx('pop')
+    } else sfx('check')
   }
-  const reset = () => { setFixed({}); setStart(null); setNow(0); sfx('whoosh') }
+  const reset = () => { setFixed({}); setStart(null); setNow(0); sfx('refresh') }
   const generic = 100 - Math.round((count / PIECES.length) * 100)
 
   return (

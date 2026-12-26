@@ -50,7 +50,7 @@ function QA({ q, a, open, toggle, first }: { q: string; a: string; open: boolean
   const id = React.useId()
   return (
     <div className={cn('relative', !first && 'before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-line md:before:inset-x-6')}>
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => { toggle(); sfx(open ? 'tap' : 'pop') }} data-nosfx
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={toggle}
         className="group/q flex w-full items-center justify-between gap-6 px-5 py-[18px] text-left transition-colors duration-150 ease-[var(--ease-ui)] hover:bg-fill md:px-6">
         <span className={cn('text-[16.5px] font-medium tracking-[-0.02em] transition-colors duration-150', open ? 'text-ink' : 'text-ink-2 group-hover/q:text-ink')}>{q}</span>
         <motion.span whileTap={{ scale: 0.9 }} transition={PRESS} className={cn('relative grid size-7 shrink-0 place-items-center rounded-full transition-colors duration-150', open ? 'bg-fill-a text-ink' : 'bg-fill text-muted group-hover/q:text-ink')}>
@@ -176,10 +176,10 @@ function BoardCard({ c, i, rect, cell, onDrop, onLift, z }: { c: (typeof CTA_CAR
   }, [rect.x, rect.y, cell]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <motion.div drag dragMomentum={false} style={{ x, y, left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z }}
-      onDragStart={() => { onLift(); sfx('grab') }}
+      onDragStart={() => { onLift(); sfx('lift') }}
       onDragEnd={(_, info) => {
         /* info.point is in page coordinates; the board is measured on screen */
-        onDrop(i, info.point.x - window.scrollX, info.point.y - window.scrollY); sfx('tap')
+        onDrop(i, info.point.x - window.scrollX, info.point.y - window.scrollY); sfx('drop')
         /* back into its block (or the new one: the layout effect takes over from here) */
         animate(x, 0, glide); animate(y, 0, glide)
       }}
@@ -265,8 +265,8 @@ export function FinalCta() {
   /* warm the sweep's code and the calendar once the CTA is near, so the press turns at once */
   const near = useInView(btn, { once: true, margin: '600px 0px' })
   React.useEffect(() => { if (near) { import('@/components/liquid-glass/glass-sweep'); loadCal() } }, [near])
-  const open = () => { sfx('whoosh'); turnPage(centre(btn.current), toCalendar(() => setRevealed(true)), Promise.resolve(loadCal())) }
-  const close = (e: React.MouseEvent) => { sfx('whoosh'); turnPage(centre(e.currentTarget), () => { flushSync(() => { mounted.current = null; setRevealed(false) }); const el = document.getElementById('cta'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'instant' as ScrollBehavior }) }) }
+  const open = () => { sfx('dialog'); turnPage(centre(btn.current), toCalendar(() => setRevealed(true)), Promise.resolve(loadCal())) }
+  const close = (e: React.MouseEvent) => { sfx('dialog', { down: true }); turnPage(centre(e.currentTarget), () => { flushSync(() => { mounted.current = null; setRevealed(false) }); const el = document.getElementById('cta'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'instant' as ScrollBehavior }) }) }
   const mounted = React.useRef<string | null>(null)
   React.useEffect(() => {
     if (!revealed) return
@@ -319,7 +319,7 @@ export function FinalCta() {
 /* Aaroh means ascent: back to the top, the mark rises and leaves a trail. */
 function BackToTop() {
   return (
-    <button type="button" onClick={() => { sfx('whoosh'); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="group/up inline-flex h-9 items-center gap-2 rounded-full border border-line bg-card pl-2 pr-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink">
+    <button type="button" data-sound="none" onClick={() => { sfx('swipe', { down: true }); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="group/up inline-flex h-9 items-center gap-2 rounded-full border border-line bg-card pl-2 pr-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink">
       <span className="relative grid size-6 place-items-center overflow-hidden rounded-full bg-paper-2">
         <span className="absolute bottom-0 left-1/2 h-0 w-px -translate-x-1/2 bg-orange transition-[height] duration-500 group-hover/up:h-full" />
         <span className="relative transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover/up:-translate-y-6"><Logo markOnly className="h-3 w-auto" /></span>

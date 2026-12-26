@@ -4,7 +4,6 @@ import { work } from '@/content'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Briefcase01Icon } from '@hugeicons/core-free-icons'
 import { Rail, SectionHead, Reveal, RevealItem, TextLink } from '@/components/primitives'
-import { sfx } from '@/lib/sfx'
 import { navigate, href } from '@/lib/route'
 import { CASES } from '@/lib/cases'
 import { LiquidImage } from '@/components/LiquidImage'
@@ -32,9 +31,10 @@ export function Work() {
           <RevealItem key={w.name}>
             <a
               href={LIVE[w.name] ? href(LIVE[w.name].path) : '#work'}
-              onClick={(e) => { const l = LIVE[w.name]; if (!l) return; e.preventDefault(); sfx('whoosh'); navigate(l.path, { x: e.clientX, y: e.clientY }) }}
+              onClick={(e) => { const l = LIVE[w.name]; if (!l) return; e.preventDefault(); navigate(l.path, { x: e.clientX, y: e.clientY }) }}
               onPointerEnter={() => setActive(i)}
               onPointerLeave={() => setActive(null)}
+              data-sound="swipe"
               className="group relative block"
             >
               <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-paper-2" style={{ ['--hairline-plate' as string]: 'var(--paper-2)' }}>

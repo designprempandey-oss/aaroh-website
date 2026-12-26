@@ -170,7 +170,7 @@ function Toolbar({ st, set }: { st: Style; set: (p: Partial<Style>) => void }) {
         {COLORS.map((c) => {
           const on = st.color === c.v
           return (
-            <button key={c.n} type="button" role="radio" aria-checked={on} aria-label={c.n} onClick={() => set({ color: c.v })} className="group/c relative grid size-8 place-items-center rounded-full" data-nosfx>
+            <button key={c.n} type="button" role="radio" aria-checked={on} aria-label={c.n} onClick={() => set({ color: c.v })} className="group/c relative grid size-8 place-items-center rounded-full">
               {on && <motion.span layoutId="swatch-ring" transition={UI} className="absolute inset-[3px] rounded-full" style={{ boxShadow: `0 0 0 1.5px ${c.v}` }} />}
               <motion.span animate={{ scale: on ? 0.78 : 0.62 }} whileHover={{ scale: on ? 0.82 : 0.74 }} whileTap={{ scale: 0.56 }} transition={MORPH} className="block size-[22px] rounded-full" style={{ background: c.v, boxShadow: 'inset 0 0 0 1px rgb(127 127 127 / .22), inset 0 1px 0 rgb(255 255 255 / .25)' }} />
             </button>

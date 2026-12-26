@@ -72,7 +72,7 @@ function Media({ s, playing, className, eager }: { s: Swipe; playing: boolean; c
 /** The viewer: the card lifts out of the wall to the middle; arrows, keys, swipe or the strip move between files. */
 function Viewer({ list, at, from, onClose, onAt }: { list: Swipe[]; at: number | null; from: DOMRect | null; onClose: () => void; onAt: (i: number) => void }) {
   const [dir, setDir] = React.useState(1)
-  const step = React.useCallback((d: number) => { if (at === null) return; setDir(d); sfx('tick'); onAt((at + d + list.length) % list.length) }, [at, list.length, onAt])
+  const step = React.useCallback((d: number) => { if (at === null) return; setDir(d); sfx('swipe', { down: d < 0 }); onAt((at + d + list.length) % list.length) }, [at, list.length, onAt])
   React.useEffect(() => {
     if (at === null) return
     const k = (e: KeyboardEvent) => { e.stopPropagation(); if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1) }
@@ -96,7 +96,7 @@ function Viewer({ list, at, from, onClose, onAt }: { list: Swipe[]; at: number |
             <p className="text-[14px]"><b className="font-medium">{s.title}</b> <span className="text-muted">· {s.kind}</span></p>
             <div className="flex items-center gap-3">
               <span className="font-medium tabular-nums text-[13px] text-muted">{String(at! + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}</span>
-              <motion.button type="button" onClick={onClose} aria-label="Close" whileHover={{ rotate: 90 }} whileTap={{ scale: 0.9 }} transition={TURN} className="grid size-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow)] transition-colors duration-150 hover:bg-card-2">✕</motion.button>
+              <motion.button type="button" data-sound="none" onClick={onClose} aria-label="Close" whileHover={{ rotate: 90 }} whileTap={{ scale: 0.9 }} transition={TURN} className="grid size-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow)] transition-colors duration-150 hover:bg-card-2">✕</motion.button>
             </div>
           </div>
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 md:px-20">
@@ -114,14 +114,14 @@ function Viewer({ list, at, from, onClose, onAt }: { list: Swipe[]; at: number |
               </motion.div>
             </AnimatePresence>
             {[-1, 1].map((d) => (
-              <motion.button key={d} type="button" onClick={(e) => { e.stopPropagation(); step(d) }} aria-label={d < 0 ? 'Previous' : 'Next'}
+              <motion.button key={d} type="button" data-sound="none" onClick={(e) => { e.stopPropagation(); step(d) }} aria-label={d < 0 ? 'Previous' : 'Next'}
                 whileHover={{ x: d * 3 }} whileTap={{ scale: 0.9 }} transition={PRESS}
                 className={cn('absolute top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-card text-[18px] text-ink shadow-[var(--shadow)] transition-colors duration-150 hover:bg-card-2 md:grid', d < 0 ? 'left-6' : 'right-6')}>{d < 0 ? '←' : '→'}</motion.button>
             ))}
           </div>
           <div ref={strip} className="mx-auto flex max-w-full gap-2 overflow-x-auto px-5 py-4 [scrollbar-width:none]" onClick={(e) => e.stopPropagation()}>
             {list.map((x, k) => (
-              <button key={x.src} type="button" data-on={k === at ? '1' : '0'} onClick={() => { setDir(k > at! ? 1 : -1); onAt(k) }}
+              <button key={x.src} type="button" data-sound="select" data-on={k === at ? '1' : '0'} onClick={() => { setDir(k > at! ? 1 : -1); onAt(k) }}
                 className={cn('press h-14 shrink-0 overflow-hidden rounded-[8px] outline outline-2 outline-offset-2 transition-[opacity,outline-color,transform] duration-150 ease-[var(--ease-ui)]', k === at ? 'opacity-100 outline-ink' : 'opacity-45 outline-transparent hover:opacity-80')}
                 style={{ aspectRatio: `${x.w} / ${x.h}` }}>
                 <img src={x.poster ?? x.src} alt="" loading="lazy" className="size-full object-cover" />
@@ -223,7 +223,7 @@ export function Playground() {
       if (performance.now() - last.t > 80) { cam.current.vx = cam.current.vy = 0 }
       if (moved < 6) {
         const hit = document.elementsFromPoint(e.clientX, e.clientY).find((n) => (n as HTMLElement).dataset?.card) as HTMLElement | undefined
-        if (hit) { sfx('tap'); setOpen({ at: Number(hit.dataset.card), from: hit.getBoundingClientRect() }) }
+        if (hit) { sfx('open'); setOpen({ at: Number(hit.dataset.card), from: hit.getBoundingClientRect() }) }
       }
     }
     /* hover: the picture drifts a little against the pointer inside its frame, eased by a CSS transition */
@@ -250,7 +250,7 @@ export function Playground() {
   /* filters: the wall blurs out, swaps, and comes back into focus */
   const pick = (k: 'All' | SwipeKind) => {
     if (k === kind) return
-    sfx('tick'); setKind(k); setFade(true)
+    setKind(k); setFade(true)
     window.setTimeout(() => { setShown(k); cam.current.vx = 0; cam.current.vy = 0; requestAnimationFrame(() => requestAnimationFrame(() => setFade(false))) }, 320)
   }
   const cx = size.w / 2, cy = size.h / 2
@@ -265,8 +265,8 @@ export function Playground() {
             const on = vis.has(i)
             return (
               <div key={`${shown}-${i}`} ref={(n) => { nodes.current[i] = n }} className="absolute left-0 top-0 will-change-transform" style={{ width: p.w, height: p.h }}>
-                <div data-card={pool.indexOf(p.s)} role="button" tabIndex={0} aria-label={`Open ${p.s.title}`}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx('tap'); setOpen({ at: pool.indexOf(p.s), from: e.currentTarget.getBoundingClientRect() }) } }}
+                <div data-card={pool.indexOf(p.s)} data-sound="none" role="button" tabIndex={0} aria-label={`Open ${p.s.title}`}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx('open'); setOpen({ at: pool.indexOf(p.s), from: e.currentTarget.getBoundingClientRect() }) } }}
                   className={cn('group relative size-full overflow-hidden rounded-[10px] bg-paper-2 shadow-[0_12px_28px_-18px_rgb(0_0_0/.4)] transition-[opacity,filter,scale,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]',
                   fade ? 'scale-95 opacity-0 blur-[14px]' : 'opacity-100 blur-0')}
                   style={{ transitionDelay: fade ? '0ms' : `${Math.min(450, d * 0.25)}ms` }}>
@@ -288,7 +288,7 @@ export function Playground() {
       <div className="absolute inset-x-0 bottom-5 z-10 flex flex-col items-center gap-2.5 px-3 md:bottom-7">
         <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-line bg-paper/80 p-1 shadow-[0_20px_40px_-20px_rgb(0_0_0/.35)] backdrop-blur-xl [scrollbar-width:none]">
           {SWIPE_KINDS.map((k) => (
-            <button key={k} type="button" onClick={() => pick(k)} className={cn('press relative h-9 shrink-0 rounded-full px-4 text-[13px] font-medium tracking-[-0.01em]', kind === k ? 'text-paper' : 'text-ink-2 hover:bg-fill-h hover:text-ink')}>
+            <button key={k} type="button" data-sound="select" onClick={() => pick(k)} className={cn('press relative h-9 shrink-0 rounded-full px-4 text-[13px] font-medium tracking-[-0.01em]', kind === k ? 'text-paper' : 'text-ink-2 hover:bg-fill-h hover:text-ink')}>
               {kind === k && <motion.span layoutId="pg-kind" className="absolute inset-0 rounded-full bg-ink" transition={UI} />}
               <span className="relative">{k}<span className="tnum ml-1.5 text-[11px] opacity-60">{count(k)}</span></span>
             </button>
@@ -296,7 +296,7 @@ export function Playground() {
         </div>
       </div>
 
-      {createPortal(<Viewer list={pool} at={open?.at ?? null} from={open?.from ?? null} onClose={() => setOpen(null)} onAt={(k) => setOpen({ at: k, from: null })} />, document.body)}
+      {createPortal(<Viewer list={pool} at={open?.at ?? null} from={open?.from ?? null} onClose={() => { sfx('open', { down: true }); setOpen(null) }} onAt={(k) => setOpen({ at: k, from: null })} />, document.body)}
     </main>
   )
 }
