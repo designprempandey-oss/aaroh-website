@@ -19,7 +19,7 @@ function Card({ p, i }: { p: Problem; i: number }) {
   const [Prob, Fix] = PROBLEM_FIGS[p.n]
   const { dark } = useTheme()
   const t = { type: 'spring' as const, duration: 0.6, bounce: 0.16 }
-  const set = (v: boolean) => { if (v !== on && v) sfx('expand'); setOn(v) }
+  const set = (v: boolean) => { if (v !== on && v) sfx('pop'); setOn(v) }
   return (
     <RevealItem>
       <button

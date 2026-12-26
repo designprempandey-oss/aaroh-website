@@ -254,7 +254,7 @@ function CaseCard({ slug, side }: { slug: string; side: 'Previous' | 'Next' }) {
   const [on, setOn] = React.useState(false)
   const go = (e: React.MouseEvent) => { e.preventDefault(); navigate(`/work/${slug}`, { x: e.clientX, y: e.clientY }) }
   return (
-    <a href={href(`/work/${slug}`)} onClick={go} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} data-sound="swipe" className="group block">
+    <a href={href(`/work/${slug}`)} onClick={go} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} data-sound="none" className="group block">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-paper-2">
         <LiquidImage src={n.cover} video={n.cover.replace(/\.jpg$/, '.mp4')} alt={n.name} active={on} className="absolute inset-0" />
       </div>

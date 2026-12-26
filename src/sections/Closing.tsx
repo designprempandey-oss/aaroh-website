@@ -109,6 +109,9 @@ export const QUICK = { gather: 90, snap: 200, beat: 0, release: 420, letGo: 120,
 const centre = (el: Element | null) => { const r = el?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 } }
 /* turn the page (warm ring from the point), or just change it where the sweep can't play */
 export async function turnPage(at: { x: number; y: number }, change: () => void, work: Promise<unknown> = Promise.resolve()) {
+  /* the warm wave passes with a whoosh, and the new page lands softly as it swaps in */
+  sfx('whoosh')
+  const swap = change; change = () => { swap(); sfx('land') }
   try {
     const { sweepPage } = await import('@/components/liquid-glass/glass-sweep')
     if (sweepPage({ at, from: 'center', colors: WARM_WAVE, tune: QUICK, work, change })) return
@@ -265,8 +268,8 @@ export function FinalCta() {
   /* warm the sweep's code and the calendar once the CTA is near, so the press turns at once */
   const near = useInView(btn, { once: true, margin: '600px 0px' })
   React.useEffect(() => { if (near) { import('@/components/liquid-glass/glass-sweep'); loadCal() } }, [near])
-  const open = () => { sfx('dialog'); turnPage(centre(btn.current), toCalendar(() => setRevealed(true)), Promise.resolve(loadCal())) }
-  const close = (e: React.MouseEvent) => { sfx('dialog', { down: true }); turnPage(centre(e.currentTarget), () => { flushSync(() => { mounted.current = null; setRevealed(false) }); const el = document.getElementById('cta'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'instant' as ScrollBehavior }) }) }
+  const open = () => { turnPage(centre(btn.current), toCalendar(() => setRevealed(true)), Promise.resolve(loadCal())) }
+  const close = (e: React.MouseEvent) => { turnPage(centre(e.currentTarget), () => { flushSync(() => { mounted.current = null; setRevealed(false) }); const el = document.getElementById('cta'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'instant' as ScrollBehavior }) }) }
   const mounted = React.useRef<string | null>(null)
   React.useEffect(() => {
     if (!revealed) return
@@ -319,7 +322,7 @@ export function FinalCta() {
 /* Aaroh means ascent: back to the top, the mark rises and leaves a trail. */
 function BackToTop() {
   return (
-    <button type="button" data-sound="none" onClick={() => { sfx('swipe', { down: true }); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="group/up inline-flex h-9 items-center gap-2 rounded-full border border-line bg-card pl-2 pr-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink">
+    <button type="button" data-sound="none" onClick={() => { sfx('whoosh', { transpose: -5 }); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="group/up inline-flex h-9 items-center gap-2 rounded-full border border-line bg-card pl-2 pr-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink">
       <span className="relative grid size-6 place-items-center overflow-hidden rounded-full bg-paper-2">
         <span className="absolute bottom-0 left-1/2 h-0 w-px -translate-x-1/2 bg-orange transition-[height] duration-500 group-hover/up:h-full" />
         <span className="relative transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover/up:-translate-y-6"><Logo markOnly className="h-3 w-auto" /></span>

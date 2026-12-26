@@ -34,7 +34,7 @@ export function Work() {
               onClick={(e) => { const l = LIVE[w.name]; if (!l) return; e.preventDefault(); navigate(l.path, { x: e.clientX, y: e.clientY }) }}
               onPointerEnter={() => setActive(i)}
               onPointerLeave={() => setActive(null)}
-              data-sound="swipe"
+              data-sound="none"
               className="group relative block"
             >
               <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-paper-2" style={{ ['--hairline-plate' as string]: 'var(--paper-2)' }}>

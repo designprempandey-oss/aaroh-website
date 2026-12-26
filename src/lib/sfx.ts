@@ -65,13 +65,36 @@ export const SOUNDS: SoundSet = {
   record: { wave: 'sine', pitch: n(0), bend: -12, bendTime: 420, attack: 40, decay: 480, volume: 0.2 },
   refresh: { tone: 0, click: 0.5, clickTone: 1800, clickLength: 140, swell: 0.4, attack: 1, decay: 120, volume: 0.2, filter: 'bandpass', cutoff: 1800, sweep: 1.5 },
   hover: { wave: 'sine', pitch: n(24), click: 0, attack: 1, decay: 12, volume: 0.05 },
+
+  /* ---- sounds of our own, for moments Tonette has no name for ---- */
+  /* a page turning: air that swells and passes, sweeping up through a band */
+  whoosh: { tone: 0, click: 0.7, clickTone: 1400, clickLength: 320, swell: 0.55, attack: 1, decay: 180, volume: 0.24, filter: 'bandpass', cutoff: 1500, resonance: 2, sweep: -2, room: 0.15 },
+  /* the new page arriving: a soft low landing with a little room */
+  land: { wave: 'sine', pitch: n(-12), bend: 4, bendTime: 40, click: 0.18, clickTone: 700, clickLength: 8, attack: 2, decay: 170, volume: 0.26, room: 0.2 },
+  /* building up while you hold: a pitch that climbs two octaves, doubled and wide */
+  riser: { wave: 'sine', pitch: n(12), bend: -24, bendTime: 1100, width: 14, attack: 500, hold: 300, decay: 260, volume: 0.16, filter: 'lowpass', cutoff: 3400, room: 0.25 },
+  /* the theme turning: a shimmer of glass, two notes, airy */
+  shimmer: { wave: 'sine', pitch: n(14), notes: 3, interval: 5, gap: 40, metal: 0.5, ratio: 3, click: 0, attack: 3, decay: 140, volume: 0.16, room: 0.3 },
+  /* a bubble: the fastest little rise */
+  pop: { wave: 'sine', pitch: n(12), bend: -12, bendTime: 18, click: 0.05, clickTone: 5000, attack: 1, decay: 40, volume: 0.3, vary: 40 },
+  /* the badge's plastic clip: two quick contacts and a dull body */
+  clip: { wave: 'triangle', pitch: n(-7), click: 0.6, clickTone: 2600, clickLength: 6, clicks: 2, attack: 1, decay: 35, volume: 0.32, filter: 'lowpass', cutoff: 2600, vary: 30 },
+  /* the lanyard reel paying out: one detent of a ratchet */
+  ratchet: { tone: 0.25, wave: 'triangle', pitch: n(12), click: 0.55, clickTone: 3800, clickLength: 3, attack: 1, decay: 14, volume: 0.18, vary: 25 },
+  /* the badge springing back up: a quick fall then wobble, like an elastic */
+  boing: { wave: 'sine', pitch: n(7), bend: -9, bendTime: 70, width: 18, click: 0.08, clickTone: 1800, attack: 1, decay: 190, volume: 0.24 },
+  /* prices dropping: four glassy notes falling, a little cascade */
+  cascade: { wave: 'sine', pitch: n(24), notes: 4, interval: -5, gap: 40, metal: 0.45, ratio: 3.5, click: 0.03, attack: 1, decay: 120, volume: 0.2, room: 0.2 },
+  /* a click on nothing: the faintest tick, a touch different every time */
+  blank: { wave: 'sine', pitch: n(26), click: 0.25, clickTone: 7000, clickLength: 2, attack: 1, decay: 10, volume: 0.08, vary: 60 },
 }
 export const SOUND_CHANGES: Changes = {}
 
 /* older names the site used, kept so every call site reads naturally */
-type Alias = 'click' | 'whoosh' | 'pop' | 'paper' | 'grab' | 'charge' | 'hover'
-const ALIAS: Record<Alias, SoundName> = { click: 'tap', whoosh: 'swipe', pop: 'expand', paper: 'swipe', grab: 'lift', charge: 'progress', hover: 'select' }
-export type Kind = SoundName | Alias
+type Alias = 'click' | 'paper' | 'grab' | 'charge' | 'hover'
+const ALIAS: Record<Alias, SoundName | Own> = { click: 'tap', paper: 'whoosh', grab: 'clip', charge: 'riser', hover: 'select' }
+export type Own = 'whoosh' | 'land' | 'riser' | 'shimmer' | 'pop' | 'clip' | 'ratchet' | 'boing' | 'cascade' | 'blank'
+export type Kind = SoundName | Alias | Own
 export type SfxOptions = { down?: boolean; transpose?: number; gain?: number; on?: Element | null }
 
 /** The major pentatonic, climbing: the n-th note above the key, in semitones. */
@@ -89,12 +112,12 @@ function load() {
 }
 
 /** Play a sound for something the page can't see by itself. `down` plays it lower: off, closed, back. */
-export function sfx(kind: Kind, opts: SfxOptions = {}) {
-  if (!tonette || reduce) return
-  const name = (ALIAS as Record<string, SoundName>)[kind] ?? (kind as SoundName)
+export function sfx(kind: Kind, opts: SfxOptions = {}): () => void {
+  if (!tonette || reduce) return () => {}
+  const name = (ALIAS as Record<string, string>)[kind] ?? kind
   try {
-    tonette.play(name, { transpose: opts.down ? -5 : opts.transpose, gain: opts.gain, on: opts.on ?? undefined })
-  } catch { /* audio unavailable */ }
+    return tonette.play(name, { transpose: opts.down ? -5 : opts.transpose, gain: opts.gain, on: opts.on ?? undefined })
+  } catch { return () => {} /* audio unavailable */ }
 }
 
 export const isMuted = () => tonette?.isMuted() ?? false
@@ -103,10 +126,10 @@ export function setMuted(m: boolean) {
 }
 export function onMuteChange(l: (m: boolean) => void) { listeners.add(l); return () => { listeners.delete(l) } }
 
-/* Anything the visitor clicks that looks pressable (a pointer cursor) but isn't a
-   control Tonette knows still answers with a tap. */
+/* Every click answers. Anything that looks pressable (a pointer cursor) but isn't
+   a control Tonette knows taps; a click on empty space ticks, very faintly. */
 const CONTROL = 'a[href],button,summary,input,select,textarea,label,[role],[data-sound],[data-tonette]'
-let fellBack = false
+let fellBack = false, lastBlank = 0
 function fallback() {
   if (fellBack) return; fellBack = true
   window.addEventListener('pointerdown', (e) => {
@@ -116,6 +139,9 @@ function fallback() {
     for (let i = 0; el && i < 5; i++, el = el.parentElement) {
       if (getComputedStyle(el).cursor === 'pointer') { sfx('tap'); return }
     }
+    /* empty space still answers, with the faintest tick (never twice in a burst) */
+    const now = performance.now(); if (now - lastBlank < 70) return; lastBlank = now
+    sfx('blank')
   }, { passive: true })
 }
 

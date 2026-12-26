@@ -204,7 +204,7 @@ export const AButton = React.forwardRef<HTMLElement, {
   )
   const cls = cn('ab', small ? 'ab--sm' : 'ab--lg', `ab--${variant}`, full && 'w-full', className)
   const props = {
-    className: cls, style: { x, y }, 'data-sound': call ? 'open' : 'expand',
+    className: cls, style: { x, y }, 'data-sound': href ? 'open' : 'none', /* page links turn the page, which has its own sound */
     onPointerEnter: () => setHover(true), onPointerMove: move, onPointerLeave: leave,
     whileTap: { scale: PRESS_SCALE }, transition: PRESS,
   }

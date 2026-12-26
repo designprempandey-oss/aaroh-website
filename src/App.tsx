@@ -23,7 +23,7 @@ function useLater() {
   }, [ok])
   return ok
 }
-import { installGlobalTaps } from '@/lib/sfx'
+import { installGlobalTaps, sfx } from '@/lib/sfx'
 import { usePath, navigate, href as routeHref } from '@/lib/route'
 const CaseStudy = React.lazy(() => import('@/pages/CaseStudy').then((m) => ({ default: m.CaseStudy })))
 const BookPage = React.lazy(() => import('@/pages/Book').then((m) => ({ default: m.BookPage })))
@@ -37,6 +37,8 @@ const HOME_TITLE = document.title
 /** The new theme opens as a circle from the pull cord (top right) and
  *  grows until it covers the page. Falls back to a plain swap. */
 function switchTheme(next: boolean, setDark: (v: boolean) => void) {
+  /* the circle of new light opens with a shimmer; going dark, the same shimmer lower */
+  setTimeout(() => sfx('shimmer', { down: next }), 60)
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } }
   const apply = () => { flushSync(() => setDark(next)); document.documentElement.dataset.theme = next ? 'dark' : 'light' }
   if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply()

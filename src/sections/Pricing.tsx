@@ -7,7 +7,7 @@ import { pricing, compare } from '@/content'
 import { Rail, SectionHead, Reveal, RevealItem, Check, Logo, Arrow } from '@/components/primitives'
 import { useTheme } from '@/lib/theme'
 import { Mat } from '@/components/Mat'
-import { sfx } from '@/lib/sfx'
+import { sfx, scaleNote } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 import { navigate } from '@/lib/route'
 
@@ -50,7 +50,7 @@ function useBadge(baseDeg: number, delay: number, onHold: () => void) {
     const b = card.current!, s = strap.current!
     const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let ang = baseDeg, vel = 0, tilt = 0, drag = false, raf = 0, px = 0, py = 0, sx = 0, sy = 0, sa = 0, prev = 0, fill = 0, fired = false, last = performance.now()
-    let pull = 0, pv = 0, ph = 0
+    let pull = 0, pv = 0, ph = 0, lastDet = 0
     const setP = (v: 0 | 1 | 2) => { if (v !== ph) { ph = v; setPhase(v) } }
     const MAX = window.matchMedia('(pointer: coarse)').matches ? 120 : 220
     const t0 = performance.now() + delay
@@ -72,6 +72,8 @@ function useBadge(baseDeg: number, delay: number, onHold: () => void) {
         pv += -pull * 0.09; pv *= 0.8; pull += pv; if (Math.abs(pull) < 0.05 && Math.abs(pv) < 0.05) pull = 0
         if (fill > 0) { fill = Math.max(0, fill - dt * (fired ? 0.6 : 1.2)); hold.set(fill); if (!fill) setP(0) }
       }
+      /* the reel pays out in detents: a ratchet click every 16px, each a note higher */
+      const det = Math.floor(pull / 16); if (drag && det > lastDet && det > 0) sfx('ratchet', { transpose: scaleNote(det) }); lastDet = det
       const p = Math.max(-12, pull)
       s.style.height = `${STRAP + p}px`; b.style.marginBottom = `${-p}px`; b.style.zIndex = p > 2 || drag ? '40' : ''
       b.style.transform = `rotate(${ang.toFixed(3)}deg) rotateY(${Math.max(-18, Math.min(18, tilt)).toFixed(2)}deg)`
@@ -82,9 +84,9 @@ function useBadge(baseDeg: number, delay: number, onHold: () => void) {
       const el = e.target as HTMLElement
       if (el.closest('a,button')) return
       if (e.pointerType === 'touch' && !el.closest('[data-grip]')) return
-      drag = true; fired = false; px = prev = sx = e.clientX; py = sy = e.clientY; sa = ang; b.style.cursor = 'grabbing'; b.setPointerCapture(e.pointerId); sfx('lift') }
+      drag = true; fired = false; px = prev = sx = e.clientX; py = sy = e.clientY; sa = ang; b.style.cursor = 'grabbing'; b.setPointerCapture(e.pointerId); sfx('clip') }
     const move = (e: PointerEvent) => { if (drag) { px = e.clientX; py = e.clientY } }
-    const up = () => { if (!drag) return; drag = false; b.style.cursor = ''; vel *= 1.6; pv = -pull * 0.25 }
+    const up = () => { if (!drag) return; drag = false; b.style.cursor = ''; if (pull > 18 && !fired) sfx('boing', { gain: Math.min(1, 0.4 + pull / 160) }); vel *= 1.6; pv = -pull * 0.25 }
     b.addEventListener('pointerdown', down); b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
     return () => { cancelAnimationFrame(raf); b.removeEventListener('pointerdown', down); b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up) }
   }, [baseDeg, delay, hold])
@@ -106,7 +108,8 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
   const METAL = dark ? GUNMETAL : SILVER
   const soft = 'text-black/50'
   const line = 'rgba(0,0,0,.1)'
-  React.useEffect(() => { if (phase === 1) sfx('record') }, [phase])
+  /* holding the badge down charges with a riser, cut the moment it's let go */
+  React.useEffect(() => { if (phase !== 1) return; const stop = sfx('riser'); return () => stop() }, [phase])
   return (
     <div ref={card} className="relative flex shrink-0 cursor-grab touch-auto select-none snap-center flex-col items-center md:touch-none" style={{ transformOrigin: '50% 0', transform: `rotate(${base}deg)`, transformStyle: 'preserve-3d' }}>
       {/* lanyard: woven strap folded through the clip; it pays out of the reel */}
@@ -286,6 +289,9 @@ function TalkToUs() {
 export function Pricing() {
   const { dark } = useTheme()
   const [bf, setBf] = React.useState(false)
+  /* prices falling: a little glass cascade down; back up when the offer is off */
+  const lastBf = React.useRef(bf)
+  React.useEffect(() => { if (lastBf.current === bf) return; lastBf.current = bf; const t = setTimeout(() => sfx('cascade', bf ? {} : { transpose: -7 }), 120); return () => clearTimeout(t) }, [bf])
   const METAL = dark ? GUNMETAL : SILVER
   return (
     <>
