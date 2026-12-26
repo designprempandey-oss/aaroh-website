@@ -147,7 +147,7 @@ function SectionView({ s, i }: { s: Section; i: number }) {
             <div className="hidden flex-col gap-6 md:flex">{s.side.slice(2, 4).map((m, k) => <Piece key={k} m={m} delay={0.05 + k * 0.1} className={cn('rounded-[14px]', shadow)} />)}</div>
             <div className="grid grid-cols-2 gap-3 md:hidden">{s.side.slice(0, 2).map((m, k) => <Piece key={k} m={m} className="rounded-[12px]" />)}</div>
           </div>
-          {s.live && <a href={s.live} target="_blank" rel="noreferrer" className={cn('mx-auto mt-6 flex w-fit items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-medium backdrop-blur', 'border border-line text-ink')}>See it live <span aria-hidden>↗</span></a>}
+          {s.live && <a href={s.live} target="_blank" rel="noreferrer" className={cn('mx-auto mt-6 flex w-fit items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-medium backdrop-blur', 'press bg-fill-h text-ink hover:bg-fill-a')}>See it live <span aria-hidden>↗</span></a>}
         </Canvas>
       )}
       {s.kind === 'video' && (
@@ -226,7 +226,7 @@ function Words({ c }: { c: Case }) {
           <div className="relative mt-12 grid gap-px overflow-hidden rounded-[18px] bg-white/10 md:grid-cols-3">
             {c.stats.map(([n, l], k) => (
               <motion.div key={l} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7, ease, delay: k * 0.08 }} className="bg-[#111113] px-6 py-6">
-                <p className="text-[clamp(30px,3vw,42px)] font-semibold leading-none tracking-[-0.05em]">{n}</p>
+                <p className="tnum text-[clamp(30px,3vw,42px)] font-semibold leading-none tracking-[-0.05em]">{n}</p>
                 <p className="mt-2 text-[14px] text-white/60">{l}</p>
               </motion.div>
             ))}
@@ -262,7 +262,7 @@ function CaseCard({ slug, side }: { slug: string; side: 'Previous' | 'Next' }) {
       <div className={cn('mt-5 flex items-end justify-between gap-4', side === 'Next' && 'md:flex-row-reverse md:text-right')}>
         <div>
           <p className="text-[13.5px] font-medium text-muted">{side === 'Previous' ? '← Previous case' : 'Next case →'}</p>
-          <p className="mt-1 text-[clamp(30px,3.4vw,48px)] font-semibold leading-none tracking-[-0.05em] transition-colors duration-300 group-hover:text-orange">{n.name}</p>
+          <p className="mt-1 text-[clamp(30px,3.4vw,48px)] font-semibold leading-none tracking-[-0.05em] transition-colors duration-150 ease-[var(--ease-ui)] group-hover:text-orange">{n.name}</p>
         </div>
       </div>
     </a>
@@ -293,11 +293,11 @@ export function CaseStudy({ slug }: { slug: string }) {
         <div className="px-5 md:px-12">
           <Reveal className="flex flex-col items-start" stagger={0.07}>
             <RevealItem className="flex w-full items-center justify-between gap-4">
-              <a href={href('/')} onClick={back} className="group inline-flex items-center gap-2 text-[14px] text-muted transition-colors hover:text-ink"><span className="transition-transform group-hover:-translate-x-0.5">←</span> All work</a>
-              {c.live && <a href={c.live} target="_blank" rel="noreferrer" className="group inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[14px] font-medium text-paper transition-transform hover:-translate-y-0.5">See it live <span aria-hidden className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">↗</span></a>}
+              <a href={href('/')} onClick={back} className="press group -ml-3 inline-flex h-9 items-center gap-2 rounded-full px-3 text-[14px] font-medium tracking-[-0.01em] text-muted hover:bg-fill-h hover:text-ink"><span className="transition-transform duration-[230ms] ease-[var(--ease-release)] group-hover:-translate-x-[3px]">←</span> All work</a>
+              {c.live && <a href={c.live} target="_blank" rel="noreferrer" className="press group inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[14px] font-medium tracking-[-0.01em] text-paper hover:opacity-90">See it live <span aria-hidden className="transition-transform duration-[230ms] ease-[var(--ease-release)] group-hover:-translate-y-[2px] group-hover:translate-x-[2px]">↗</span></a>}
             </RevealItem>
             <RevealItem className="mt-8 flex flex-wrap gap-2">
-              {c.tags.map((t) => <span key={t} className={cn('rounded-full px-3 py-1 text-[13px]', t === c.concept ? 'bg-ink text-paper' : 'border border-line bg-card text-ink-2')}>{t}</span>)}
+              {c.tags.map((t) => <span key={t} className={cn('rounded-full px-3 py-1 text-[13px] font-medium tracking-[-0.01em]', t === c.concept ? 'bg-ink text-paper' : 'bg-fill-h text-ink-2')}>{t}</span>)}
             </RevealItem>
             <RevealItem as="h1" className="mt-6 max-w-[18ch] text-[clamp(40px,6.2vw,84px)] font-semibold leading-[0.98] tracking-[-0.055em] text-balance"><Title t={c.title} /></RevealItem>
             <RevealItem as="p" className="mt-6 max-w-[58ch] text-[18px] leading-[1.6] text-muted text-pretty">{c.sub}</RevealItem>
@@ -327,9 +327,9 @@ export function CaseStudy({ slug }: { slug: string }) {
             </Reveal>
             <Reveal className="flex flex-col" stagger={0.08}>
               {c.challenge.items.map(([t, b], i) => (
-                <RevealItem key={t} className="group flex gap-5 border-t border-line py-5">
+                <RevealItem key={t} className="group -mx-3 flex gap-5 rounded-[14px] border-t border-line px-3 py-5 transition-colors duration-150 ease-[var(--ease-ui)] hover:bg-fill">
                   <span className="w-7 shrink-0 text-[14px] font-medium tabular-nums text-orange">0{i + 1}</span>
-                  <span><span className="block text-[clamp(20px,2vw,26px)] font-semibold tracking-[-0.035em] transition-transform duration-300 group-hover:translate-x-1">{t}</span><span className="mt-1 block text-[15px] leading-[1.6] text-muted">{b}</span></span>
+                  <span><span className="block text-[clamp(20px,2vw,26px)] font-semibold tracking-[-0.035em] transition-transform duration-[350ms] ease-[var(--ease-ui)] group-hover:translate-x-1">{t}</span><span className="mt-1 block text-[15px] leading-[1.6] text-muted">{b}</span></span>
                 </RevealItem>
               ))}
             </Reveal>

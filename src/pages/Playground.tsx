@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { SWIPE, SWIPE_KINDS, type Swipe, type SwipeKind } from '@/lib/swipe'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
-import { backdrop, EASE_OUT, D } from '@/lib/motion'
+import { backdrop, EASE_OUT, D, PRESS, TURN, UI } from '@/lib/motion'
 
 /* Playground: an infinite canvas of shots, loops and experiments you can
    pan in every direction. Every card is the same width and as tall as its
@@ -96,7 +96,7 @@ function Viewer({ list, at, from, onClose, onAt }: { list: Swipe[]; at: number |
             <p className="text-[14px]"><b className="font-medium">{s.title}</b> <span className="text-muted">· {s.kind}</span></p>
             <div className="flex items-center gap-3">
               <span className="font-medium tabular-nums text-[13px] text-muted">{String(at! + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}</span>
-              <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow)] transition-transform hover:rotate-90">✕</button>
+              <motion.button type="button" onClick={onClose} aria-label="Close" whileHover={{ rotate: 90 }} whileTap={{ scale: 0.9 }} transition={TURN} className="grid size-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow)] transition-colors duration-150 hover:bg-card-2">✕</motion.button>
             </div>
           </div>
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 md:px-20">
@@ -114,14 +114,15 @@ function Viewer({ list, at, from, onClose, onAt }: { list: Swipe[]; at: number |
               </motion.div>
             </AnimatePresence>
             {[-1, 1].map((d) => (
-              <button key={d} type="button" onClick={(e) => { e.stopPropagation(); step(d) }} aria-label={d < 0 ? 'Previous' : 'Next'}
-                className={cn('absolute top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-card text-[18px] text-ink shadow-[var(--shadow)] transition-transform hover:scale-110 md:grid', d < 0 ? 'left-6' : 'right-6')}>{d < 0 ? '←' : '→'}</button>
+              <motion.button key={d} type="button" onClick={(e) => { e.stopPropagation(); step(d) }} aria-label={d < 0 ? 'Previous' : 'Next'}
+                whileHover={{ x: d * 3 }} whileTap={{ scale: 0.9 }} transition={PRESS}
+                className={cn('absolute top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-card text-[18px] text-ink shadow-[var(--shadow)] transition-colors duration-150 hover:bg-card-2 md:grid', d < 0 ? 'left-6' : 'right-6')}>{d < 0 ? '←' : '→'}</motion.button>
             ))}
           </div>
           <div ref={strip} className="mx-auto flex max-w-full gap-2 overflow-x-auto px-5 py-4 [scrollbar-width:none]" onClick={(e) => e.stopPropagation()}>
             {list.map((x, k) => (
               <button key={x.src} type="button" data-on={k === at ? '1' : '0'} onClick={() => { setDir(k > at! ? 1 : -1); onAt(k) }}
-                className={cn('h-14 shrink-0 overflow-hidden rounded-[8px] transition-[opacity,transform,outline-color] duration-300 outline outline-2 outline-offset-2', k === at ? 'opacity-100 outline-ink' : 'opacity-45 outline-transparent hover:opacity-80')}
+                className={cn('press h-14 shrink-0 overflow-hidden rounded-[8px] outline outline-2 outline-offset-2 transition-[opacity,outline-color,transform] duration-150 ease-[var(--ease-ui)]', k === at ? 'opacity-100 outline-ink' : 'opacity-45 outline-transparent hover:opacity-80')}
                 style={{ aspectRatio: `${x.w} / ${x.h}` }}>
                 <img src={x.poster ?? x.src} alt="" loading="lazy" className="size-full object-cover" />
               </button>
@@ -287,9 +288,9 @@ export function Playground() {
       <div className="absolute inset-x-0 bottom-5 z-10 flex flex-col items-center gap-2.5 px-3 md:bottom-7">
         <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-line bg-paper/80 p-1 shadow-[0_20px_40px_-20px_rgb(0_0_0/.35)] backdrop-blur-xl [scrollbar-width:none]">
           {SWIPE_KINDS.map((k) => (
-            <button key={k} type="button" onClick={() => pick(k)} className={cn('relative h-9 shrink-0 rounded-full px-4 text-[13.5px] transition-colors', kind === k ? 'text-paper' : 'text-ink-2 hover:text-ink')}>
-              {kind === k && <motion.span layoutId="pg-kind" className="absolute inset-0 rounded-full bg-ink" transition={{ type: 'spring', duration: 0.45, bounce: 0.15 }} />}
-              <span className="relative">{k}<span className="ml-1.5 text-[11px] opacity-60">{count(k)}</span></span>
+            <button key={k} type="button" onClick={() => pick(k)} className={cn('press relative h-9 shrink-0 rounded-full px-4 text-[13px] font-medium tracking-[-0.01em]', kind === k ? 'text-paper' : 'text-ink-2 hover:bg-fill-h hover:text-ink')}>
+              {kind === k && <motion.span layoutId="pg-kind" className="absolute inset-0 rounded-full bg-ink" transition={UI} />}
+              <span className="relative">{k}<span className="tnum ml-1.5 text-[11px] opacity-60">{count(k)}</span></span>
             </button>
           ))}
         </div>
