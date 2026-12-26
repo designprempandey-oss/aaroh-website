@@ -92,7 +92,7 @@ export function SectionNav({ sections: SECTIONS = HOME }: { sections?: Sections 
     <MobileSpy key={SECTIONS[0][0] + SECTIONS.length} sections={SECTIONS} active={active} pos={pos} go={go} />
     <nav aria-label="Sections" className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
       <ul className="sr-only">{SECTIONS.map(([id, l], i) => <li key={id}><a href={`#${id}`} aria-current={i === active ? 'true' : undefined}>{l}</a></li>)}</ul>
-      <div ref={ref} aria-hidden="true" className="relative w-[130px] cursor-pointer" style={{ height: H }}
+      <div ref={ref} aria-hidden="true" data-sound="none" className="relative w-[130px] cursor-pointer" style={{ height: H }}
         onPointerEnter={() => setHover(true)}
         onPointerMove={(e) => { const y = local(e); my.set(y); const t = Math.round(y / SP); if (t !== last.current) { last.current = t; if (t % PER === 0) sfx('tick', { transpose: scaleNote(t / PER), gain: 0.7 }) } }}
         onPointerLeave={() => { setHover(false); my.set(-1e6); last.current = -1 }}

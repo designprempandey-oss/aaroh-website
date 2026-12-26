@@ -204,12 +204,12 @@ export const AButton = React.forwardRef<HTMLElement, {
   )
   const cls = cn('ab', small ? 'ab--sm' : 'ab--lg', `ab--${variant}`, full && 'w-full', className)
   const props = {
-    className: cls, style: { x, y },
+    className: cls, style: { x, y }, 'data-sound': call ? 'open' : 'expand',
     onPointerEnter: () => setHover(true), onPointerMove: move, onPointerLeave: leave,
     whileTap: { scale: PRESS_SCALE }, transition: PRESS,
   }
   return onClick && !href ? (
-    <motion.button ref={ref as React.Ref<HTMLButtonElement>} type="button" onClick={onClick} data-sound="none" {...props}>{inner}{children}</motion.button>
+    <motion.button ref={ref as React.Ref<HTMLButtonElement>} type="button" onClick={onClick} {...props} data-sound="none">{inner}{children}</motion.button>
   ) : (
     call && !href
       ? <motion.a ref={ref as React.Ref<HTMLAnchorElement>} href={routeHref('/book')} onClick={toBook} {...props}>{inner}{children}</motion.a>
