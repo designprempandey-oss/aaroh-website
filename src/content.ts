@@ -9,10 +9,11 @@ export const SCARCITY = { show: false, text: 'Now booking [Month]: [X] spots lef
 
 export const nav = [
   { label: 'Work', href: '#work' },
+  { label: 'Playground', href: '/playground' },
   { label: 'Services', href: '#services' },
   { label: 'Process', href: '#process' },
   { label: 'Pricing', href: '#pricing' },
-  { label: 'Why Aaroh', href: '#why' },
+  { label: 'Why Aaroh', href: '#compare' },
 ]
 
 export const hero = {
@@ -185,9 +186,10 @@ export const finalCta = {
 
 export const footer = {
   tagline: 'Brand, web & product studio for startups on the rise.',
+  email: 'design.prempandey@gmail.com',
   cols: [
     { title: 'Studio', links: nav },
-    { title: 'Start', links: [{ label: 'Book a call', href: '/book' }, { label: 'Free teardown', href: '#teardown' }, { label: 'design.prempandey@gmail.com', href: 'mailto:design.prempandey@gmail.com' }] },
+    { title: 'Start', links: [{ label: 'Book a call', href: '/book' }, { label: 'Our guarantee', href: '#guarantee' }, { label: 'Questions', href: '#faq' }, { label: 'Design system', href: '/system' }] },
     { title: 'Follow', links: [{ label: 'X', href: 'https://x.com/prem_uiux' }, { label: 'LinkedIn', href: 'https://www.linkedin.com/in/prempandeydesign/' }] },
   ],
   copyright: '© 2026 Aaroh. All rights reserved.',

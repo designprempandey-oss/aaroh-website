@@ -73,7 +73,7 @@ function useBadge(baseDeg: number, delay: number, onHold: () => void) {
         if (fill > 0) { fill = Math.max(0, fill - dt * (fired ? 0.6 : 1.2)); hold.set(fill); if (!fill) setP(0) }
       }
       /* the reel pays out in detents: a ratchet click every 16px, each a note higher */
-      const det = Math.floor(pull / 16); if (drag && det > lastDet && det > 0) sfx('ratchet', { transpose: scaleNote(det) }); lastDet = det
+      const det = Math.floor(pull / 16); if (drag && det > lastDet && det > 0) sfx('notch', { transpose: scaleNote(det) - 7 }); lastDet = det
       const p = Math.max(-12, pull)
       s.style.height = `${STRAP + p}px`; b.style.marginBottom = `${-p}px`; b.style.zIndex = p > 2 || drag ? '40' : ''
       b.style.transform = `rotate(${ang.toFixed(3)}deg) rotateY(${Math.max(-18, Math.min(18, tilt)).toFixed(2)}deg)`
@@ -84,9 +84,9 @@ function useBadge(baseDeg: number, delay: number, onHold: () => void) {
       const el = e.target as HTMLElement
       if (el.closest('a,button')) return
       if (e.pointerType === 'touch' && !el.closest('[data-grip]')) return
-      drag = true; fired = false; px = prev = sx = e.clientX; py = sy = e.clientY; sa = ang; b.style.cursor = 'grabbing'; b.setPointerCapture(e.pointerId); sfx('clip') }
+      drag = true; fired = false; px = prev = sx = e.clientX; py = sy = e.clientY; sa = ang; b.style.cursor = 'grabbing'; b.setPointerCapture(e.pointerId); sfx('lift') }
     const move = (e: PointerEvent) => { if (drag) { px = e.clientX; py = e.clientY } }
-    const up = () => { if (!drag) return; drag = false; b.style.cursor = ''; if (pull > 18 && !fired) sfx('boing', { gain: Math.min(1, 0.4 + pull / 160) }); vel *= 1.6; pv = -pull * 0.25 }
+    const up = () => { if (!drag) return; drag = false; b.style.cursor = ''; if (pull > 18 && !fired) sfx('throw', { gain: Math.min(1, 0.4 + pull / 160) }); vel *= 1.6; pv = -pull * 0.25 }
     b.addEventListener('pointerdown', down); b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
     return () => { cancelAnimationFrame(raf); b.removeEventListener('pointerdown', down); b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up) }
   }, [baseDeg, delay, hold])
@@ -102,14 +102,18 @@ export function bookCall(plan?: string) {
 function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; off: number }) {
   const { dark } = useTheme()
   const base = [2.2, -1, 1, -2.2][i]
-  const { card, strap, hold, phase } = useBadge(base, i * 900, () => { sfx('success'); bookCall(p.sk) })
   const Fig = FIGS[i]
+  const { card, strap, hold, phase } = useBadge(base, i * 900, () => { sfx('booked'); bookCall(p.sk) })
   const featured = p.featured
   const METAL = dark ? GUNMETAL : SILVER
   const soft = 'text-black/50'
   const line = 'rgba(0,0,0,.1)'
-  /* holding the badge down charges with a riser, cut the moment it's let go */
-  React.useEffect(() => { if (phase !== 1) return; const stop = sfx('riser'); return () => stop() }, [phase])
+  /* holding on charges it: six notes climb the scale over a soft riser, all cut the moment it's let go */
+  React.useEffect(() => {
+    if (phase !== 1) return
+    const stops = [sfx('hold'), ...[0, 1, 2, 3, 4, 5].map((i) => sfx('charge', { transpose: scaleNote(i), delay: 60 + i * (HOLD_S * 1000 / 6.4) }))]
+    return () => stops.forEach((s) => s())
+  }, [phase])
   return (
     <div ref={card} className="relative flex shrink-0 cursor-grab touch-auto select-none snap-center flex-col items-center md:touch-none" style={{ transformOrigin: '50% 0', transform: `rotate(${base}deg)`, transformStyle: 'preserve-3d' }}>
       {/* lanyard: woven strap folded through the clip; it pays out of the reel */}
@@ -129,7 +133,7 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-[18px]" style={{ background: 'linear-gradient(115deg, rgb(255 255 255 / .55) 0%, rgb(255 255 255 / 0) 28%, rgb(255 255 255 / 0) 70%, rgb(255 255 255 / .25) 100%)', boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / .06)' }} />
           <span aria-hidden="true" className="absolute left-1/2 top-2.5 h-2.5 w-14 -translate-x-1/2 rounded-full" style={{ background: '#efefef', boxShadow: 'inset 0 1px 3px rgba(0,0,0,.3)' }} />
           <div className="mt-1 flex items-center justify-between px-1">
-            <span className="flex items-center gap-1.5"><Logo className="h-[15px] w-auto" /><span className={cn('text-[8.5px] font-semibold tracking-[1.6px]', soft)}>{featured ? 'PARTNER' : 'SPRINT'}</span></span>
+            <span className="flex items-center gap-1.5"><Logo className="h-[15px] w-auto" /><span className={cn('text-[10px] font-semibold tracking-[.08em]', soft)}>{featured ? 'PARTNER' : 'SPRINT'}</span></span>
             <span className={cn('text-[10.5px] tabular-nums tracking-[1px]', soft)}>{IDS[i]}</span>
           </div>
           <div className="relative rounded-[12px] px-2 py-1" style={{ background: 'rgba(0,0,0,.025)' }}>
@@ -142,13 +146,13 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
               <span className={cn('mt-1 block text-[12px]', soft)}>{p.name}</span>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
-              <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>CLEARANCE · L{LEVEL[i]}</span>
+              <span className={cn('text-[10px] font-semibold tracking-[.07em]', soft)}>CLEARANCE · L{LEVEL[i]}</span>
               <span className="flex gap-1">{[0, 1, 2].map((k) => <i key={k} className="h-1.5 w-3.5 rounded-[2px]" style={{ background: k < LEVEL[i] ? ACCENT[i] : line }} />)}</span>
             </div>
           </div>
           <div className="flex items-end justify-between border-t border-dashed px-1 pt-3" style={{ borderColor: line }}>
             <div>
-              <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>{p.from ? 'FEE · FROM' : 'note' in p ? `FEE · ${(p as { note: string }).note.toUpperCase()}` : 'FEE'}</span>
+              <span className={cn('text-[10px] font-semibold tracking-[.07em]', soft)}>{p.from ? 'FEE · FROM' : 'note' in p ? `FEE · ${(p as { note: string }).note.toUpperCase()}` : 'FEE'}</span>
               {/* the old price keeps its line either way, so nothing jumps when the offer flips */}
               <motion.p className={cn('mt-0.5 h-[16px] text-[12px] tabular-nums', soft)} aria-hidden={!off} initial={false} animate={{ opacity: off ? 1 : 0, y: off ? 0 : 4, filter: off ? 'blur(0px)' : 'blur(2px)' }} transition={{ type: 'spring', duration: 0.6, bounce: 0, delay: off ? i * 0.06 + 0.15 : 0 }}>
                 <span className="relative">{usd(p.price)}{p.per}<motion.i className="absolute inset-x-0 top-1/2 h-px origin-left bg-current" initial={false} animate={{ scaleX: off ? 1 : 0 }} transition={{ type: 'spring', duration: 0.6, bounce: 0, delay: off ? i * 0.06 + 0.3 : 0 }} /></span>
@@ -159,7 +163,7 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
               </p>
             </div>
             <div className="text-right">
-              <span className={cn('text-[8.5px] font-semibold tracking-[1.4px]', soft)}>TIMELINE</span>
+              <span className={cn('text-[10px] font-semibold tracking-[.07em]', soft)}>TIMELINE</span>
               <p className="text-[12.5px]">{p.time.replace(' · pause anytime', '')}</p>
             </div>
           </div>
@@ -168,7 +172,7 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
           </ul>
           {/* the guarantees that come with this plan */}
           <div className="rounded-[12px] border border-dashed px-3 py-2.5" style={{ borderColor: ACCENT[i], background: `color-mix(in oklab, ${ACCENT[i]} 6%, #fff)` }}>
-            <span className="flex items-center gap-1.5 text-[8.5px] font-semibold tracking-[1.4px]" style={{ color: ACCENT[i] }}><HugeiconsIcon icon={Shield01Icon} size={11} strokeWidth={2} />GUARANTEED</span>
+            <span className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[.07em]" style={{ color: ACCENT[i] }}><HugeiconsIcon icon={Shield01Icon} size={11} strokeWidth={2} />GUARANTEED</span>
             <ul className="mt-1.5 flex flex-col gap-1">
               {p.perks.map((g) => <li key={g} className="text-[12px] leading-snug text-black/75">{g}</li>)}
             </ul>
@@ -289,9 +293,9 @@ function TalkToUs() {
 export function Pricing() {
   const { dark } = useTheme()
   const [bf, setBf] = React.useState(false)
-  /* prices falling: a little glass cascade down; back up when the offer is off */
+  /* a discount code working; undone when the offer is switched off */
   const lastBf = React.useRef(bf)
-  React.useEffect(() => { if (lastBf.current === bf) return; lastBf.current = bf; const t = setTimeout(() => sfx('cascade', bf ? {} : { transpose: -7 }), 120); return () => clearTimeout(t) }, [bf])
+  React.useEffect(() => { if (lastBf.current === bf) return; lastBf.current = bf; const t = setTimeout(() => sfx(bf ? 'offer' : 'offer-off'), 140); return () => clearTimeout(t) }, [bf])
   const METAL = dark ? GUNMETAL : SILVER
   return (
     <>

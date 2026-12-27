@@ -4,7 +4,6 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { PaintBoardIcon, DashboardSquare01Icon, Globe02Icon, PresentationBarChart01Icon, AiMagicIcon, ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { Logo, AButton, spring, toBook } from '@/components/primitives'
 import { href as routeHref } from '@/lib/route'
-import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 import { dropdown, menuItem, iconOn, iconOff, iconSwap, UI, TURN, PRESS, PRESS_SCALE } from '@/lib/motion'
 

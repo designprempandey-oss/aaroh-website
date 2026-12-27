@@ -72,7 +72,7 @@ function Media({ s, playing, className, eager }: { s: Swipe; playing: boolean; c
 /** The viewer: the card lifts out of the wall to the middle; arrows, keys, swipe or the strip move between files. */
 function Viewer({ list, at, from, onClose, onAt }: { list: Swipe[]; at: number | null; from: DOMRect | null; onClose: () => void; onAt: (i: number) => void }) {
   const [dir, setDir] = React.useState(1)
-  const step = React.useCallback((d: number) => { if (at === null) return; setDir(d); sfx('swipe', { down: d < 0 }); onAt((at + d + list.length) % list.length) }, [at, list.length, onAt])
+  const step = React.useCallback((d: number) => { if (at === null) return; setDir(d); sfx(d < 0 ? 'back' : 'forward'); onAt((at + d + list.length) % list.length) }, [at, list.length, onAt])
   React.useEffect(() => {
     if (at === null) return
     const k = (e: KeyboardEvent) => { e.stopPropagation(); if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1) }
@@ -223,7 +223,7 @@ export function Playground() {
       if (performance.now() - last.t > 80) { cam.current.vx = cam.current.vy = 0 }
       if (moved < 6) {
         const hit = document.elementsFromPoint(e.clientX, e.clientY).find((n) => (n as HTMLElement).dataset?.card) as HTMLElement | undefined
-        if (hit) { sfx('open'); setOpen({ at: Number(hit.dataset.card), from: hit.getBoundingClientRect() }) }
+        if (hit) { sfx('look-closer'); setOpen({ at: Number(hit.dataset.card), from: hit.getBoundingClientRect() }) }
       }
     }
     /* hover: the picture drifts a little against the pointer inside its frame, eased by a CSS transition */
@@ -257,7 +257,7 @@ export function Playground() {
   const count = (k: 'All' | SwipeKind) => (k === 'All' ? SWIPE.length : SWIPE.filter((s) => s.kind === k).length)
 
   return (
-    <main className="fixed inset-0 z-0 overflow-hidden bg-paper">
+    <main id="main" tabIndex={-1} className="fixed inset-0 z-0 overflow-hidden bg-paper outline-none">
       <div ref={stage} className="absolute inset-0 cursor-default touch-none select-none" aria-label="Playground: drag to look around">
         <div ref={wall} className="absolute inset-0 origin-center will-change-transform [perspective:1000px] [transform-style:preserve-3d]">
           {L.items.map((p, i) => {
@@ -266,7 +266,7 @@ export function Playground() {
             return (
               <div key={`${shown}-${i}`} ref={(n) => { nodes.current[i] = n }} className="absolute left-0 top-0 will-change-transform" style={{ width: p.w, height: p.h }}>
                 <div data-card={pool.indexOf(p.s)} data-sound="none" role="button" tabIndex={0} aria-label={`Open ${p.s.title}`}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx('open'); setOpen({ at: pool.indexOf(p.s), from: e.currentTarget.getBoundingClientRect() }) } }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx('look-closer'); setOpen({ at: pool.indexOf(p.s), from: e.currentTarget.getBoundingClientRect() }) } }}
                   className={cn('group relative size-full overflow-hidden rounded-[10px] bg-paper-2 shadow-[0_12px_28px_-18px_rgb(0_0_0/.4)] transition-[opacity,filter,scale,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]',
                   fade ? 'scale-95 opacity-0 blur-[14px]' : 'opacity-100 blur-0')}
                   style={{ transitionDelay: fade ? '0ms' : `${Math.min(450, d * 0.25)}ms` }}>
@@ -296,7 +296,7 @@ export function Playground() {
         </div>
       </div>
 
-      {createPortal(<Viewer list={pool} at={open?.at ?? null} from={open?.from ?? null} onClose={() => { sfx('open', { down: true }); setOpen(null) }} onAt={(k) => setOpen({ at: k, from: null })} />, document.body)}
+      {createPortal(<Viewer list={pool} at={open?.at ?? null} from={open?.from ?? null} onClose={() => { sfx('step-back'); setOpen(null) }} onAt={(k) => setOpen({ at: k, from: null })} />, document.body)}
     </main>
   )
 }

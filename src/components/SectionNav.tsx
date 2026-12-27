@@ -51,6 +51,8 @@ export function SectionNav({ sections: SECTIONS = HOME }: { sections?: Sections 
   const COUNT = countOf(SECTIONS.length), H = (COUNT - 1) * SP
   const [hover, setHover] = React.useState(false)
   const [active, setActive] = React.useState(0)
+  /* the page has lifted off the orange floor: the ruler measures the page, so it goes with it */
+  const [away, setAway] = React.useState(false)
   const my = useMotionValue(-1e6)
   const raw = useMotionValue(0)
   const pos = useSpring(raw, { stiffness: 140, damping: 26, mass: 0.5 })
@@ -75,6 +77,8 @@ export function SectionNav({ sections: SECTIONS = HOME }: { sections?: Sections 
         const frac = b > a ? Math.min(1, Math.max(0, (y - a) / (b - a))) : 0
         raw.set(Math.min(COUNT - 1, (s + frac) * PER))
         setActive(s)
+        const page = document.querySelector('[data-sheet]')?.getBoundingClientRect().bottom ?? Infinity
+        setAway(page < window.innerHeight * 0.8)
       })
     }
     measure()
@@ -83,18 +87,18 @@ export function SectionNav({ sections: SECTIONS = HOME }: { sections?: Sections 
     return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('scroll', measure); window.removeEventListener('resize', measure) }
   }, [raw, SECTIONS, COUNT])
 
-  const go = (s: number) => { sfx('select', { transpose: scaleNote(s) }); const id = SECTIONS[s][0]; if (s === 0) window.scrollTo({ top: 0, behavior: 'smooth' }); else { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.dispatchEvent(new CustomEvent('aaroh:need', { detail: id })) } }
+  const go = (s: number) => { sfx('step', { transpose: scaleNote(s) - 5 }); const id = SECTIONS[s][0]; if (s === 0) window.scrollTo({ top: 0, behavior: 'smooth' }); else { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.dispatchEvent(new CustomEvent('aaroh:need', { detail: id })) } }
   const local = (e: { clientY: number }) => e.clientY - ref.current!.getBoundingClientRect().top
   const last = React.useRef(-1)
 
   return (
     <>
     <MobileSpy key={SECTIONS[0][0] + SECTIONS.length} sections={SECTIONS} active={active} pos={pos} go={go} />
-    <nav aria-label="Sections" className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
+    <nav aria-label="Sections" className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 transition-[opacity,visibility] duration-200 data-away:invisible data-away:opacity-0 xl:block" data-away={away ? '' : undefined}>
       <ul className="sr-only">{SECTIONS.map(([id, l], i) => <li key={id}><a href={`#${id}`} aria-current={i === active ? 'true' : undefined}>{l}</a></li>)}</ul>
       <div ref={ref} aria-hidden="true" data-sound="none" className="relative w-[130px] cursor-pointer" style={{ height: H }}
         onPointerEnter={() => setHover(true)}
-        onPointerMove={(e) => { const y = local(e); my.set(y); const t = Math.round(y / SP); if (t !== last.current) { last.current = t; if (t % PER === 0) sfx('tick', { transpose: scaleNote(t / PER), gain: 0.7 }) } }}
+        onPointerMove={(e) => { const y = local(e); my.set(y); const t = Math.round(y / SP); if (t !== last.current) { last.current = t; if (t % PER === 0) sfx('notch', { transpose: scaleNote(t / PER) - 12, gain: 0.7 }) } }}
         onPointerLeave={() => { setHover(false); my.set(-1e6); last.current = -1 }}
         onClick={(e) => go(Math.max(0, Math.min(SECTIONS.length - 1, Math.round(local(e) / (PER * SP)))))}>
         <div className="absolute -inset-y-5 -left-3 right-0" />

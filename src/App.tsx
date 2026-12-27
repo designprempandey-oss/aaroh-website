@@ -9,7 +9,7 @@ import { SectionNav } from '@/components/SectionNav'
 import { Hero } from '@/sections/Hero'
 /* the home page below the hero, the footer and the orange underlay load after the first paint */
 const Below = React.lazy(() => import('@/sections/Below'))
-const Footer = React.lazy(() => import('@/sections/Closing').then((m) => ({ default: m.Footer })))
+const Footer = React.lazy(() => import('@/sections/Footer').then((m) => ({ default: m.Footer })))
 const Underlay = React.lazy(() => import('@/sections/Closing').then((m) => ({ default: m.Underlay })))
 /** true once the browser is idle after the first paint (at once if the address points at a section) */
 function useLater() {
@@ -23,22 +23,24 @@ function useLater() {
   }, [ok])
   return ok
 }
-import { installGlobalTaps, sfx } from '@/lib/sfx'
+import { installSound, sfx } from '@/lib/sfx'
+import { useCalm } from '@/lib/calm'
 import { usePath, navigate, href as routeHref } from '@/lib/route'
 const CaseStudy = React.lazy(() => import('@/pages/CaseStudy').then((m) => ({ default: m.CaseStudy })))
 const BookPage = React.lazy(() => import('@/pages/Book').then((m) => ({ default: m.BookPage })))
 const Playground = React.lazy(() => import('@/pages/Playground').then((m) => ({ default: m.Playground })))
+const SystemPage = React.lazy(() => import('@/pages/System').then((m) => ({ default: m.SystemPage })))
 import { caseSlug, caseOf, spyOf } from '@/lib/cases'
-type Page = 'home' | 'case' | 'book' | 'playground'
-const pageOf = (p: string): Page => (caseSlug(p) ? 'case' : p.startsWith('/book') ? 'book' : (p.startsWith('/playground') || p.startsWith('/swipe-files')) ? 'playground' : 'home')
+type Page = 'home' | 'case' | 'book' | 'playground' | 'system'
+const pageOf = (p: string): Page => (caseSlug(p) ? 'case' : p === '/system' ? 'system' : p.startsWith('/book') ? 'book' : (p.startsWith('/playground') || p.startsWith('/swipe-files')) ? 'playground' : 'home')
 /* the scroll spy's sections on a case study */
 const HOME_TITLE = document.title
 
 /** The new theme opens as a circle from the pull cord (top right) and
  *  grows until it covers the page. Falls back to a plain swap. */
 function switchTheme(next: boolean, setDark: (v: boolean) => void) {
-  /* the circle of new light opens with a shimmer; going dark, the same shimmer lower */
-  setTimeout(() => sfx('shimmer', { down: next }), 60)
+  /* the cord is a switch, so Tonette plays on and off; the light itself passes as air */
+  sfx('air', { transpose: next ? -3 : 3, gain: 0.8 })
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } }
   const apply = () => { flushSync(() => setDark(next)); document.documentElement.dataset.theme = next ? 'dark' : 'light' }
   if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply()
@@ -88,7 +90,7 @@ function Shell() {
     document.addEventListener('click', on)
     return () => document.removeEventListener('click', on)
   }, [page])
-  React.useEffect(() => installGlobalTaps(), [])
+  React.useEffect(() => installSound(), [])
   /* The tab calls you back when you leave. */
   React.useEffect(() => {
     const home = document.title
@@ -98,8 +100,8 @@ function Shell() {
     document.addEventListener('visibilitychange', on)
     return () => document.removeEventListener('visibilitychange', on)
   }, [])
-  /* Scroll past the footer and the page lifts off the orange sheet below;
-     let go and it settles back onto the footer. */
+  /* Scroll past the footer and the page lifts off the orange floor below. Let
+     go part way and it settles back; pull it all the way and it stays up. */
   const sheet = React.useRef<HTMLDivElement>(null)
   React.useEffect(() => {
     let t = 0
@@ -107,8 +109,8 @@ function Shell() {
       clearTimeout(t)
       t = window.setTimeout(() => {
         const el = sheet.current; if (!el) return
-        const end = el.offsetTop + el.offsetHeight - window.innerHeight
-        if (window.scrollY > end + 4) {
+        const end = el.offsetTop + el.offsetHeight - window.innerHeight, max = document.documentElement.scrollHeight - window.innerHeight
+        if (window.scrollY > end + 4 && window.scrollY < max - 12) {
           window.scrollTo({ top: end, behavior: 'smooth' })
           /* a small bounce as the page lands back on the floor */
           el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(8px)' }, { transform: 'translateY(-2px)' }, { transform: 'translateY(0)' }], { duration: 650, delay: 420, easing: 'ease-out' })
@@ -120,14 +122,15 @@ function Shell() {
   }, [])
   return (
     <TooltipProvider>
+      <a href="#main" className="skip" onClick={(e) => { e.preventDefault(); e.stopPropagation(); document.getElementById('main')?.focus() }}>Skip to the content</a>
       {/* Pull-cord light switch (FeralUI): yank it to swap light/dark */}
       <PullCord className="pullcord--sway" pulled={!dark} ariaLabel={dark ? 'Switch to light theme' : 'Switch to dark theme'} onPull={() => switchTheme(!dark, setDark)} />
       <Nav />
       {page === 'home' && <SectionNav key="home" />}
       {page === 'case' && <SectionNav key={path} sections={spyOf(caseOf(caseSlug(path)!)!)} />}
-      <div ref={sheet} className="relative z-10 rounded-b-[28px] bg-paper shadow-[0_30px_60px_-20px_rgb(0_0_0/.35)] md:rounded-b-[40px]">
-      {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'case' ? <CaseStudy key={path} slug={caseSlug(path)!} /> : page === 'book' ? <BookPage /> : <Playground />}</React.Suspense> : <>
-      <main className="overflow-x-clip">
+      <div ref={sheet} data-sheet className="relative z-10 rounded-b-[28px] bg-paper shadow-[0_30px_60px_-20px_rgb(0_0_0/.35)] md:rounded-b-[40px]">
+      {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'case' ? <CaseStudy key={path} slug={caseSlug(path)!} /> : page === 'book' ? <BookPage /> : page === 'system' ? <SystemPage /> : <Playground />}</React.Suspense> : <>
+      <main id="main" tabIndex={-1} className="overflow-x-clip outline-none">
         <Hero />
         {later ? <React.Suspense fallback={<div className="h-[200vh]" />}><Below /></React.Suspense> : <div className="h-[200vh]" />}
       </main>
@@ -135,12 +138,12 @@ function Shell() {
       </>}
       </div>
       {later && <React.Suspense fallback={null}><Underlay /></React.Suspense>}
-      <div aria-hidden="true" className="h-[40vh]" />
+      <div aria-hidden="true" className="h-[48vh]" />
     </TooltipProvider>
   )
 }
 
 export default function App() {
-  /* reducedMotion="user": people who ask their OS for less motion get fades instead of movement, everywhere */
-  return <MotionConfig reducedMotion="user"><ThemeProvider><Shell /></ThemeProvider></MotionConfig>
+  /* people who ask for less motion, in their system or with the switch in the footer, get fades instead of movement */
+  return <MotionConfig reducedMotion={useCalm() ? 'always' : 'never'}><ThemeProvider><Shell /></ThemeProvider></MotionConfig>
 }

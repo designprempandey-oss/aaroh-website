@@ -36,8 +36,8 @@
   --card-2: #fafafa;
   --ink: #171717;           /* neutral-900 */
   --ink-2: #404040;         /* neutral-700 */
-  --muted: #737373;         /* neutral-500 */
-  --faint: #a3a3a3;         /* neutral-400 */
+  --muted: #6b6b6b;         /* 5.1:1 on paper, 4.9:1 on paper-2: safe for text everywhere */
+  --faint: #a3a3a3;         /* marks and dividers only, never words */
   --line: #e5e5e5;          /* neutral-200 */
   --line-2: #d4d4d4;        /* neutral-300 */
   --dot: #ffffff;
@@ -45,9 +45,9 @@
   --shadow-lg: 0 1px 2px rgb(10 10 10 / .05), 0 18px 44px -20px rgb(10 10 10 / .22);
   --hairline-plate: #ffffff;
   --hairline-hi: #171717;
-  --hairline-edge: #525252;
-  --hairline-mid: #a3a3a3;
-  --hairline-lo: #e5e5e5;
+  --hairline-edge: #4a4a4a;
+  --hairline-mid: #8f8f8f;   /* 3.2:1 */
+  --hairline-lo: #d8d8d8;
   --hairline-stroke: 0.9;
   /* DialKit-style quiet fills: hover and pressed states are a small step of ink, never a shadow */
   --fill: rgb(0 0 0 / .045); --fill-h: rgb(0 0 0 / .07); --fill-a: rgb(0 0 0 / .1);
@@ -71,7 +71,7 @@
   --ink: #fafafa;
   --ink-2: #d4d4d8;         /* zinc-300 */
   --muted: #a1a1aa;         /* zinc-400 */
-  --faint: #71717a;         /* zinc-500 */
+  --faint: #71717a;         /* marks and dividers only, never words */
   --line: #27272a;          /* zinc-800 */
   --line-2: #3f3f46;        /* zinc-700 */
   --dot: #18181b;
@@ -79,9 +79,9 @@
   --shadow-lg: 0 1px 2px rgb(0 0 0 / .5), 0 24px 60px -24px rgb(0 0 0 / .9);
   --hairline-plate: #141417;
   --hairline-hi: #fafafa;
-  --hairline-edge: #a1a1aa;
-  --hairline-mid: #52525b;
-  --hairline-lo: #27272a;
+  --hairline-edge: #c0c0c8;
+  --hairline-mid: #6e6e78;   /* 3.6:1 */
+  --hairline-lo: #3a3a42;
   --fill: rgb(255 255 255 / .045); --fill-h: rgb(255 255 255 / .075); --fill-a: rgb(255 255 255 / .11);
   --btn-p-bg: #fafafa; --btn-p-bg-h: #ffffff; --btn-p-fg: #09090b;
   --btn-p-sh: inset 0 1px 0 #ffffff, inset 0 -2px 0 rgb(0 0 0 / .16), 0 0 0 1px rgb(255 255 255 / .55), 0 12px 32px -12px rgb(255 255 255 / .22);
@@ -92,6 +92,9 @@
 }
 
 @theme inline {
+  /* radii by role: a stage holds cards, a card holds tiles, a tile holds controls. Each step is
+     the one above minus its padding, so nested corners stay concentric. */
+  --radius-stage: 24px; --radius-card: 20px; --radius-tile: 14px; --radius-ctl: 10px; --radius-tag: 7px;
   --font-sans: "Inter Display", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Source Serif 4", Georgia, serif;
   --font-hand: "MyHand", "Segoe Script", cursive;
@@ -193,7 +196,7 @@ body {
 
 /* Hairline figures: plates match the surface they sit on */
 .on-paper { --hairline-plate: var(--paper); }
-.on-dark { --hairline-plate: #151515; --hairline-hi: #fafafa; --hairline-edge: #a1a1aa; --hairline-mid: #52525b; --hairline-lo: #2a2a2a; }
+.on-dark { --hairline-plate: #151515; --hairline-hi: #fafafa; --hairline-edge: #c0c0c8; --hairline-mid: #6e6e78; --hairline-lo: #3a3a42; }
 .hairline-orange { --hairline-hi: var(--orange); }
 
 /* Legacy process cards live in a dark band in both themes */
@@ -313,3 +316,36 @@ html[data-sweep] [data-underlay] { visibility: hidden !important; }
 /* the small UI voice: 13px, medium, a touch tight (DialKit labels) */
 .ui-label { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) { .press:active { transform: none; } }
+
+/* ==========================================================================
+   Aaroh design system: type roles. A role is one decision (size, leading,
+   tracking, weight), so nothing sets those four by hand. See DESIGN.md.
+   ========================================================================== */
+@utility t-title { font-size: clamp(1.75rem, 3.3vw, 2.75rem); line-height: 1.07; letter-spacing: -0.042em; font-weight: 600; text-wrap: balance; }
+@utility t-page { font-size: clamp(1.625rem, 2.75vw, 2.25rem); line-height: 1.16; letter-spacing: -0.034em; font-weight: 600; text-wrap: balance; }
+@utility t-heading { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.026em; font-weight: 600; text-wrap: balance; }
+@utility t-sub { font-size: 1.0625rem; line-height: 1.32; letter-spacing: -0.02em; font-weight: 600; }
+@utility t-lead { font-size: 1.1875rem; line-height: 1.52; letter-spacing: -0.014em; text-wrap: pretty; }
+@utility t-body { font-size: 1rem; line-height: 1.62; letter-spacing: -0.004em; text-wrap: pretty; }
+@utility t-small { font-size: 0.875rem; line-height: 1.52; letter-spacing: -0.004em; }
+@utility t-label { font-size: 0.8125rem; line-height: 1.4; letter-spacing: -0.01em; font-weight: 500; }
+@utility t-micro { font-size: 0.75rem; line-height: 1.35; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* a dashed line that walks along itself (figures) */
+@keyframes hair-walk { to { stroke-dashoffset: -16; } }
+.hair-walk { animation: hair-walk 1.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .hair-walk { animation: none; } }
+
+/* the drafting floor every illustration and stage stands on */
+@utility stage-dots { background-image: radial-gradient(circle at center, var(--hairline-lo) 0.9px, transparent 1.1px); background-size: 16px 16px; background-position: center; }
+
+/* a marker stroke that draws under a phrase (see <Mark>) */
+.marked { background-image: linear-gradient(color-mix(in oklab, var(--orange) 26%, transparent), color-mix(in oklab, var(--orange) 26%, transparent)); background-repeat: no-repeat; background-size: 0% 42%; background-position: 0 88%; transition: background-size .9s cubic-bezier(.65,0,.2,1); }
+.marked[data-on="1"] { background-size: 100% 42%; }
+
+/* skip link: first thing the keyboard reaches */
+.skip { position: fixed; left: 12px; top: 12px; z-index: 200; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 500; transform: translateY(-160%); transition: transform .2s var(--ease-ui); }
+.skip:focus-visible { transform: none; }
+
+/* one switch for everything that moves on its own (footer: Motion off) */
+html[data-calm] *, html[data-calm] *::before, html[data-calm] *::after { animation-play-state: paused !important; }

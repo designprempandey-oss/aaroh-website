@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Video01Icon, FileValidationIcon, Calendar03Icon, Shield01Icon, FigmaIcon } from '@hugeicons/core-free-icons'
 import { Rail, Reveal, RevealItem, asset } from '@/components/primitives'
-import { Footer, loadCal } from '@/sections/Closing'
+import { loadCal } from '@/sections/Closing'
+import { Footer } from '@/sections/Footer'
 import { finalCta, testimonials } from '@/content'
 import { useTheme } from '@/lib/theme'
 
@@ -47,7 +48,7 @@ export function BookPage() {
   }, [pageDark])
 
   return (
-    <main className="overflow-x-clip pt-[72px]">
+    <main id="main" tabIndex={-1} className="overflow-x-clip pt-[72px] outline-none">
       <Rail id="book" lazy={false} inner="px-5 pb-16 pt-14 md:px-12 md:pb-24 md:pt-20">
         <Reveal className="flex flex-col items-start" stagger={0.07}>
           <RevealItem><span className="inline-flex h-8 items-center gap-2 rounded-full border border-line bg-card px-3 text-[13px] text-ink-2"><span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-green opacity-60" /><span className="relative size-2 rounded-full bg-green" /></span>Taking 2 new projects this month</span></RevealItem>

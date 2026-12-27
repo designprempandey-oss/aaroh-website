@@ -2,7 +2,6 @@ import * as React from 'react'
 import { motion, useInView, useMotionValue, useSpring, type Variants } from 'motion/react'
 import logo from '@/assets/aaroh-logo.json'
 import { cn } from '@/lib/utils'
-import { sfx } from '@/lib/sfx'
 import { Invert } from '@/lib/theme'
 import { navigate, href as routeHref } from '@/lib/route'
 import { PRESS, PRESS_SCALE } from '@/lib/motion'
@@ -36,8 +35,8 @@ export function Reveal({ children, className, delay = 0, stagger = 0.07 }: { chi
   return <motion.div ref={ref} className={className} variants={v} initial="hidden" animate={inView ? 'show' : 'hidden'}>{children}</motion.div>
 }
 export const item: Variants = {
-  hidden: { opacity: 0, y: 28, filter: 'blur(8px)' },
-  show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 1, ease } },
+  hidden: { opacity: 0, y: 14, filter: 'blur(5px)' },
+  show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.7, ease } },
 }
 export function RevealItem({ children, className, as = 'div' }: { children: React.ReactNode; className?: string; as?: 'div' | 'li' | 'p' | 'h1' | 'h2' | 'h3' | 'ul' | 'span' }) {
   const C = motion[as] as typeof motion.div
@@ -71,10 +70,10 @@ export function SectionHead({ label, icon, title, sub, align = 'center', classNa
   return (
     <Reveal className={cn('flex flex-col gap-4', align === 'center' ? 'items-center text-center' : 'items-start text-left', className)}>
       {label && <RevealItem><SectionLabel icon={icon}>{label}</SectionLabel></RevealItem>}
-      <RevealItem as="h2" className={cn('max-w-[20ch] text-[34px] md:text-[clamp(30px,3.6vw,46px)] font-semibold leading-[1.05] tracking-[-0.045em] text-balance', titleClass)}>
+      <RevealItem as="h2" className={cn('t-title max-w-[21ch]', titleClass)}>
         {title[0]}{' '}<Swash>{title[1]}</Swash>
       </RevealItem>
-      {sub && <RevealItem as="p" className={cn('max-w-[56ch] text-[17px] leading-[1.6] text-muted text-pretty', align === 'center' && 'mx-auto')}>{sub}</RevealItem>}
+      {sub && <RevealItem as="p" className={cn('t-lead max-w-[56ch] text-muted', align === 'center' && 'mx-auto')}>{sub}</RevealItem>}
       {children}
     </Reveal>
   )

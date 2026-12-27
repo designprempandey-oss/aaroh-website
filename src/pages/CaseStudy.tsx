@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { motion, useScroll, useTransform, type MotionValue } from 'motion/react'
 import { Rail, Reveal, RevealItem, AButton, asset } from '@/components/primitives'
-import { Footer } from '@/sections/Closing'
+import { Footer } from '@/sections/Footer'
 import { LiquidReel } from '@/components/LiquidReel'
 import { LiquidImage } from '@/components/LiquidImage'
 import { navigate, href } from '@/lib/route'
@@ -286,7 +286,7 @@ export function CaseStudy({ slug }: { slug: string }) {
   const back = (e: React.MouseEvent) => { e.preventDefault(); navigate('/', { x: e.clientX, y: e.clientY }, '#work') }
 
   return (
-    <main key={slug} className="overflow-x-clip pt-[72px]">
+    <main key={slug} id="main" tabIndex={-1} className="overflow-x-clip pt-[72px] outline-none">
       {/* ---------------- Hero, then straight into the work ---------------- */}
       <Rail id="top" lazy={false} rulers={false} inner="pt-14 md:pt-20">
         <div className="px-5 md:px-12">
