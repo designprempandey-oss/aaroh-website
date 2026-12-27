@@ -15,7 +15,8 @@ export const href = (path: string) => BASE + path
    as you scroll), so a number of pixels alone would land somewhere else. */
 type Mark = { y?: number; n?: number; d?: number } | null
 const sections = () => document.querySelectorAll<HTMLElement>('#main section')
-const remember = () => {
+/** note where the reader is on this page, before leaving it */
+export const remember = () => {
   let n = -1, d = 0
   sections().forEach((s, i) => { const t = s.getBoundingClientRect().top; if (t <= window.innerHeight * 0.4) { n = i; d = Math.round(t) } })
   window.history.replaceState({ ...(window.history.state as Mark), y: Math.round(window.scrollY), n, d }, '')

@@ -5,6 +5,7 @@ import { PauseIcon, PlayIcon } from '@hugeicons/core-free-icons'
 import { cn } from '@/lib/utils'
 import { UI } from '@/lib/motion'
 import { useCalm } from '@/lib/calm'
+import { Film } from '@/lib/film'
 
 /* The kit: the parts every page is built from. If something on a page looks
    like one of these, it is one of these. The rules for using them are in
@@ -126,22 +127,24 @@ export type Media = { src: string; poster?: string; video?: boolean; r: number; 
 
 /** A loop: plays only while it is on screen, and can always be paused. */
 export function Loop({ m, className, fit = 'cover', control = true }: { m: Media; className?: string; fit?: 'cover' | 'contain'; control?: boolean }) {
-  const v = React.useRef<HTMLVideoElement>(null)
+  const c = React.useRef<HTMLCanvasElement>(null), film = React.useRef<Film | null>(null)
   const calm = useCalm()
   const [held, setHeld] = React.useState(false)
-  const [playing, setPlaying] = React.useState(false)
+  const [playing, setPlaying] = React.useState(false), [shown, setShown] = React.useState(false)
   const stop = calm || held
+  React.useEffect(() => { const f = (film.current = new Film(c.current!, m.src, setPlaying, () => setShown(true))); return () => f.end() }, [m.src])
   React.useEffect(() => {
-    const el = v.current; if (!el) return
-    if (stop) { el.pause(); return }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) el.play().catch(() => {}); else el.pause() }, { rootMargin: '60px' })
-    io.observe(el); return () => io.disconnect()
+    const f = film.current!; if (stop) { f.pause(); return }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) f.play(); else f.pause() }, { rootMargin: '60px' })
+    io.observe(c.current!); return () => io.disconnect()
   }, [stop, m.src])
+  const look = cn('size-full', fit === 'cover' ? 'object-cover object-top' : 'object-contain'), zoom = m.zoom ? { scale: String(m.zoom), transformOrigin: '50% 0' } : undefined
   return (
     <span className={cn('group/v relative block size-full overflow-hidden', className)}>
-      <video ref={v} src={m.src} poster={m.poster} muted loop playsInline preload="none" aria-label={m.alt} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} className={cn('block size-full', fit === 'cover' ? 'object-cover object-top' : 'object-contain')} style={m.zoom ? { scale: String(m.zoom), transformOrigin: '50% 0' } : undefined} />
+      {m.poster && <img src={m.poster} alt="" loading="lazy" decoding="async" draggable={false} className={cn('block', look)} style={zoom} />}
+      <canvas ref={c} role="img" aria-label={m.alt} data-src={m.src} className={cn('absolute inset-0 transition-opacity duration-200', look, !shown && 'opacity-0')} style={zoom} />
       {control && (
-        <button type="button" aria-label={playing ? 'Pause this video' : 'Play this video'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (calm) { const el = v.current!; if (el.paused) el.play().catch(() => {}); else el.pause() } else setHeld((h) => !h) }}
+        <button type="button" aria-label={playing ? 'Pause this video' : 'Play this video'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (calm) { if (playing) film.current?.pause(); else film.current?.play() } else setHeld((h) => !h) }}
           className="press absolute bottom-3 right-3 z-[2] grid size-8 place-items-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-md transition-opacity duration-150 focus-visible:opacity-100 group-hover/v:opacity-100 max-md:opacity-80">
           <HugeiconsIcon icon={playing ? PauseIcon : PlayIcon} size={14} strokeWidth={2} />
         </button>

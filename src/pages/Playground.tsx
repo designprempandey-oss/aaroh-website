@@ -1,302 +1,243 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
-import { motion, AnimatePresence } from 'motion/react'
+import { AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { MinusSignIcon, PauseIcon, PlayIcon, PlusSignIcon, ShuffleIcon } from '@hugeicons/core-free-icons'
+import { Seg, type Icon } from '@/components/kit'
+import { Viewer, type Look } from '@/components/Viewer'
+import { useCalm } from '@/lib/calm'
+import { Film } from '@/lib/film'
+import { giveBack } from '@/lib/focus'
+import { useMedia } from '@/lib/media'
+import { D, EASE_OUT } from '@/lib/motion'
+import { scaleNote, sfx } from '@/lib/sfx'
 import { SWIPE, SWIPE_KINDS, type Swipe, type SwipeKind } from '@/lib/swipe'
-import { sfx } from '@/lib/sfx'
+import { GATHER_MS, Wall, layout, type Item } from '@/lib/wall'
 import { cn } from '@/lib/utils'
-import { backdrop, EASE_OUT, D, PRESS, TURN, UI } from '@/lib/motion'
 
-/* Playground: an infinite canvas of shots, loops and experiments you can
-   pan in every direction. Every card is the same width and as tall as its
-   picture. The wall is one tile of columns, wrapped in both directions, with
-   exactly one element per item (so it stays light and leaves instantly).
-   Drag, scroll or use the arrow keys; it glides on and drifts when left
-   alone, and leans into fast moves. Hover a card to focus it; click to lift
-   it out of the wall into a viewer you can page through. */
-
-const mod = (a: number, n: number) => ((a % n) + n) % n
-type Item = { s: Swipe; i: number; x: number; y: number; w: number; h: number; ch: number }
-type Layout = { items: Item[]; tw: number; th: number }
+/* Playground: every shot, loop and experiment on one endless wall. Throw it, scroll it,
+   pinch it or use the arrow keys; lean on a card and it comes up to you; press it and it
+   is lifted out of the wall into the viewer, and put back in the same gap after.
+   How the wall moves is in lib/wall. */
 
 /* the wall shows light copies: small stills and the 360p loops; the viewer loads the full files */
 const thumb = (u: string) => u.replace(/\.jpg$/, '.t.jpg')
-const lite = (s: Swipe): Swipe => ({ ...s, src: s.video ? s.src.replace(/\.mp4$/, '.r.mp4') : thumb(s.src), poster: s.poster && thumb(s.poster) })
+const small = (s: Swipe) => thumb(s.poster ?? s.src)
+const toLook = (s: Swipe): Look => ({ src: s.src, poster: s.poster, video: s.video, r: s.w / s.h, alt: s.title, cap: s.title, kind: s.kind, thumb: small(s) })
 
-/* the sphere we stand inside: very big, so the wall only bends gently round you; the camera distance */
-/* a true sphere (depth 1), so every frame sits flat on the surface and the gaps stay exactly even, even at the edges */
-const radius = (vw: number, vh: number) => Math.max(vw, vh) * 1.35
-const DEPTH = 1
-const P = 1000
+type Kind = 'All' | SwipeKind
+type Put = (i: number, n: HTMLElement | null) => void
 
-/** a small seeded random, so the order is shuffled but the same on every visit */
-const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
-
-function layout(pool: Swipe[], vw: number, vh: number): Layout {
-  const phone = vw < 640
-  const w = phone ? 138 : vw < 1200 ? 188 : 220
-  const g = phone ? 10 : 16
-  const r = rng(11 + pool.length * 7)
-  /* the tile covers more than the screen (plus the bend), so nothing shows twice */
-  const spanX = vw * 1.25 + w * 2, spanY = vh * 1.25 + w * 2
-  const cols = Math.max(5, Math.ceil(spanX / (w + g)))
-  /* each repeat of the pool is shuffled afresh, so copies of a file land far apart */
-  const shuffle = () => pool.map((s, i) => ({ s, i, k: r() })).sort((p, q) => p.k - q.k)
-  const order = shuffle()
-  const hOf = (s: Swipe) => Math.round((w * s.h) / s.w)
-  let list = order
-  while (list.reduce((t, b) => t + hOf(b.s) + g, 0) / cols < spanY) list = [...list, ...shuffle()]
-  const colItems: { s: Swipe; i: number; h: number }[][] = Array.from({ length: cols }, () => [])
-  const sums: number[] = Array(cols).fill(0)
-  list.forEach(({ s, i }) => { const c = sums.indexOf(Math.min(...sums)); const h = hOf(s); colItems[c].push({ s, i, h }); sums[c] += h + g })
-  const th = Math.max(...sums)
-  const items: Item[] = []
-  /* every column wraps on its own length, so the gap is exactly the same between every pair of frames */
-  colItems.forEach((col, c) => {
-    let y = r() * sums[c]
-    col.forEach((it) => { items.push({ s: it.s, i: it.i, x: c * (w + g), y, w, h: it.h, ch: sums[c] }); y += it.h + g })
-  })
-  return { items, tw: cols * (w + g), th }
+/** the wall's own loop: a small copy, painted over the card's picture */
+function Moving({ src, shown, onShow }: { src: string; shown: boolean; onShow: () => void }) {
+  const c = React.useRef<HTMLCanvasElement>(null)
+  React.useEffect(() => { const f = new Film(c.current!, src, undefined, onShow); f.play(); return () => f.end() }, [src, onShow])
+  return <canvas ref={c} aria-hidden="true" className={cn('pointer-events-none absolute inset-0 size-full object-cover transition-opacity duration-300', !shown && 'opacity-0')} />
 }
 
-/** A card's picture: a looping video (played only while on screen) or an image, fading in from a blur. */
-function Media({ s, playing, className, eager }: { s: Swipe; playing: boolean; className?: string; eager?: boolean }) {
-  const v = React.useRef<HTMLVideoElement>(null)
-  const [ready, setReady] = React.useState(false)
-  React.useEffect(() => { const el = v.current; if (!el) return; if (playing) el.play().catch(() => {}); else el.pause() }, [playing])
-  const cls = cn('pointer-events-none size-full object-cover transition-[opacity,filter] duration-300', ready ? 'opacity-100 blur-0' : 'opacity-0 blur-sm', className)
-  return s.video
-    ? <video ref={v} src={s.src} poster={s.poster} muted loop playsInline preload={eager ? 'auto' : 'metadata'} onLoadedData={() => setReady(true)} className={cls} />
-    : <img src={s.src} alt={s.title} loading="eager" decoding="async" draggable={false} onLoad={() => setReady(true)} className={cls} />
-}
-
-/** The viewer: the card lifts out of the wall to the middle; arrows, keys, swipe or the strip move between files. */
-function Viewer({ list, at, from, onClose, onAt }: { list: Swipe[]; at: number | null; from: DOMRect | null; onClose: () => void; onAt: (i: number) => void }) {
-  const [dir, setDir] = React.useState(1)
-  const step = React.useCallback((d: number) => { if (at === null) return; setDir(d); sfx(d < 0 ? 'back' : 'forward'); onAt((at + d + list.length) % list.length) }, [at, list.length, onAt])
-  React.useEffect(() => {
-    if (at === null) return
-    const k = (e: KeyboardEvent) => { e.stopPropagation(); if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1) }
-    window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true)
-  }, [at, onClose, step])
-  const s = at === null ? null : list[at]
-  const strip = React.useRef<HTMLDivElement>(null)
-  React.useEffect(() => { strip.current?.querySelector('[data-on="1"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }, [at])
-  /* the first frame grows from the card it came from */
-  const origin = React.useMemo(() => {
-    if (!from) return { scale: 0.9, x: 0, y: 0 }
-    return { scale: Math.max(0.15, from.width / Math.min(window.innerWidth * 0.8, 1100)), x: from.left + from.width / 2 - window.innerWidth / 2, y: from.top + from.height / 2 - window.innerHeight / 2 }
-  }, [from])
-  const first = React.useRef(true)
-  React.useEffect(() => { if (at === null) first.current = true }, [at])
+const Card = React.memo(function Card({ p, i, on, put, onLoad, onOpen, onReach }: { p: Item; i: number; /** its loop is playing */ on: boolean; put: Put; onLoad: () => void; onOpen: (i: number) => void; onReach: (i: number) => void }) {
+  const [moving, setMoving] = React.useState(false), show = React.useCallback(() => setMoving(true), [])
+  React.useEffect(() => { if (!on) setMoving(false) }, [on])
   return (
-    <AnimatePresence>
-      {s && (
-        <motion.div className="fixed inset-0 z-[120] flex flex-col bg-paper/80 backdrop-blur-2xl" {...backdrop} onClick={onClose}>
-          <div className="flex items-center justify-between px-5 pt-5 md:px-8 md:pt-6" onClick={(e) => e.stopPropagation()}>
-            <p className="text-[14px]"><b className="font-medium">{s.title}</b> <span className="text-muted">· {s.kind}</span></p>
-            <div className="flex items-center gap-3">
-              <span className="font-medium tabular-nums text-[13px] text-muted">{String(at! + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}</span>
-              <motion.button type="button" data-sound="none" onClick={onClose} aria-label="Close" whileHover={{ rotate: 90 }} whileTap={{ scale: 0.9 }} transition={TURN} className="grid size-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow)] transition-colors duration-150 hover:bg-card-2">✕</motion.button>
-            </div>
-          </div>
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 md:px-20">
-            <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-              <motion.div key={s.src} custom={dir}
-                drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.6} onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 90 || Math.abs(i.velocity.x) > 500) step(i.offset.x < 0 ? 1 : -1) }}
-                initial={first.current ? { opacity: 0, scale: origin.scale, x: origin.x, y: origin.y } : { opacity: 0, x: dir * 48, scale: 0.98, filter: 'blur(3px)' }}
-                animate={{ opacity: 1, scale: 1, x: 0, y: 0, filter: 'blur(0px)', transition: { duration: first.current ? D.slow : D.fast, ease: EASE_OUT } }}
-                exit={{ opacity: 0, x: dir * -48, scale: 0.98, filter: 'blur(3px)', transition: { duration: D.quick, ease: EASE_OUT } }}
-                onAnimationComplete={() => { first.current = false }}
-                onClick={(e) => e.stopPropagation()}
-                className="relative max-h-full cursor-grab overflow-hidden rounded-[18px] shadow-[0_50px_100px_-30px_rgb(0_0_0/.55)] active:cursor-grabbing"
-                style={{ aspectRatio: `${s.w} / ${s.h}`, width: `min(92vw, 1100px, calc((100vh - 230px) * ${s.w / s.h}))` }}>
-                <Media s={s} playing eager className="object-contain" />
-              </motion.div>
-            </AnimatePresence>
-            {[-1, 1].map((d) => (
-              <motion.button key={d} type="button" data-sound="none" onClick={(e) => { e.stopPropagation(); step(d) }} aria-label={d < 0 ? 'Previous' : 'Next'}
-                whileHover={{ x: d * 3 }} whileTap={{ scale: 0.9 }} transition={PRESS}
-                className={cn('absolute top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-card text-[18px] text-ink shadow-[var(--shadow)] transition-colors duration-150 hover:bg-card-2 md:grid', d < 0 ? 'left-6' : 'right-6')}>{d < 0 ? '←' : '→'}</motion.button>
-            ))}
-          </div>
-          <div ref={strip} className="mx-auto flex max-w-full gap-2 overflow-x-auto px-5 py-4 [scrollbar-width:none]" onClick={(e) => e.stopPropagation()}>
-            {list.map((x, k) => (
-              <button key={x.src} type="button" data-sound="select" data-on={k === at ? '1' : '0'} onClick={() => { setDir(k > at! ? 1 : -1); onAt(k) }}
-                className={cn('press h-14 shrink-0 overflow-hidden rounded-[8px] outline outline-2 outline-offset-2 transition-[opacity,outline-color,transform] duration-150 ease-[var(--ease-ui)]', k === at ? 'opacity-100 outline-ink' : 'opacity-45 outline-transparent hover:opacity-80')}
-                style={{ aspectRatio: `${x.w} / ${x.h}` }}>
-                <img src={x.poster ?? x.src} alt="" loading="lazy" className="size-full object-cover" />
-              </button>
-            ))}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div ref={(n) => put(i, n)} className="absolute left-0 top-0 will-change-transform" style={{ width: p.w, height: p.h, visibility: 'hidden' }}>
+      {/* copies of a file fill the wall; the keyboard and screen readers meet each file once */}
+      <div data-i={i} data-sound="none" {...(p.first ? { role: 'button', tabIndex: 0, 'aria-label': `Open ${p.s.title}` } : { 'aria-hidden': true })}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(i) } }} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) onReach(i) }}
+        className="relative size-full cursor-zoom-in overflow-hidden rounded-[10px] bg-paper-2 shadow-[0_12px_28px_-18px_rgb(0_0_0/.4)] focus-visible:outline-offset-4">
+        <div data-pz className="size-full transition-transform duration-[700ms] ease-[var(--ease-smooth-out)]">
+          <img src={small(p.s)} alt="" decoding="async" draggable={false} onLoad={onLoad} className="pointer-events-none size-full object-cover" />
+          {on && <Moving src={p.s.src.replace(/\.mp4$/, '.r.mp4')} shown={moving} onShow={show} />}
+        </div>
+        {p.s.video && <span aria-hidden="true" className={cn('pointer-events-none absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-black/55 text-white transition-opacity duration-300', moving && 'opacity-0')}><HugeiconsIcon icon={PlayIcon} size={10} strokeWidth={2.4} /></span>}
+      </div>
+    </div>
+  )
+})
+
+type Say = (s: Swipe | null) => void
+/** The name of the card under the pointer, on a short lead behind it. It keeps its own state, so the wall never re-renders for it. */
+function Name({ say, move }: { say: React.RefObject<Say>; move: React.RefObject<(x: number, y: number) => void> }) {
+  const [s, setS] = React.useState<Swipe | null>(null), [flip, setFlip] = React.useState(false)
+  const mx = useMotionValue(-200), my = useMotionValue(-200), spring = { stiffness: 620, damping: 44, mass: 0.6 }, x = useSpring(mx, spring), y = useSpring(my, spring), last = React.useRef(false)
+  say.current = (n) => { if (n && !last.current) { x.jump(mx.get()); y.jump(my.get()) } last.current = !!n; setS(n) }
+  move.current = (a, b) => { mx.set(a); my.set(b); const f = a > window.innerWidth - 260; setFlip((v) => (v === f ? v : f)) }
+  return (
+    <motion.div aria-hidden="true" style={{ x, y }} className="pointer-events-none fixed left-0 top-0 z-20">
+      <AnimatePresence>
+        {s && (
+          <motion.span key="name" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1, transition: { duration: D.quick, ease: EASE_OUT } }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.1 } }}
+            className={cn('t-micro absolute top-5 flex whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-paper', flip ? 'right-3 origin-top-right' : 'left-4 origin-top-left')}>{s.title}<span className="ml-1.5 opacity-60">{s.kind}</span></motion.span>
+        )}
+      </AnimatePresence>
+    </motion.div>
   )
 }
 
+const Tool = ({ icon, label, onClick, className, sound }: { icon: Icon; label: string; onClick: () => void; className?: string; sound?: string }) => (
+  <button type="button" aria-label={label} title={label} data-sound={sound} onClick={onClick} className={cn('press grid size-8 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-fill-a hover:text-ink', className)}><HugeiconsIcon icon={icon} size={16} strokeWidth={1.8} /></button>
+)
+
 export function Playground() {
-  const [kind, setKind] = React.useState<'All' | SwipeKind>('All')
-  const [shown, setShown] = React.useState<'All' | SwipeKind>('All')
-  const [fade, setFade] = React.useState(true)
-  const [open, setOpen] = React.useState<{ at: number; from: DOMRect | null } | null>(null)
-  const [vis, setVis] = React.useState<Set<number>>(new Set())
+  const calm = useCalm(), touch = !useMedia('(hover: hover)')
+  /* the switch moves at once; the wall follows when the deck has been picked up */
+  const [kind, setKind] = React.useState<Kind>('All')
+  const [view, setView] = React.useState<{ id: number; kind: Kind; seed: number }>({ id: 0, kind: 'All', seed: 0 })
+  const [open, setOpen] = React.useState<{ id: number; at: number; k: number } | null>(null)
+  const [playing, setPlaying] = React.useState<Set<number>>(new Set())
+  const [paused, setPaused] = React.useState(false), [met, setMet] = React.useState(false), [ready, setReady] = React.useState(false), [dim, setDim] = React.useState(false)
   const [size, setSize] = React.useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
-  const stage = React.useRef<HTMLDivElement>(null)
-  const wall = React.useRef<HTMLDivElement>(null)
-  const nodes = React.useRef<(HTMLDivElement | null)[]>([])
-  const cam = React.useRef({ x: 0, y: 0, vx: -0.7, vy: -0.9, drag: false, idle: 0, s: 1, kx: 0, ky: 0, paused: false })
+  const stage = React.useRef<HTMLDivElement>(null), el = React.useRef<HTMLDivElement>(null), nodes = React.useRef<(HTMLElement | null)[]>([])
+  const wall = React.useRef<Wall>(null as unknown as Wall), loaded = React.useRef(0), dealt = React.useRef(-1), timer = React.useRef(0), opened = React.useRef(0), quiet = React.useRef(false)
+  const say = React.useRef<Say>(() => {}), move = React.useRef<(x: number, y: number) => void>(() => {})
+
+  const set = React.useMemo(() => (view.kind === 'All' ? SWIPE : SWIPE.filter((s) => s.kind === view.kind)), [view.kind])
+  const L = React.useMemo(() => layout(set, size.w, size.h, view.seed), [set, size, view.seed])
+  const looks = React.useMemo(() => set.map(toLook), [set])
+  const put = React.useCallback<Put>((i, n) => { nodes.current[i] = n }, [])
+  const count = React.useCallback(() => { loaded.current++ }, [])
 
   React.useEffect(() => {
     document.title = 'Playground · Aaroh'
-    const root = document.documentElement, prev = root.style.overflow
-    root.style.overflow = 'hidden'
-    const on = () => setSize({ w: window.innerWidth, h: window.innerHeight }); window.addEventListener('resize', on)
-    /* leaving the page: stop drawing at once so the page turn stays smooth */
-    const nav = () => { cam.current.paused = true }
-    window.addEventListener('aaroh:nav', nav)
-    const t = requestAnimationFrame(() => requestAnimationFrame(() => setFade(false)))
-    return () => { root.style.overflow = prev; window.removeEventListener('resize', on); window.removeEventListener('aaroh:nav', nav); cancelAnimationFrame(t) }
+    const root = document.documentElement, prev = root.style.overflow; root.style.overflow = 'hidden'
+    const on = () => setSize({ w: window.innerWidth, h: window.innerHeight })
+    /* leaving: stop at once, so the page turn has the machine to itself */
+    const nav = () => wall.current.stop()
+    window.addEventListener('resize', on); window.addEventListener('aaroh:nav', nav)
+    return () => { root.style.overflow = prev; window.removeEventListener('resize', on); window.removeEventListener('aaroh:nav', nav); clearTimeout(timer.current) }
   }, [])
+  React.useLayoutEffect(() => {
+    const w = (wall.current = new Wall(el.current!))
+    w.onSeen = (s) => setPlaying((old) => (old.size === s.size && [...s].every((k) => old.has(k)) ? old : s))
+    w.start(); return () => w.stop()
+  }, [])
+  React.useEffect(() => { wall.current.calm = calm; wall.current.paused = paused; wall.current.wake() }, [calm, paused])
+  /* a new set waits as a deck until enough of its pictures are here, then it is dealt */
+  React.useLayoutEffect(() => {
+    const w = wall.current, done = dealt.current === view.id || calm
+    w.set(L, nodes.current, done)
+    if (done) { dealt.current = view.id; setReady(true); return }
+    const t0 = performance.now(), first = view.id === 0
+    const id = window.setInterval(() => {
+      const t = performance.now() - t0
+      if (t < (first ? 260 : 30) || (first && t < 1100 && loaded.current < Math.min(28, L.items.length))) return
+      clearInterval(id); dealt.current = view.id; w.deal(); window.setTimeout(() => setReady(true), 900)
+    }, 30)
+    return () => clearInterval(id)
+  }, [L, view.id, calm])
 
-  const pool = React.useMemo(() => (shown === 'All' ? SWIPE : SWIPE.filter((s) => s.kind === shown)), [shown])
-  const L = React.useMemo(() => layout(pool, size.w, size.h), [pool, size])
+  /** pick the wall up, change what it shows, deal it again */
+  const change = (next: { kind?: Kind; seed?: number }) => {
+    clearTimeout(timer.current); say.current(null)
+    const swap = () => { nodes.current = []; setPlaying(new Set()); setView((v) => ({ ...v, ...next, id: v.id + 1 })) }
+    if (calm) { setDim(true); timer.current = window.setTimeout(() => { swap(); setDim(false) }, 150); return }
+    sfx('shuffle'); wall.current.gather(); timer.current = window.setTimeout(swap, GATHER_MS)
+  }
 
-  /* the loop: momentum, idle drift, lean with speed, wrap every card into view, play what's on screen */
+  /* the viewer: the card itself leaves the wall, and comes back to the gap */
+  const show = (k: number, on: boolean) => { const c = nodes.current[k]?.firstElementChild as HTMLElement | undefined; if (c) c.style.opacity = on ? '' : '0' }
+  const lift = React.useCallback((k: number) => { const p = L.items[k]; if (!p) return; sfx('look-closer'); say.current(null); wall.current.busy = true; wall.current.lean(-1); show(k, false); setMet(true); setOpen({ id: ++opened.current, at: p.i, k }) }, [L])
+  const reach = React.useCallback((k: number) => { if (quiet.current) return; wall.current.centre(k); setMet(true) }, [])
+  const page = (at: number) => { if (!open) return; const k = wall.current.find(at); show(open.k, true); show(k, false); wall.current.centre(k, true); setOpen({ ...open, at, k }) }
+  const close = () => {
+    sfx('step-back')
+    /* the keyboard goes back to the piece you were looking at, without moving the wall under it */
+    const c = open && nodes.current[wall.current.find(open.at)]?.firstElementChild as HTMLElement | undefined
+    quiet.current = true; setOpen(null); giveBack(c); quiet.current = false
+  }
+
+  /* your hand on the wall */
   React.useEffect(() => {
-    let raf = 0, n = 0
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const tick = () => {
-      const c = cam.current
-      if (c.paused) return
-      if (!c.drag) {
-        c.vx *= 0.94; c.vy *= 0.94; c.idle++
-        if (c.idle > 90 && !reduce) { c.vx += (-0.7 - c.vx) * 0.02; c.vy += (-0.9 - c.vy) * 0.02 }
-        c.x += c.vx; c.y += c.vy
-      }
-      const speed = Math.hypot(c.vx, c.vy)
-      c.s += (1 - Math.min(0.05, speed * 0.003) - c.s) * 0.12
-      /* the inside of a sphere: you stand in the middle, the wall wraps round you and its edges come
-         towards you; it closes in a little more while it moves */
-      c.kx += (Math.min(1, speed / 30) - c.kx) * 0.08
-      if (wall.current) wall.current.style.transform = `scale(${c.s.toFixed(4)})`
-      const W = window.innerWidth, H = window.innerHeight
-      const R = radius(W, H) / (reduce ? 1 : 1 + c.kx * 0.18)
-      const ox = W / 2 - L.tw / 2
-      const seen = n++ % 12 === 0 ? new Set<number>() : null
-      for (let i = 0; i < L.items.length; i++) {
-        const el = nodes.current[i]; if (!el) continue
-        const p = L.items[i]
-        const x = mod(p.x + c.x - ox, L.tw) + ox
-        const oy = H / 2 - p.ch / 2, y = mod(p.y + c.y - oy, p.ch) + oy
-        const lon = (x + p.w / 2 - W / 2) / R, lat = (y + p.h / 2 - H / 2) / R
-        if (Math.abs(lon) > 1.2 || Math.abs(lat) > 1.2) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; continue }
-        if (el.style.visibility) el.style.visibility = ''
-        const X = R * Math.sin(lon), Y = R * Math.sin(lat), Z = R * DEPTH * (2 - Math.cos(lon) - Math.cos(lat))
-        el.style.transform = `translate3d(${(W / 2 + X - p.w / 2).toFixed(1)}px, ${(H / 2 + Y - p.h / 2).toFixed(1)}px, ${Z.toFixed(1)}px) rotateY(${(-lon * 57.3).toFixed(2)}deg) rotateX(${(lat * 57.3).toFixed(2)}deg)`
-        if (seen) {
-          const k = P / (P - Z), sx = W / 2 + X * k, sy = H / 2 + Y * k
-          if (Math.abs(sx - W / 2) < W * 0.36 && Math.abs(sy - H / 2) < H * 0.36) seen.add(i)
-        }
-      }
-      if (seen) setVis((old) => (old.size === seen.size && [...seen].every((k) => old.has(k)) ? old : seen))
-      raf = requestAnimationFrame(tick)
+    const s = stage.current!, w = () => wall.current
+    const pts = new Map<number, { x: number; y: number }>()
+    let far = 0, path: [t: number, x: number, y: number][] = [], pinch: { d: number; x: number; y: number } | null = null, pz: HTMLElement | null = null, hot = -1, rung = 0, late = 0
+    const card = (x: number, y: number) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>('[data-i]') ?? null
+    const lean = (c: HTMLElement | null, x = 0, y = 0) => {
+      const i = c ? Number(c.dataset.i) : -1, p = L.items[i]
+      if (i !== hot) { hot = i; w().lean(i); say.current(p?.s ?? null); const t = performance.now(); if (p && t - rung > 90) { rung = t; sfx('notch', { transpose: scaleNote(p.col % 8) - 9, gain: 0.3 }) } }
+      /* the picture drifts a little against the pointer inside its frame */
+      const next = c?.querySelector<HTMLElement>('[data-pz]') ?? null
+      if (pz && pz !== next) pz.style.transform = ''; pz = next
+      if (c && pz && !w().calm) { const r = c.getBoundingClientRect(); pz.style.transform = `scale(1.07) translate(${(((x - r.left) / r.width - 0.5) * -5).toFixed(2)}%, ${(((y - r.top) / r.height - 0.5) * -5).toFixed(2)}%)` }
     }
-    cam.current.paused = false
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [L])
-
-  /* drag, wheel and keys */
-  React.useEffect(() => {
-    const el = stage.current!
-    let last = { x: 0, y: 0, t: 0 }, moved = 0, id = -1
-    const down = (e: PointerEvent) => { id = e.pointerId; el.setPointerCapture(id); cam.current.drag = true; cam.current.vx = cam.current.vy = 0; last = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = 0 }
-    const move = (e: PointerEvent) => {
-      if (e.pointerId !== id) return
-      const c = cam.current, dx = e.clientX - last.x, dy = e.clientY - last.y
-      c.x += dx; c.y += dy; c.vx = dx; c.vy = dy; c.idle = 0; moved += Math.abs(dx) + Math.abs(dy)
-      last = { x: e.clientX, y: e.clientY, t: performance.now() }
+    const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
+    const down = (e: PointerEvent) => {
+      if (e.button) return
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); s.setPointerCapture(e.pointerId)
+      if (pts.size === 2) { pinch = two(); far = 99; return }
+      far = 0; path = [[e.timeStamp, e.clientX, e.clientY]]; w().throw(0, 0); w().held = true; w().mx = e.clientX; w().my = e.clientY
+    }
+    const go = (e: PointerEvent) => {
+      const a = pts.get(e.pointerId)
+      if (!a) { if (e.pointerType !== 'mouse') return; w().pointer = true; w().mx = e.clientX; w().my = e.clientY; w().wake(); move.current(e.clientX, e.clientY); lean((e.target as HTMLElement).closest<HTMLElement>('[data-i]'), e.clientX, e.clientY); return }
+      const dx = e.clientX - a.x, dy = e.clientY - a.y; pts.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (pinch && pts.size === 2) { const n = two(); w().zoom(n.d / pinch.d, n.x, n.y, true); w().pan(n.x - pinch.x, n.y - pinch.y); pinch = n; return }
+      far += Math.abs(dx) + Math.abs(dy); w().mx = e.clientX; w().my = e.clientY
+      if (far >= 6) { if (hot >= 0) lean(null); s.dataset.held = '1' }
+      w().pan(dx, dy); path.push([e.timeStamp, e.clientX, e.clientY]); while (path.length > 2 && e.timeStamp - path[0][0] > 90) path.shift()
     }
     const up = (e: PointerEvent) => {
-      if (e.pointerId !== id) return
-      id = -1; cam.current.drag = false
-      if (performance.now() - last.t > 80) { cam.current.vx = cam.current.vy = 0 }
-      if (moved < 6) {
-        const hit = document.elementsFromPoint(e.clientX, e.clientY).find((n) => (n as HTMLElement).dataset?.card) as HTMLElement | undefined
-        if (hit) { sfx('look-closer'); setOpen({ at: Number(hit.dataset.card), from: hit.getBoundingClientRect() }) }
-      }
+      if (!pts.delete(e.pointerId)) return
+      if (pts.size) { pinch = null; path = []; return }
+      pinch = null; w().held = false; delete s.dataset.held
+      if (far < 6) { if (e.type === 'pointerup') { const c = card(e.clientX, e.clientY); if (c) lift(Number(c.dataset.i)) } return }
+      setMet(true)
+      const a = path[0], b = path[path.length - 1], t = a && b ? (b[0] - a[0]) / 1000 : 0
+      if (t > 0 && e.timeStamp - b[0] < 70) { const vx = (b[1] - a[1]) / t, vy = (b[2] - a[2]) / t, v = Math.hypot(vx, vy); w().throw(vx, vy); if (v > 900) sfx('air', { gain: Math.min(0.9, 0.3 + v / 6000), transpose: vx > 0 ? 2 : -2 }) }
     }
-    /* hover: the picture drifts a little against the pointer inside its frame, eased by a CSS transition */
-    let pz: HTMLElement | null = null
-    const look = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return
-      const card = (e.target as HTMLElement).closest?.('[data-card]') as HTMLElement | null
-      const next = card?.querySelector('[data-pz]') as HTMLElement | null
-      if (pz && pz !== next) pz.style.transform = ''
-      pz = next
-      if (!card || !pz || cam.current.drag) return
-      const r = card.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5
-      pz.style.transform = `scale(1.09) translate(${(-dx * 7).toFixed(2)}%, ${(-dy * 7).toFixed(2)}%)`
+    const out = () => { w().pointer = false; w().wake(); lean(null) }
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault(); const u = e.deltaMode ? 18 : 1
+      /* a pinch on a trackpad arrives as a wheel with ctrl held */
+      if (e.ctrlKey || e.metaKey) w().zoom(Math.exp(-Math.max(-40, Math.min(40, e.deltaY * u)) * 0.011), e.clientX, e.clientY)
+      else { w().vx = w().vy = 0; w().pan(-e.deltaX * u, -e.deltaY * u) }
+      setMet(true); if (hot >= 0) lean(null)
+      clearTimeout(late); late = window.setTimeout(() => { if (w().pointer && !pts.size) lean(card(w().mx, w().my), w().mx, w().my) }, 140)
     }
-    const out = () => { if (pz) pz.style.transform = ''; pz = null }
-    el.addEventListener('pointermove', look); el.addEventListener('pointerleave', out)
-    const wheel = (e: WheelEvent) => { e.preventDefault(); const c = cam.current; c.vx = -e.deltaX * 0.35 + c.vx * 0.5; c.vy = -e.deltaY * 0.35 + c.vy * 0.5; c.idle = 0 }
-    const key = (e: KeyboardEvent) => { const c = cam.current, k: Record<string, [number, number]> = { ArrowLeft: [14, 0], ArrowRight: [-14, 0], ArrowUp: [0, 14], ArrowDown: [0, -14] }; const d = k[e.key]; if (d) { e.preventDefault(); c.vx = d[0]; c.vy = d[1]; c.idle = 0 } }
-    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
-    el.addEventListener('wheel', wheel, { passive: false }); window.addEventListener('keydown', key)
-    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('wheel', wheel); el.removeEventListener('pointermove', look); el.removeEventListener('pointerleave', out); window.removeEventListener('keydown', key) }
-  }, [])
-
-  /* filters: the wall blurs out, swaps, and comes back into focus */
-  const pick = (k: 'All' | SwipeKind) => {
-    if (k === kind) return
-    setKind(k); setFade(true)
-    window.setTimeout(() => { setShown(k); cam.current.vx = 0; cam.current.vy = 0; requestAnimationFrame(() => requestAnimationFrame(() => setFade(false))) }, 320)
-  }
-  const cx = size.w / 2, cy = size.h / 2
-  const count = (k: 'All' | SwipeKind) => (k === 'All' ? SWIPE.length : SWIPE.filter((s) => s.kind === k).length)
+    const key = (e: KeyboardEvent) => {
+      const v = 860, d = ({ ArrowLeft: [v, 0], ArrowRight: [-v, 0], ArrowUp: [0, v], ArrowDown: [0, -v] } as Record<string, [number, number]>)[e.key]
+      if (d) { e.preventDefault(); w().throw(...d); setMet(true) } else if (e.key === '+' || e.key === '=') w().zoom(1.25); else if (e.key === '-') w().zoom(0.8)
+    }
+    s.addEventListener('pointerdown', down); s.addEventListener('pointermove', go); s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up); s.addEventListener('pointerleave', out)
+    s.addEventListener('wheel', wheel, { passive: false }); window.addEventListener('keydown', key)
+    return () => { clearTimeout(late); s.removeEventListener('pointerdown', down); s.removeEventListener('pointermove', go); s.removeEventListener('pointerup', up); s.removeEventListener('pointercancel', up); s.removeEventListener('pointerleave', out); s.removeEventListener('wheel', wheel); window.removeEventListener('keydown', key) }
+  }, [L, lift])
 
   return (
     <main id="main" tabIndex={-1} className="fixed inset-0 z-0 overflow-hidden bg-paper outline-none">
-      <div ref={stage} className="absolute inset-0 cursor-default touch-none select-none" aria-label="Playground: drag to look around">
-        <div ref={wall} className="absolute inset-0 origin-center will-change-transform [perspective:1000px] [transform-style:preserve-3d]">
-          {L.items.map((p, i) => {
-            const d = Math.hypot(p.x - cx, p.y - cy)
-            const on = vis.has(i)
-            return (
-              <div key={`${shown}-${i}`} ref={(n) => { nodes.current[i] = n }} className="absolute left-0 top-0 will-change-transform" style={{ width: p.w, height: p.h }}>
-                <div data-card={pool.indexOf(p.s)} data-sound="none" role="button" tabIndex={0} aria-label={`Open ${p.s.title}`}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx('look-closer'); setOpen({ at: pool.indexOf(p.s), from: e.currentTarget.getBoundingClientRect() }) } }}
-                  className={cn('group relative size-full overflow-hidden rounded-[10px] bg-paper-2 shadow-[0_12px_28px_-18px_rgb(0_0_0/.4)] transition-[opacity,filter,scale,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]',
-                  fade ? 'scale-95 opacity-0 blur-[14px]' : 'opacity-100 blur-0')}
-                  style={{ transitionDelay: fade ? '0ms' : `${Math.min(450, d * 0.25)}ms` }}>
-                  <div data-pz className="size-full transition-transform duration-[900ms] ease-[cubic-bezier(.22,1,.36,1)] will-change-transform">
-                    {(on || !p.s.video) && <Media s={lite(p.s)} playing={on} />}
-                    {p.s.video && !on && p.s.poster && <img src={thumb(p.s.poster)} alt="" className="pointer-events-none size-full object-cover" />}
-                  </div>
-                  {p.s.video && <span className="pointer-events-none absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-paper/80 text-[8px] text-ink backdrop-blur">▶</span>}
-                </div>
-              </div>
-            )
-          })}
+      <h1 className="sr-only">Playground: experiments, ideas and things we made</h1>
+      <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 flex flex-col items-center gap-2 px-3 md:bottom-7">
+        <AnimatePresence>
+          {ready && !met && (
+            <motion.p key="hint" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { duration: D.medium, ease: EASE_OUT } }} exit={{ opacity: 0, y: 4, transition: { duration: D.quick } }}
+              className="t-label mb-1 rounded-full bg-ink px-3.5 py-2 text-paper">{touch ? 'Drag to look around. Tap a card to open it.' : 'Drag or scroll to look around. Press a card to open it.'}</motion.p>
+          )}
+        </AnimatePresence>
+        <div className="pointer-events-auto flex max-w-full flex-col-reverse items-center gap-2 md:flex-row">
+          <Seg tone="glass" label="What to show" value={kind} onChange={(k) => { if (k !== kind) { setKind(k); change({ kind: k }) } }} options={SWIPE_KINDS.map((k) => ({ value: k, label: k, count: k === 'All' ? SWIPE.length : SWIPE.filter((s) => s.kind === k).length }))} />
+          <div role="group" aria-label="The wall" className="flex items-center gap-0.5 rounded-full border border-line bg-card/80 p-1 shadow-[var(--shadow-lg)] backdrop-blur-xl">
+            <Tool icon={ShuffleIcon} label="Shuffle the wall" sound="none" onClick={() => change({ seed: view.seed + 1 })} />
+            <Tool icon={MinusSignIcon} label="Zoom out" className="max-md:hidden" onClick={() => wall.current.zoom(0.8)} />
+            <Tool icon={PlusSignIcon} label="Zoom in" className="max-md:hidden" onClick={() => wall.current.zoom(1.25)} />
+            {!calm && <Tool icon={paused ? PlayIcon : PauseIcon} label={paused ? 'Let the wall drift' : 'Hold the wall still'} onClick={() => setPaused((p) => !p)} />}
+          </div>
         </div>
       </div>
 
+      <div ref={stage} role="group" aria-label="The wall. Drag it, or use the arrow keys, to look around" className="absolute inset-0 cursor-grab touch-none select-none data-held:cursor-grabbing data-held:[&_*]:cursor-grabbing">
+        <div className={cn('absolute inset-0 [perspective:1200px] transition-opacity duration-150', dim && 'opacity-0')}>
+          <div ref={el} className="absolute inset-0 origin-center will-change-transform [perspective:1000px]">
+            {L.items.map((p, i) => <Card key={`${view.id}-${i}`} p={p} i={i} on={playing.has(i) && !open && !calm} put={put} onLoad={count} onOpen={lift} onReach={reach} />)}
+          </div>
+        </div>
+      </div>
       {/* soft edges so the wall melts into the screen */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 [background:radial-gradient(130%_110%_at_50%_50%,transparent_66%,var(--paper)_100%)]" />
 
-      <div className="absolute inset-x-0 bottom-5 z-10 flex flex-col items-center gap-2.5 px-3 md:bottom-7">
-        <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-line bg-paper/80 p-1 shadow-[0_20px_40px_-20px_rgb(0_0_0/.35)] backdrop-blur-xl [scrollbar-width:none]">
-          {SWIPE_KINDS.map((k) => (
-            <button key={k} type="button" data-sound="select" onClick={() => pick(k)} className={cn('press relative h-9 shrink-0 rounded-full px-4 text-[13px] font-medium tracking-[-0.01em]', kind === k ? 'text-paper' : 'text-ink-2 hover:bg-fill-h hover:text-ink')}>
-              {kind === k && <motion.span layoutId="pg-kind" className="absolute inset-0 rounded-full bg-ink" transition={UI} />}
-              <span className="relative">{k}<span className="tnum ml-1.5 text-[11px] opacity-60">{count(k)}</span></span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {createPortal(<Viewer list={pool} at={open?.at ?? null} from={open?.from ?? null} onClose={() => { sfx('step-back'); setOpen(null) }} onAt={(k) => setOpen({ at: k, from: null })} />, document.body)}
+      <Name say={say} move={move} />
+      {createPortal(
+        <AnimatePresence>
+          {open && <Viewer key={open.id} list={looks} at={open.at} strip spot={() => nodes.current[open.k]?.getBoundingClientRect() ?? null} onAt={page} onClose={close} onGone={() => { show(open.k, true); wall.current.land(open.k); wall.current.busy = false }} />}
+        </AnimatePresence>, document.body)}
     </main>
   )
 }

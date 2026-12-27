@@ -9,6 +9,8 @@ import type { Icon } from '@/components/kit'
 import { useCalm, setCalm } from '@/lib/calm'
 import { isMuted, setMuted, onMute, sfx } from '@/lib/sfx'
 import { iconOn, iconOff, iconSwap } from '@/lib/motion'
+import { goHome } from '@/lib/mark-turn'
+import { href } from '@/lib/route'
 
 const EMAIL = footer.email
 
@@ -49,7 +51,7 @@ export function Footer() {
         <span className="dot -left-[5px] -top-[5px]" /><span className="dot -right-[5px] -top-[5px]" />
         <div className="grid gap-x-10 gap-y-10 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.5fr)_248px]">
           <div>
-            <a href="#top" className="inline-block text-ink" aria-label="Aaroh home"><Logo className="h-7 w-auto" /></a>
+            <a href={href('/')} onClick={goHome} data-sound="none" className="inline-block text-ink" aria-label="Aaroh home"><Logo className="h-7 w-auto" /></a>
             <p className="mt-4 max-w-[30ch] text-[15px] leading-relaxed text-muted">{footer.tagline}</p>
             <Email />
           </div>

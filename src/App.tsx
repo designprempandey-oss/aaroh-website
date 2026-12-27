@@ -105,7 +105,7 @@ function Shell() {
       {page === 'home' && <SectionNav key="home" />}
       <div ref={sheet} data-sheet className="relative z-10 rounded-b-[28px] bg-paper shadow-[0_30px_60px_-20px_rgb(0_0_0/.35)] md:rounded-b-[40px]">
       {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'case' ? <CaseStudy key={path} slug={caseSlug(path)!} /> : page === 'work' ? <WorkPage /> : page === 'book' ? <BookPage /> : page === 'system' ? <SystemPage /> : <Playground />}</React.Suspense> : <>
-      <main id="main" tabIndex={-1} className="overflow-x-clip outline-none">
+      <main id="main" data-page="home" tabIndex={-1} className="overflow-x-clip outline-none">
         <Hero />
         {later ? <React.Suspense fallback={<div className="h-[200vh]" />}><Below /></React.Suspense> : <div className="h-[200vh]" />}
       </main>

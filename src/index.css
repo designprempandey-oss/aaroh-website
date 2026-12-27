@@ -272,6 +272,15 @@ section[id] { scroll-margin-top: 84px; }
 ::view-transition-old(root) { z-index: 1; }
 html.vt-theme, html.vt-theme * { transition: none !important; }
 
+/* Home, through the mark (lib/mark-turn): the page you leave, the mark in orange, and home on top of it through a smaller mark */
+.vt-mark-veil { position: fixed; inset: 0; z-index: 2147483000; background: var(--orange); view-transition-name: aaroh-veil; pointer-events: none; }
+html.vt-mark::view-transition { pointer-events: none; }
+::view-transition-group(aaroh-was), ::view-transition-group(aaroh-now), ::view-transition-group(aaroh-veil),
+::view-transition-old(aaroh-was), ::view-transition-new(aaroh-now), ::view-transition-new(aaroh-veil) { animation: none; }
+::view-transition-group(aaroh-was) { z-index: 1; }
+::view-transition-group(aaroh-veil) { z-index: 2; }
+::view-transition-group(aaroh-now) { z-index: 3; }
+
 /* The cord never quite hangs still: a slow, small sway */
 .pullcord--sway { animation: cord-sway 4.2s ease-in-out infinite; transform-origin: 50% 0; }
 .pullcord--sway:hover, .pullcord--sway:active { animation-play-state: paused; }
@@ -299,6 +308,8 @@ html[data-sweep] [data-underlay] { visibility: hidden !important; }
 
 /* Keyboard focus: a clear orange ring wherever focus lands from the keyboard, never on mouse clicks */
 :where(a, button, [role="button"], [tabindex], input, select, textarea, summary):focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+/* focus given back after a tap or a click (lib/focus) */
+[data-quiet]:focus-visible { outline: none; }
 
 /* Reduced motion: CSS loops and transitions settle at once (motion/react follows MotionConfig reducedMotion="user") */
 @media (prefers-reduced-motion: reduce) {

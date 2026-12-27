@@ -6,6 +6,7 @@ import { Logo, AButton, spring, toBook } from '@/components/primitives'
 import { Dart } from '@/components/kit'
 import { CASES, coverOf } from '@/cases'
 import { href as routeHref } from '@/lib/route'
+import { goHome } from '@/lib/mark-turn'
 import { switchTheme, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { dropdown, menuItem, iconOn, iconOff, iconSwap, UI, TURN, PRESS, PRESS_SCALE } from '@/lib/motion'
@@ -48,7 +49,7 @@ export function Nav({ path }: { path: string }) {
     <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-3">
       <motion.nav aria-label="Main" animate={{ y: scrolled ? 12 : 20, maxWidth: scrolled ? 760 : 1080 }} transition={{ type: 'spring', duration: 0.7, bounce: 0.1 }} className="relative w-full">
         <div className={cn('relative flex h-[64px] items-center justify-between rounded-[100px] border border-line bg-card/80 pl-6 pr-2.5 backdrop-blur-xl transition-shadow duration-500', scrolled ? 'shadow-[var(--shadow-lg)]' : 'shadow-[var(--shadow)]')}>
-          <a href="#top" className="flex items-center text-ink" aria-label="Aaroh home">
+          <a href={routeHref('/')} onClick={goHome} data-sound="none" className="flex items-center text-ink" aria-label="Aaroh home">
             <Logo className="h-[26px] w-auto" />
           </a>
 
