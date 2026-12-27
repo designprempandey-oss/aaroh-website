@@ -19,7 +19,7 @@ function Quotes() {
   React.useEffect(() => { const t = setInterval(() => setI((n) => (n + 1) % testimonials.items.length), 6000); return () => clearInterval(t) }, [])
   const t = testimonials.items[i]
   return (
-    <div className="relative min-h-[190px] overflow-hidden rounded-[20px] border border-line bg-card p-6">
+    <div className="relative min-h-[190px] overflow-hidden rounded-card border border-line bg-card p-6">
       <AnimatePresence mode="wait">
         <motion.figure key={i} initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }} transition={{ duration: 0.5 }}>
           <blockquote className="text-[15.5px] leading-[1.6] text-ink-2">“{t.text.split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.')}”</blockquote>
@@ -61,8 +61,8 @@ export function BookPage() {
         <div className="mt-12 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-10">
           <Reveal className="flex flex-col gap-3 lg:sticky lg:top-24" stagger={0.07}>
             {finalCta.steps.map((s, i) => (
-              <RevealItem key={s.n} className="flex gap-4 rounded-[20px] border border-line bg-card p-5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-paper-2 text-ink-2"><HugeiconsIcon icon={ICONS[i]} size={19} strokeWidth={1.7} /></span>
+              <RevealItem key={s.n} className="flex gap-4 rounded-card border border-line bg-card p-5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-ctl bg-paper-2 text-ink-2"><HugeiconsIcon icon={ICONS[i]} size={19} strokeWidth={1.7} /></span>
                 <span><span className="block text-[16px] font-semibold tracking-[-0.02em]">{s.title}</span><span className="mt-0.5 block text-[14px] leading-[1.55] text-muted">{s.body}</span></span>
               </RevealItem>
             ))}
@@ -75,7 +75,7 @@ export function BookPage() {
           </Reveal>
 
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-            className="overflow-hidden rounded-[24px] border border-line bg-card shadow-[0_30px_60px_-30px_rgb(0_0_0/.3)]">
+            className="overflow-hidden rounded-stage border border-line bg-card shadow-[0_30px_60px_-30px_rgb(0_0_0/.3)]">
             <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4 md:px-7">
               <div>
                 <p className="text-[17px] font-semibold tracking-[-0.02em]">Pick a time</p>

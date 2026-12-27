@@ -97,7 +97,7 @@ export function Nav({ path }: { path: string }) {
                   <motion.div key={menu} ref={fit} style={{ width: WIDE[menu] - 2 }} initial={{ opacity: 0, x: menu === 'work' ? 28 : -28 }} animate={{ opacity: 1, x: 0, transition: UI }} exit={{ opacity: 0, x: menu === 'work' ? -28 : 28, transition: { duration: 0.12 } }} className="p-2">
                     {menu === 'services' ? SERVICES.map((s, i) => (
                       <motion.a key={s.title} href={s.href} onClick={() => setMenu(null)} {...menuItem(i)} className="group flex items-center gap-4 rounded-[16px] p-3 transition-colors duration-150 ease-[var(--ease-ui)] hover:bg-fill">
-                        <span className="grid size-12 shrink-0 place-items-center rounded-[14px] border border-line bg-card text-ink-2 transition-colors duration-150 group-hover:text-orange"><HugeiconsIcon icon={s.icon} size={22} strokeWidth={1.5} /></span>
+                        <span className="grid size-12 shrink-0 place-items-center rounded-tile border border-line bg-card text-ink-2 transition-colors duration-150 group-hover:text-orange"><HugeiconsIcon icon={s.icon} size={22} strokeWidth={1.5} /></span>
                         <span className="flex-1"><span className="block text-[16px] font-medium text-ink">{s.title}</span><span className="block text-[14px] text-muted">{s.body}</span></span>
                         <HugeiconsIcon icon={ArrowRight01Icon} size={18} className="text-faint transition-[transform,color] duration-[230ms] ease-[var(--ease-release)] group-hover:translate-x-[3px] group-hover:text-orange" />
                       </motion.a>
@@ -106,12 +106,12 @@ export function Nav({ path }: { path: string }) {
                         <div className="grid grid-cols-3 gap-1">
                           {CASES.map((c, i) => (
                             <motion.a key={c.slug} href={routeHref(`/work/${c.slug}`)} data-sound="none" aria-current={path === `/work/${c.slug}` ? 'page' : undefined} onClick={() => setMenu(null)} {...menuItem(i)} className="group rounded-[16px] p-2 transition-colors duration-150 ease-[var(--ease-ui)] hover:bg-fill">
-                              <span className="block overflow-hidden rounded-[10px] border border-line"><img src={coverOf(c.slug).thumb} alt="" width={540} height={360} decoding="async" className="block aspect-[3/2] w-full object-cover object-top transition-transform duration-[400ms] ease-[var(--ease-smooth-out)] group-hover:scale-[1.04]" /></span>
+                              <span className="block overflow-hidden rounded-ctl border border-line"><img src={coverOf(c.slug).thumb} alt="" width={540} height={360} decoding="async" className="block aspect-[3/2] w-full object-cover object-top transition-transform duration-[400ms] ease-[var(--ease-smooth-out)] group-hover:scale-[1.04]" /></span>
                               <span className="mt-2 flex items-baseline justify-between gap-2 px-1 pb-0.5"><span className="text-[15px] font-medium text-ink">{c.name}</span><span className="text-[12.5px] text-muted">{c.kind}</span></span>
                             </motion.a>
                           ))}
                         </div>
-                        <a href={routeHref('/work')} onClick={() => setMenu(null)} className="group/b mt-1 flex h-11 items-center justify-between rounded-[14px] bg-fill px-4 text-[14.5px] font-medium text-ink transition-colors duration-150 hover:bg-fill-h">All case studies <Dart /></a>
+                        <a href={routeHref('/work')} onClick={() => setMenu(null)} className="group/b mt-1 flex h-11 items-center justify-between rounded-tile bg-fill px-4 text-[14.5px] font-medium text-ink transition-colors duration-150 hover:bg-fill-h">All case studies <Dart /></a>
                       </>
                     )}
                   </motion.div>
@@ -123,7 +123,7 @@ export function Nav({ path }: { path: string }) {
 
         <AnimatePresence>
           {open && (
-            <motion.div {...dropdown} style={{ transformOrigin: '100% 0' }} className="mt-2 rounded-[24px] border border-line bg-card p-3 shadow-[var(--shadow-lg)] md:hidden">
+            <motion.div {...dropdown} style={{ transformOrigin: '100% 0' }} className="mt-2 rounded-stage border border-line bg-card p-3 shadow-[var(--shadow-lg)] md:hidden">
               {[{ label: 'Work', href: routeHref('/work') }, { label: 'Services', href: '#services' }, ...LINKS].map((l, i) => (
                 <motion.a key={l.href} href={l.href} onClick={() => setOpen(false)} {...menuItem(i)} className="press block rounded-xl px-4 py-3 text-[17px] text-ink hover:bg-fill active:bg-fill-a">{l.label}</motion.a>
               ))}

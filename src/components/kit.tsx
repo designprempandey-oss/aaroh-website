@@ -101,9 +101,9 @@ export function Seg<T extends string>({ value, onChange, options, label, classNa
         const on = o.value === value
         return (
           <button key={o.value} type="button" role="radio" aria-checked={on} aria-label={o.name} tabIndex={on ? 0 : -1} onKeyDown={(e) => key(e, i)} onClick={() => onChange(o.value)}
-            className={cn('press relative inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-[13px] font-medium tracking-[-0.01em]', on ? 'text-ink' : 'text-muted hover:text-ink')}>
+            className={cn('press relative inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-[13px] font-medium tracking-[-0.01em]', on ? 'text-ink' : 'text-ink-2 hover:text-ink')}>
             {on && <motion.span layoutId={id} transition={UI} aria-hidden="true" className={cn('absolute inset-0 rounded-full', tone === 'fill' ? 'bg-card shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(0_0_0/.06)]' : 'bg-fill-a')} />}
-            <span className="relative inline-flex items-center gap-1.5">{o.icon && <HugeiconsIcon icon={o.icon} size={15} strokeWidth={1.7} />}{o.label}{o.count !== undefined && <span className="tnum text-[11px] opacity-80">{o.count}</span>}</span>
+            <span className="relative inline-flex items-center gap-1.5">{o.icon && <HugeiconsIcon icon={o.icon} size={15} strokeWidth={1.7} />}{o.label}{o.count !== undefined && <span className="tnum text-[11px]">{o.count}</span>}</span>
           </button>
         )
       })}

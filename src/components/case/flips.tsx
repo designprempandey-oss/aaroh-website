@@ -25,7 +25,7 @@ export function Flips({ pairs, cap, tone }: { pairs: { now: string; was?: string
         <ul className="flex snap-x gap-3 overflow-x-auto px-5 [perspective:1600px] [scrollbar-width:none] md:px-8 lg:grid lg:grid-cols-8 lg:gap-3.5 lg:overflow-visible">
           {pairs.map((p, i) => (
             <li key={p.now} className="w-[41vw] max-w-[190px] shrink-0 snap-center lg:w-auto lg:max-w-none">
-              <button type="button" data-sound="none" onClick={() => one(i)} aria-label={`${p.name}: showing the ${now[i] ? 'new' : 'old'} screen. Turn it over`} className="press block w-full rounded-[14px]">
+              <button type="button" data-sound="none" onClick={() => one(i)} aria-label={`${p.name}: showing the ${now[i] ? 'new' : 'old'} screen. Turn it over`} className="press block w-full rounded-tile">
                 <motion.span className="relative block w-full [transform-style:preserve-3d]" style={{ aspectRatio: '508 / 1097' }} initial={false} animate={{ rotateY: now[i] ? 180 : 0 }} transition={calm ? { duration: 0 } : { type: 'spring', visualDuration: 0.55, bounce: 0.16, delay: all === 'mix' ? 0 : i * 0.045 }}>
                   <Side>{p.was ? <img src={shot(p.was).src} alt={`${p.name}, before`} loading="lazy" decoding="async" draggable={false} className="size-full object-cover" /> : <span className="t-small grid size-full place-items-center border-[1.5px] border-dashed border-ink/30 px-2 text-center text-ink-2 [border-radius:inherit]">No screen for this before</span>}</Side>
                   <Side back><img src={shot(p.now).src} alt={`${p.name}, after`} loading="lazy" decoding="async" draggable={false} className="size-full object-cover" /></Side>

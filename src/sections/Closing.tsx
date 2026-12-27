@@ -93,7 +93,7 @@ export function Faq() {
           <div className="mt-10 hidden max-w-[280px] md:block" style={{ ['--hairline-plate' as string]: 'var(--paper)' }}><Query intensity={0.9} aria-label="A question mark that turns toward you" /></div>
         </div>
         <Reveal>
-          <RevealItem className="overflow-hidden rounded-[18px] border border-line bg-card">
+          <RevealItem className="overflow-hidden rounded-card border border-line bg-card">
             {faq.items.map((f, i) => <QA key={f.q} q={f.q} a={f.a} first={i === 0} open={open === i} toggle={() => setOpen((o) => (o === i ? null : i))} />)}
           </RevealItem>
         </Reveal>
@@ -217,7 +217,7 @@ export function FinalCta() {
   )
   return (
     <Rail id="cta" lazy={false} inner="p-3 md:p-4">
-      <div className="overflow-hidden rounded-[24px]"><div className={revealed ? 'hidden' : undefined}>{front}</div>{revealed && back}</div>
+      <div className="overflow-hidden rounded-stage"><div className={revealed ? 'hidden' : undefined}>{front}</div>{revealed && back}</div>
     </Rail>
   )
 }

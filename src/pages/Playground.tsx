@@ -43,7 +43,7 @@ const Card = React.memo(function Card({ p, i, on, put, onLoad, onOpen, onReach }
       {/* copies of a file fill the wall; the keyboard and screen readers meet each file once */}
       <div data-i={i} data-sound="none" {...(p.first ? { role: 'button', tabIndex: 0, 'aria-label': `Open ${p.s.title}` } : { 'aria-hidden': true })}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(i) } }} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) onReach(i) }}
-        className="relative size-full cursor-zoom-in overflow-hidden rounded-[10px] bg-paper-2 shadow-[0_12px_28px_-18px_rgb(0_0_0/.4)] focus-visible:outline-offset-4">
+        className="relative size-full cursor-zoom-in overflow-hidden rounded-ctl bg-paper-2 shadow-[0_12px_28px_-18px_rgb(0_0_0/.4)] focus-visible:outline-offset-4">
         <div data-pz className="size-full transition-transform duration-[700ms] ease-[var(--ease-smooth-out)]">
           <img src={small(p.s)} alt="" decoding="async" draggable={false} onLoad={onLoad} className="pointer-events-none size-full object-cover" />
           {on && <Moving src={p.s.src.replace(/\.mp4$/, '.r.mp4')} shown={moving} onShow={show} />}

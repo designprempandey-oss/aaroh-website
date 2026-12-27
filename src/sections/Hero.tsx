@@ -109,9 +109,9 @@ function TBtn({ on, label, keys, onClick, children }: { on?: boolean; label: str
   return (
     <motion.button type="button" aria-label={label} aria-pressed={on} onClick={onClick} whileTap={{ scale: 0.9 }} transition={PRESS}
       onPointerEnter={() => setTip(true)} onPointerLeave={() => setTip(false)} onFocus={() => setTip(true)} onBlur={() => setTip(false)}
-      className={cn('relative grid size-9 place-items-center rounded-[10px] transition-colors duration-150 ease-[var(--ease-ui)]', on ? 'text-ink' : 'text-muted hover:bg-fill-h hover:text-ink')}>
+      className={cn('relative grid size-9 place-items-center rounded-ctl transition-colors duration-150 ease-[var(--ease-ui)]', on ? 'text-ink' : 'text-muted hover:bg-fill-h hover:text-ink')}>
       <AnimatePresence initial={false}>
-        {on && <motion.span key="on" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1, transition: MORPH }} exit={{ opacity: 0, scale: 0.8, transition: POP }} className="absolute inset-0 rounded-[10px] bg-fill-a" />}
+        {on && <motion.span key="on" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1, transition: MORPH }} exit={{ opacity: 0, scale: 0.8, transition: POP }} className="absolute inset-0 rounded-ctl bg-fill-a" />}
       </AnimatePresence>
       <span className="relative">{children}</span>
       <AnimatePresence>
@@ -136,7 +136,7 @@ function Toolbar({ st, set }: { st: Style; set: (p: Partial<Style>) => void }) {
       onPointerLeave={() => setOpen(false)}
       role="toolbar" aria-label="Edit the highlighted words" className="relative z-20 mt-3 hidden items-center md:flex rounded-[16px] border border-line bg-card/90 p-1.5 text-ink shadow-[0_1px_0_rgb(255_255_255/.06)_inset,var(--shadow-lg)] backdrop-blur-xl">
       <div className="relative hidden sm:block">
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="listbox" className={cn('press flex h-9 items-center gap-2 rounded-[10px] pl-2.5 pr-2 text-[13px] font-medium tracking-[-0.01em]', open ? 'bg-fill-a text-ink' : 'text-ink-2 hover:bg-fill-h hover:text-ink')}>
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="listbox" className={cn('press flex h-9 items-center gap-2 rounded-ctl pl-2.5 pr-2 text-[13px] font-medium tracking-[-0.01em]', open ? 'bg-fill-a text-ink' : 'text-ink-2 hover:bg-fill-h hover:text-ink')}>
           <span className="grid size-6 place-items-center rounded-[6px] border border-line bg-paper text-[13px] leading-none" style={{ fontFamily: font.css }}>Aa</span>
           <span className="w-[52px] text-left">{font.label}</span>
           <motion.svg animate={{ rotate: open ? 180 : 0 }} transition={TURN} viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" className="text-muted"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></motion.svg>
@@ -144,7 +144,7 @@ function Toolbar({ st, set }: { st: Style; set: (p: Partial<Style>) => void }) {
         <AnimatePresence>
           {open && (
             <motion.ul role="listbox" {...dropdown} style={{ transformOrigin: '0 0' }}
-              className="absolute left-0 top-[46px] z-30 w-[184px] rounded-[14px] border border-line bg-card p-1.5 text-left shadow-[var(--shadow-lg)]">
+              className="absolute left-0 top-[46px] z-30 w-[184px] rounded-tile border border-line bg-card p-1.5 text-left shadow-[var(--shadow-lg)]">
               {FONTS.map((f, i) => (
                 <motion.li key={f.id} {...menuItem(i)}>
                   <button type="button" role="option" aria-selected={f.id === st.font} onClick={() => { set({ font: f.id }); setOpen(false) }} className="press flex w-full items-center gap-3 rounded-[9px] px-2.5 py-2 text-left hover:bg-fill-h active:bg-fill-a">

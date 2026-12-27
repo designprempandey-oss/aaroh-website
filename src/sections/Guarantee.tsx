@@ -39,7 +39,7 @@ export function Signature({ go, className }: { go: boolean; className?: string }
 
 /* plain paper: a soft grey in both themes, no texture */
 const SHEET = 'bg-[#f3f3f1] text-[#1c1c1c] dark:bg-[#26262a] dark:text-[#ececec]'
-const SOFT = 'text-[#76767a] dark:text-[#9a9aa0]'
+const SOFT = 'text-[#66666a] dark:text-[#9a9aa0]'
 
 export function Guarantee() {
   const ref = React.useRef<HTMLDivElement>(null)

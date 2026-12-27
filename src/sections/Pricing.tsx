@@ -128,9 +128,9 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
       <span aria-hidden="true" data-grip className="relative -mt-1 h-[32px] w-[20px] touch-none rounded-[10px_10px_7px_7px]" style={{ background: METAL, boxShadow: `0 4px 8px -2px rgba(0,0,0,.4), inset 0 1px 0 ${dark ? '#a1a1aa' : '#fff'}` }}><span className="absolute left-1 top-2 h-4 w-[3px] rounded bg-black/25" /></span>
       <span aria-hidden="true" className="-mt-[3px] h-4 w-[54px] rounded-[6px_6px_3px_3px]" style={{ background: dark ? '#3f3f46' : 'rgba(255,255,255,.85)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.15), 0 3px 6px -2px rgba(0,0,0,.25)' }} />
       {/* the card, in a metal frame; always a light card */}
-      <div className="relative -mt-1.5 rounded-[24px] p-[7px]" style={{ background: METAL, boxShadow: `0 44px 70px -36px rgba(0,0,0,${dark ? '.9' : '.45'}), inset 0 2px 0 ${dark ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.8)'}, 0 0 0 1px rgba(0,0,0,.12)` }}>
-        <article data-theme="light" className="relative flex w-[236px] flex-col gap-3.5 overflow-hidden rounded-[18px] px-4 pb-4 pt-6 text-[#171717]" style={{ background: '#fff', ['--accent' as string]: ACCENT[i], ['--hairline-plate' as string]: '#f8f8f8' }}>
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-[18px]" style={{ background: 'linear-gradient(115deg, rgb(255 255 255 / .55) 0%, rgb(255 255 255 / 0) 28%, rgb(255 255 255 / 0) 70%, rgb(255 255 255 / .25) 100%)', boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / .06)' }} />
+      <div className="relative -mt-1.5 rounded-stage p-[7px]" style={{ background: METAL, boxShadow: `0 44px 70px -36px rgba(0,0,0,${dark ? '.9' : '.45'}), inset 0 2px 0 ${dark ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.8)'}, 0 0 0 1px rgba(0,0,0,.12)` }}>
+        <article data-theme="light" className="relative flex w-[236px] flex-col gap-3.5 overflow-hidden rounded-card px-4 pb-4 pt-6 text-[#171717]" style={{ background: '#fff', ['--accent' as string]: ACCENT[i], ['--hairline-plate' as string]: '#f8f8f8' }}>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-card" style={{ background: 'linear-gradient(115deg, rgb(255 255 255 / .55) 0%, rgb(255 255 255 / 0) 28%, rgb(255 255 255 / 0) 70%, rgb(255 255 255 / .25) 100%)', boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / .06)' }} />
           <span aria-hidden="true" className="absolute left-1/2 top-2.5 h-2.5 w-14 -translate-x-1/2 rounded-full" style={{ background: '#efefef', boxShadow: 'inset 0 1px 3px rgba(0,0,0,.3)' }} />
           <div className="mt-1 flex items-center justify-between px-1">
             <span className="flex items-center gap-1.5"><Logo className="h-[15px] w-auto" /><span className={cn('text-[10px] font-semibold tracking-[.08em]', soft)}>{featured ? 'PARTNER' : 'SPRINT'}</span></span>
@@ -207,7 +207,7 @@ function HoldWash({ hold, phase, i, sk }: { hold: MotionValue<number>; phase: 0 
   const bar = useTransform(hold, (v) => `${v * 100}%`)
   const done = phase === 2
   return (
-    <div aria-hidden={phase === 0} className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-[18px]">
+    <div aria-hidden={phase === 0} className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-card">
       <motion.div className="absolute inset-x-0 bottom-0" style={{ height: h, background: WASH[i], opacity: useTransform(on, (v) => v * 0.55), mixBlendMode: 'plus-lighter' }} />
       <motion.div className="absolute inset-x-0 bottom-0" style={{ height: h, background: WASH[i], opacity: useTransform(on, (v) => v * 0.5) }} />
       {phase > 0 && (
@@ -235,7 +235,7 @@ function OfferToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
         onPointerDown={() => setPress(true)} onPointerUp={() => setPress(false)} onPointerLeave={() => setPress(false)}
         whileTap={{ scale: 0.98 }} transition={spring}
         className="flex items-center gap-3 py-2 pl-2.5 pr-2.5 text-left text-white">
-        <span className="whitespace-nowrap rounded-[7px] bg-[#F6F1EB] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.08em] text-[#B33C00]">{pricing.offer.name.toUpperCase()}</span>
+        <span className="whitespace-nowrap rounded-tag bg-[#F6F1EB] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.08em] text-[#B33C00]">{pricing.offer.name.toUpperCase()}</span>
         <span className="whitespace-nowrap text-[13.5px]"><b className="font-semibold">{OFF}% off</b>{' '}
           <span className="relative inline-grid text-white">
             <AnimatePresence initial={false} mode="popLayout">
@@ -276,7 +276,7 @@ function TalkToUs() {
   const t = pricing.talk
   const chip = 'press inline-flex h-10 items-center gap-2 rounded-full bg-fill-h px-4 text-[13.5px] font-medium tracking-[-0.01em] text-ink-2 hover:bg-fill-a hover:text-ink'
   return (
-    <div className="mx-auto mt-16 flex max-w-[1160px] flex-col items-center justify-between gap-5 rounded-[20px] border border-dashed border-line bg-paper-2/60 px-6 py-6 text-center md:mt-20 md:flex-row md:text-left">
+    <div className="mx-auto mt-16 flex max-w-[1160px] flex-col items-center justify-between gap-5 rounded-card border border-dashed border-line bg-paper-2/60 px-6 py-6 text-center md:mt-20 md:flex-row md:text-left">
       <div>
         <p className="text-[19px] font-semibold tracking-[-0.03em]">{t.title}</p>
         <p className="mt-1 max-w-[52ch] text-[14.5px] text-muted">{t.body}</p>
@@ -331,7 +331,7 @@ function Compare() {
       <SectionHead label={compare.eyebrow} icon={<HugeiconsIcon icon={BalanceScaleIcon} size={16} />} title={compare.title} />
       <Reveal className="mt-12 overflow-x-auto">
         <RevealItem>
-          <table className="w-full min-w-[760px] border-separate border-spacing-0 overflow-hidden rounded-[20px] border border-line bg-card text-left text-[15px] shadow-[var(--shadow)]">
+          <table className="w-full min-w-[760px] border-separate border-spacing-0 overflow-hidden rounded-card border border-line bg-card text-left text-[15px] shadow-[var(--shadow)]">
             <thead>
               <tr>
                 <th className="w-[20%] border-b border-line p-5" />
@@ -354,7 +354,7 @@ function Compare() {
               {compare.rows.map((r, ri) => (
                 <tr key={r.label} className="group">
                   <td className={cn('p-5 text-ink-2 transition-colors duration-150 ease-[var(--ease-ui)] group-hover:bg-fill group-hover:text-ink', ri && 'border-t border-line')}>
-                    <span className="flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-fill-h text-muted transition-colors duration-150 group-hover:text-orange"><HugeiconsIcon icon={ROW_ICONS[ri]} size={16} strokeWidth={1.7} /></span>{r.label}</span>
+                    <span className="flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-ctl bg-fill-h text-muted transition-colors duration-150 group-hover:text-orange"><HugeiconsIcon icon={ROW_ICONS[ri]} size={16} strokeWidth={1.7} /></span>{r.label}</span>
                   </td>
                   {r.cells.map((c, k) => (
                     <td key={k} className={cn('p-5 transition-colors duration-150 ease-[var(--ease-ui)]', ri && 'border-t border-line', k === 0 ? 'bg-orange-soft font-medium text-ink' : 'text-muted group-hover:bg-fill group-hover:text-ink-2')}>

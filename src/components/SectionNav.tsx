@@ -149,7 +149,7 @@ function MobileSpy({ sections: SECTIONS, active, pos, go }: { sections: Sections
           <motion.div className="fixed inset-0 z-[60] flex items-end bg-paper/70 backdrop-blur-xl" {...backdrop} onClick={() => setOpen(false)}>
             {/* a sheet from the bottom edge: in on the smooth ease-out, out quicker */}
             <motion.nav aria-label="Sections" initial={{ y: 24, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1, transition: { duration: D.fast, ease: EASE_OUT } }} exit={{ y: 16, opacity: 0, scale: 0.98, transition: { duration: D.quick, ease: EASE_OUT } }} style={{ transformOrigin: '50% 100%' }} onClick={(e) => e.stopPropagation()}
-              className="mx-3 mb-3 w-full rounded-[24px] border border-line bg-card p-3 shadow-[var(--shadow-lg)]">
+              className="mx-3 mb-3 w-full rounded-stage border border-line bg-card p-3 shadow-[var(--shadow-lg)]">
               <div className="flex items-center justify-between px-3 pb-2 pt-1"><span className="text-[13px] text-muted">Jump to</span><button type="button" onClick={() => setOpen(false)} className="h-8 rounded-full bg-paper-2 px-3 text-[13px] font-medium text-ink-2">Close</button></div>
               <ul>
                 {SECTIONS.map(([id, l], i) => (

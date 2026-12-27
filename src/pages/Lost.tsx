@@ -28,7 +28,7 @@ function PieceView({ id, fixed }: { id: string; fixed: boolean }) {
     case 'title': return <p className={cn('flex h-full items-center justify-center text-center font-semibold leading-none tracking-[-0.05em]', fixed ? 'text-[clamp(14px,2.6vw,26px)] text-ink' : 'font-serif text-[clamp(13px,2.2vw,22px)] italic text-[#7b5cff]')}>{fixed ? <span>Good as <span className="hl">new.</span></span> : '10x your synergy with AI!!'}</p>
     case 'sub': return <div className="flex h-full items-center justify-center gap-[3%]"><span className={cn('h-[70%] w-[46%] rounded-full', fixed ? 'bg-line-2' : 'bg-[#ffd1f0]')} /><span className={cn('h-[70%] w-[32%] rounded-full', fixed ? 'bg-line-2' : 'bg-[#ffd1f0]')} /></div>
     case 'cta': return <div className={cn('grid h-full place-items-center rounded-ctl text-[clamp(9px,1.2vw,13px)] font-medium', fixed ? 'bg-ink text-paper' : 'bg-[#e5e5e5] text-[#a3a3a3]')}>{fixed ? 'Go home' : 'Click here'}</div>
-    default: return <div className={cn('grid h-full grid-cols-3 gap-[2%] rounded-[10px] p-[2%]', fixed ? 'bg-paper-2' : 'bg-[#2a2a2a]')}>{[0, 1, 2].map((k) => <span key={k} className={cn('rounded-[6px]', fixed ? 'bg-card border border-line' : 'bg-[#444]')} />)}</div>
+    default: return <div className={cn('grid h-full grid-cols-3 gap-[2%] rounded-ctl p-[2%]', fixed ? 'bg-paper-2' : 'bg-[#2a2a2a]')}>{[0, 1, 2].map((k) => <span key={k} className={cn('rounded-[6px]', fixed ? 'bg-card border border-line' : 'bg-[#444]')} />)}</div>
   }
 }
 
