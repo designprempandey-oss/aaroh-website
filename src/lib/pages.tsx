@@ -23,9 +23,15 @@ export const BookPage = page<object>(() => import('@/pages/Book').then((m) => m.
 export const Playground = page<object>(() => import('@/pages/Playground').then((m) => m.Playground))
 export const SystemPage = page<object>(() => import('@/pages/System').then((m) => m.SystemPage))
 
-export type PageName = 'home' | 'work' | 'case' | 'book' | 'playground' | 'system'
-export const pageOf = (p: string): PageName => (caseSlug(p) ? 'case' : p.startsWith('/work') ? 'work' : p === '/system' ? 'system' : p.startsWith('/book') ? 'book' : p.startsWith('/playground') || p.startsWith('/swipe-files') ? 'playground' : 'home')
+export const LostPage = page<{ path: string }>(() => import('@/pages/Lost').then((m) => m.LostPage))
+/** the Cmd+K menu, fetched the first time it is asked for */
+export const Jump = page<{ onClose: () => void }>(() => import('@/components/Jump').then((m) => m.Jump))
 
-const PAGES = { work: WorkPage, case: CaseStudy, book: BookPage, playground: Playground, system: SystemPage }
+export type PageName = 'home' | 'lost' | 'work' | 'case' | 'book' | 'playground' | 'system'
+const AT: Record<string, PageName> = { '': 'home', '/index.html': 'home', '/work': 'work', '/book': 'book', '/playground': 'playground', '/swipe-files': 'playground', '/system': 'system' }
+/** the page at an address; anything we do not know is the 404 page */
+export const pageOf = (p: string): PageName => (caseSlug(p) ? 'case' : AT[p.replace(/\/+$/, '')] ?? 'lost')
+
+const PAGES = { work: WorkPage, case: CaseStudy, book: BookPage, playground: Playground, system: SystemPage, lost: LostPage }
 /** Fetch the page at this address. A page that fails to arrive never blocks the turn. */
 export const preload = (path: string): Promise<unknown> => { const n = pageOf(path); return (n === 'home' ? Promise.all([Below.preload(), Footer.preload()]) : PAGES[n].preload()).catch(() => {}) }

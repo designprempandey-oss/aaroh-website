@@ -21,7 +21,7 @@ function useLater() {
 import { installSound, sfx } from '@/lib/sfx'
 import { useCalm } from '@/lib/calm'
 import { usePath, navigate, href as routeHref } from '@/lib/route'
-import { Below, Footer, Underlay, CaseStudy, WorkPage, BookPage, Playground, SystemPage, pageOf, preload } from '@/lib/pages'
+import { Below, Footer, Underlay, CaseStudy, WorkPage, BookPage, Playground, SystemPage, LostPage, Jump, pageOf, preload } from '@/lib/pages'
 import { caseSlug } from '@/cases'
 const HOME_TITLE = document.title
 
@@ -68,6 +68,14 @@ function Shell() {
     return () => { document.removeEventListener('pointerover', on); document.removeEventListener('focusin', on); document.removeEventListener('touchstart', on) }
   }, [])
   React.useEffect(() => installSound(), [])
+  /* Cmd/Ctrl + K, or the button in the footer: jump anywhere */
+  const [jump, setJump] = React.useState(false), shut = React.useCallback(() => setJump(false), [])
+  React.useEffect(() => {
+    const open = () => { Jump.preload().then(() => setJump(true)).catch(() => {}) }
+    const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && !document.querySelector('[role=dialog]')) { e.preventDefault(); if (document.querySelector('dialog[open]')) setJump(false); else open() } }
+    window.addEventListener('keydown', key); window.addEventListener('aaroh:jump', open)
+    return () => { window.removeEventListener('keydown', key); window.removeEventListener('aaroh:jump', open) }
+  }, [])
   /* The tab calls you back when you leave, and takes its own name again when you return. */
   React.useEffect(() => {
     const away = ['Come back, we were mid-sentence', 'Psst… your brand is waiting', 'Still here when you are']
@@ -102,9 +110,10 @@ function Shell() {
       {/* Pull-cord light switch (FeralUI): yank it to swap light/dark */}
       <PullCord className={up ? 'pullcord--sway pullcord--up' : 'pullcord--sway'} pulled={!dark} ariaLabel={dark ? 'Switch to light theme' : 'Switch to dark theme'} onPull={() => switchTheme(!dark, setDark)} />
       <Nav path={path} />
+      {jump && <Jump onClose={shut} />}
       {page === 'home' && <SectionNav key="home" />}
       <div ref={sheet} data-sheet className="relative z-10 rounded-b-[28px] bg-paper shadow-[0_30px_60px_-20px_rgb(0_0_0/.35)] md:rounded-b-[40px]">
-      {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'case' ? <CaseStudy key={path} slug={caseSlug(path)!} /> : page === 'work' ? <WorkPage /> : page === 'book' ? <BookPage /> : page === 'system' ? <SystemPage /> : <Playground />}</React.Suspense> : <>
+      {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'case' ? <CaseStudy key={path} slug={caseSlug(path)!} /> : page === 'work' ? <WorkPage /> : page === 'book' ? <BookPage /> : page === 'system' ? <SystemPage /> : page === 'lost' ? <LostPage key={path} path={path} /> : <Playground />}</React.Suspense> : <>
       <main id="main" data-page="home" tabIndex={-1} className="overflow-x-clip outline-none">
         <Hero />
         {later ? <React.Suspense fallback={<div className="h-[200vh]" />}><Below /></React.Suspense> : <div className="h-[200vh]" />}

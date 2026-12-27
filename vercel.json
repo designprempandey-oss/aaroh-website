@@ -14,6 +14,6 @@
     { "source": "/work/spacesheep{/}?", "destination": "/work-spacesheep.html" },
     { "source": "/work/almanac{/}?", "destination": "/work-almanac.html" },
     { "source": "/work/nodex{/}?", "destination": "/work-nodex.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/system{/}?", "destination": "/system.html" }
   ]
 }

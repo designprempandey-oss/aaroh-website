@@ -29,18 +29,18 @@ function Card({ p, i }: { p: Problem; i: number }) {
         onPointerEnter={(e) => e.pointerType === 'mouse' && set(true)}
         onPointerLeave={(e) => e.pointerType === 'mouse' && set(false)}
         onClick={() => set(!on)}
-        className="relative block h-[320px] w-full overflow-hidden rounded-[18px] border border-line bg-card p-[5px] text-left shadow-[var(--shadow)] outline-offset-4"
+        className="relative block h-[324px] w-full overflow-hidden rounded-card border border-line bg-card p-[5px] text-left shadow-[var(--shadow)] outline-offset-4"
       >
         <motion.div animate={{ y: on ? '108%' : 0, scale: on ? 0.9 : 1, opacity: on ? 0 : 1 }} transition={t} className="absolute inset-[5px] flex flex-col rounded-[13px] border border-line bg-paper px-4 pb-5 pt-3" style={{ ['--hairline-plate' as string]: 'var(--paper)' }}>
-          <div className="flex flex-1 items-center justify-center"><Prob className="max-h-[150px]" accent="var(--hairline-edge)" /></div>
-          <p className="text-[17px] font-semibold leading-tight tracking-[-0.02em]">{p.title}</p>
-          <p className="mt-2 text-[14px] leading-snug text-muted">{p.problem}</p>
+          <div className="flex h-[172px] shrink-0 items-center justify-center"><Prob className="max-h-[150px]" accent="var(--hairline-edge)" /></div>
+          <p className="t-sub">{p.title}</p>
+          <p className="t-small mt-1.5 text-muted">{p.problem}</p>
         </motion.div>
         <motion.div initial={false} animate={on ? { x: 0, rotate: 0 } : { x: '-106%', rotate: -14 }} transition={t} style={{ transformOrigin: '100% 100%' }} className="absolute inset-[5px]" data-theme={dark ? 'light' : 'dark'}>
           <div className="flex h-full flex-col rounded-[13px] border border-line bg-card px-4 text-ink pb-5 pt-3 shadow-[var(--shadow-lg)]" style={{ ['--hairline-plate' as string]: 'var(--card)' }}>
-            <div className="flex flex-1 items-center justify-center"><Fix className="max-h-[150px]" hover={on} accent={FIX_ACCENT[i % FIX_ACCENT.length]} /></div>
-            <p className="text-[17px] font-semibold leading-tight tracking-[-0.02em]"><span className="text-muted">→ </span>{p.fixTitle}</p>
-            <p className="mt-2 text-[14px] leading-snug text-muted">{p.fix}</p>
+            <div className="flex h-[172px] shrink-0 items-center justify-center"><Fix className="max-h-[150px]" hover={on} accent={FIX_ACCENT[i % FIX_ACCENT.length]} /></div>
+            <p className="t-sub"><span className="text-muted">→ </span>{p.fixTitle}</p>
+            <p className="t-small mt-1.5 text-muted">{p.fix}</p>
           </div>
         </motion.div>
       </button>

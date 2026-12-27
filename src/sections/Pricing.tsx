@@ -106,7 +106,7 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
   const { card, strap, hold, phase } = useBadge(base, i * 900, () => { sfx('booked'); bookCall(p.sk) })
   const featured = p.featured
   const METAL = dark ? GUNMETAL : SILVER
-  const soft = 'text-black/50'
+  const soft = 'text-black/60'
   const line = 'rgba(0,0,0,.1)'
   /* holding on charges it: six notes climb the scale over a soft riser, all cut the moment it's let go */
   React.useEffect(() => {
@@ -142,17 +142,17 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
           </div>
           <div className="flex items-end justify-between gap-2 px-1">
             <div className="min-w-0">
-              <b className="block font-serif text-[27px] font-semibold italic leading-none tracking-[-0.03em]" style={{ color: ACCENT[i] }}>{p.sk}</b>
+              <b className="block font-serif text-[27px] font-semibold italic leading-none tracking-[-0.03em]" style={{ color: `color-mix(in oklab, ${ACCENT[i]} 82%, black)` }}>{p.sk}</b>
               <span className={cn('mt-1 block text-[12px]', soft)}>{p.name}</span>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
-              <span className={cn('text-[10px] font-semibold tracking-[.07em]', soft)}>CLEARANCE · L{LEVEL[i]}</span>
+              <span className={cn('text-[11px] font-semibold tracking-[.03em]', soft)}>CLEARANCE · L{LEVEL[i]}</span>
               <span className="flex gap-1">{[0, 1, 2].map((k) => <i key={k} className="h-1.5 w-3.5 rounded-[2px]" style={{ background: k < LEVEL[i] ? ACCENT[i] : line }} />)}</span>
             </div>
           </div>
           <div className="flex items-end justify-between border-t border-dashed px-1 pt-3" style={{ borderColor: line }}>
             <div>
-              <span className={cn('text-[10px] font-semibold tracking-[.07em]', soft)}>{p.from ? 'FEE · FROM' : 'note' in p ? `FEE · ${(p as { note: string }).note.toUpperCase()}` : 'FEE'}</span>
+              <span className={cn('text-[11px] font-semibold tracking-[.03em]', soft)}>{p.from ? 'FEE · FROM' : 'note' in p ? `FEE · ${(p as { note: string }).note.toUpperCase()}` : 'FEE'}</span>
               {/* the old price keeps its line either way, so nothing jumps when the offer flips */}
               <motion.p className={cn('mt-0.5 h-[16px] text-[12px] tabular-nums', soft)} aria-hidden={!off} initial={false} animate={{ opacity: off ? 1 : 0, y: off ? 0 : 4, filter: off ? 'blur(0px)' : 'blur(2px)' }} transition={{ type: 'spring', duration: 0.6, bounce: 0, delay: off ? i * 0.06 + 0.15 : 0 }}>
                 <span className="relative">{usd(p.price)}{p.per}<motion.i className="absolute inset-x-0 top-1/2 h-px origin-left bg-current" initial={false} animate={{ scaleX: off ? 1 : 0 }} transition={{ type: 'spring', duration: 0.6, bounce: 0, delay: off ? i * 0.06 + 0.3 : 0 }} /></span>
@@ -163,7 +163,7 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
               </p>
             </div>
             <div className="text-right">
-              <span className={cn('text-[10px] font-semibold tracking-[.07em]', soft)}>TIMELINE</span>
+              <span className={cn('text-[11px] font-semibold tracking-[.03em]', soft)}>TIMELINE</span>
               <p className="text-[12.5px]">{p.time.replace(' · pause anytime', '')}</p>
             </div>
           </div>
@@ -172,7 +172,7 @@ function Badge({ p, i, off }: { p: (typeof pricing.plans)[number]; i: number; of
           </ul>
           {/* the guarantees that come with this plan */}
           <div className="rounded-[12px] border border-dashed px-3 py-2.5" style={{ borderColor: ACCENT[i], background: `color-mix(in oklab, ${ACCENT[i]} 6%, #fff)` }}>
-            <span className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[.07em]" style={{ color: ACCENT[i] }}><HugeiconsIcon icon={Shield01Icon} size={11} strokeWidth={2} />GUARANTEED</span>
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[.03em]" style={{ color: `color-mix(in oklab, ${ACCENT[i]} 62%, black)` }}><HugeiconsIcon icon={Shield01Icon} size={11} strokeWidth={2} />GUARANTEED</span>
             <ul className="mt-1.5 flex flex-col gap-1">
               {p.perks.map((g) => <li key={g} className="text-[12px] leading-snug text-black/75">{g}</li>)}
             </ul>
@@ -235,9 +235,9 @@ function OfferToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
         onPointerDown={() => setPress(true)} onPointerUp={() => setPress(false)} onPointerLeave={() => setPress(false)}
         whileTap={{ scale: 0.98 }} transition={spring}
         className="flex items-center gap-3 py-2 pl-2.5 pr-2.5 text-left text-white">
-        <span className="whitespace-nowrap rounded-[7px] bg-[#F6F1EB] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.08em] text-[#FF5600]">{pricing.offer.name.toUpperCase()}</span>
+        <span className="whitespace-nowrap rounded-[7px] bg-[#F6F1EB] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.08em] text-[#B33C00]">{pricing.offer.name.toUpperCase()}</span>
         <span className="whitespace-nowrap text-[13.5px]"><b className="font-semibold">{OFF}% off</b>{' '}
-          <span className="relative inline-grid text-[#FFE1CF]">
+          <span className="relative inline-grid text-white">
             <AnimatePresence initial={false} mode="popLayout">
               <motion.span key={String(on)} initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -6, filter: 'blur(3px)' }} transition={{ type: 'spring', duration: 0.45, bounce: 0 }}>{on ? 'on every plan' : 'switch on to apply'}</motion.span>
             </AnimatePresence>

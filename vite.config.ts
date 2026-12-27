@@ -6,7 +6,7 @@ import { tonette } from 'tonette/vite'
 
 /* Link previews (X, LinkedIn, Slack, iMessage) read the HTML without running the app, so pages
    with their own share image get their own copy of index.html; vercel.json routes them there. */
-const SHARE_PAGES: { file: string; url: string; title: string; description: string; image: string; alt: string }[] = [
+const SHARE_PAGES: { file: string; url: string; title: string; description: string; image: string; alt: string; /** keep it out of search results */ hidden?: boolean }[] = [
   {
     file: 'book.html', url: 'https://aaroh.studio/book', image: 'https://aaroh.studio/og-book.jpg',
     title: 'Book a call · Aaroh', alt: "Book a call: let's talk about your startup",
@@ -31,6 +31,12 @@ const SHARE_PAGES: { file: string; url: string; title: string; description: stri
     ['nodex', 'Nodex', 'A concept: a name, a brand, a dashboard and a site, from a blank page.'],
   ] as const).map(([slug, name, description]) => ({ file: `work-${slug}.html`, url: `https://aaroh.studio/work/${slug}`, title: `${name} · Case study · Aaroh`, description, image: 'https://aaroh.studio/og-image.jpg', alt: 'Aaroh' })),
 ]
+
+/* any other address: Vercel and GitHub Pages both answer with 404.html and a real 404 status */
+SHARE_PAGES.push(
+  { file: 'system.html', url: 'https://aaroh.studio/system', image: 'https://aaroh.studio/og-image.jpg', title: 'Design system · Aaroh', alt: 'Aaroh', description: 'The type, colour, parts and motion the Aaroh site is built from.' },
+  { file: '404.html', url: 'https://aaroh.studio/', image: 'https://aaroh.studio/og-image.jpg', title: 'Page not found · Aaroh', alt: 'Aaroh', description: 'Nothing lives at this address.', hidden: true },
+)
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 const meta = (html: string, attr: string, key: string, value: string) =>
@@ -57,6 +63,7 @@ function sharePages(): Plugin {
         html = meta(html, 'name', 'twitter:title', p.title)
         html = meta(html, 'name', 'twitter:description', p.description)
         html = meta(html, 'name', 'twitter:image', p.image)
+        if (p.hidden) html = html.replace('</head>', '<meta name="robots" content="noindex"></head>')
         this.emitFile({ type: 'asset', fileName: p.file, source: html })
       }
     },

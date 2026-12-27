@@ -34,7 +34,7 @@ export const CASES: CaseBrief[] = [
 ]
 
 export const caseOf = (slug: string) => CASES.find((c) => c.slug === slug)
-export const caseSlug = (path: string) => { const m = path.match(/^\/work\/([\w-]+)/); return m && caseOf(m[1]) ? m[1] : null }
+export const caseSlug = (path: string) => { const m = path.match(/^\/work\/([\w-]+)\/?$/); return m && caseOf(m[1]) ? m[1] : null }
 /** the card's picture (3:2), a small one for menus and lists, and the loop it plays when you lean on it */
 export const coverOf = (slug: string) => ({ still: href(`/work/${slug}/card.webp`), thumb: href(`/work/${slug}/thumb.webp`), loop: href(`/work/${slug}/cover.mp4`) })
 export const peekOf = (slug: string, i: number) => href(`/work/${slug}/peek-${i + 1}.webp`)

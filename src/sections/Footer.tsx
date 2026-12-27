@@ -13,6 +13,7 @@ import { goHome } from '@/lib/mark-turn'
 import { href } from '@/lib/route'
 
 const EMAIL = footer.email
+const MOD = /Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'
 
 /** the address, one press from the clipboard; it's still a mail link */
 function Email() {
@@ -75,6 +76,7 @@ export function Footer() {
         <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-4 text-[13.5px] text-muted">
           <span>{footer.copyright} <span className="whitespace-nowrap">Made with care in India.</span></span>
           <span className="-ml-3 flex items-center gap-1 sm:-mr-3 sm:ml-0">
+            <button type="button" onClick={() => window.dispatchEvent(new Event('aaroh:jump'))} className="press inline-flex h-9 items-center gap-2 rounded-full px-3 text-[13.5px] font-medium tracking-[-0.01em] text-muted hover:bg-fill-h hover:text-ink">Jump to<kbd className="rounded-[6px] bg-fill-h px-1.5 py-0.5 font-sans text-[12px] max-md:hidden">{MOD} K</kbd></button>
             <Setting name="Sound" on={!muted} set={(v) => setMuted(!v)} icons={[VolumeHighIcon, VolumeOffIcon]} />
             <Setting name="Motion" on={!calm} set={(v) => setCalm(!v)} icons={[PlayCircle02Icon, PauseCircleIcon]} />
           </span>

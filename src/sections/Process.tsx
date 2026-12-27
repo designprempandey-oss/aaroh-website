@@ -43,7 +43,7 @@ function Steps() {
                   ? <motion.span layoutId="process-pill" transition={UI} aria-hidden="true" className="absolute inset-0 rounded-[16px] border border-line bg-card shadow-[var(--shadow)]" />
                   : <span aria-hidden="true" className="absolute inset-0 rounded-[16px] bg-fill opacity-0 transition-opacity duration-150 ease-[var(--ease-ui)] group-hover/s:opacity-100" />}
                 <span className="relative flex items-center gap-3">
-                  <span className={cn('grid size-6 shrink-0 place-items-center rounded-full text-[11.5px] font-semibold tabular-nums transition-colors duration-150', on ? 'bg-ink text-paper' : 'bg-fill-h text-muted group-hover/s:text-ink')}>{i + 1}</span>
+                  <span className={cn('grid size-6 shrink-0 place-items-center rounded-full text-[11.5px] font-semibold tabular-nums transition-colors duration-150', on ? 'bg-ink text-paper' : 'bg-fill-h text-ink-2 group-hover/s:text-ink')}>{i + 1}</span>
                   <span className={cn('text-[15px] font-semibold tracking-[-0.015em] transition-colors duration-150', on ? 'text-ink' : 'text-muted group-hover/s:text-ink')}>{s.name}</span>
                   <span className="min-w-0 text-[14px] text-muted">{s.title}</span>
                 </span>
