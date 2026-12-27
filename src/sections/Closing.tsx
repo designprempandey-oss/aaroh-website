@@ -7,8 +7,9 @@ import { QuoteDownIcon, HelpCircleIcon } from '@hugeicons/core-free-icons'
 import { Query } from '@lucasmarkes/hairline/react'
 import { testimonials, faq, finalCta } from '@/content'
 import { Rail, SectionHead, Reveal, RevealItem, AButton, TextLink, Arrow, asset, spring, CAL } from '@/components/primitives'
-import { Ticker } from '@/components/Ticker'
 import { StudioScene } from '@/components/StudioScene'
+import { coverOf } from '@/cases'
+import { href } from '@/lib/route'
 import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 import { Mat } from '@/components/Mat'
@@ -16,30 +17,34 @@ import { CtaBoard } from '@/components/CtaBoard'
 import { useMedia } from '@/lib/media'
 import { accordion, iconOn, iconOff, iconSwap, PRESS, MORPH, FOLD, EASE_UI } from '@/lib/motion'
 
-/* ---------------- Testimonials: two tickers ---------------- */
+/* ---------------- Testimonials ----------------
+   Three founders, once each, their words in full, and the work they are talking about. */
 export function Testimonials() {
   return (
-    <Rail id="testimonials" inner="py-16 md:py-24">
-      <div className="px-5 md:px-10"><SectionHead label={testimonials.eyebrow} icon={<HugeiconsIcon icon={QuoteDownIcon} size={16} />} title={testimonials.title} /></div>
-      <div className="mt-12 flex flex-col gap-3.5" style={{ maskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)', WebkitMaskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)' }}>
-        {[false, true].map((rev) => (
-          <Ticker key={String(rev)} velocity={rev ? 30 : 36} reverse={rev} hoverFactor={0.25} draggable gap={14}>
-            {(rev ? [...testimonials.items].reverse() : testimonials.items).map((t) => (
-              <figure key={t.name} className="flex w-[min(82vw,420px)] shrink-0 flex-col justify-between rounded-[20px] border border-line bg-card p-6">
-                <div>
-                  <img src={asset('svg/' + t.logo)} alt="" className="h-8 w-auto opacity-80 dark:invert-[.85]" draggable={false} />
-                  <p className="mt-6 text-[19px] font-semibold leading-snug tracking-[-0.025em]">“{t.heading}”</p>
-                  <blockquote className="mt-3 line-clamp-4 text-[14.5px] leading-[1.6] text-muted">{t.text}</blockquote>
-                </div>
-                <figcaption className="mt-8 flex items-center gap-3 border-t border-line pt-5">
-                  <img src={asset('images/' + t.avatar)} alt="" className="size-10 rounded-full object-cover" draggable={false} />
-                  <span className="text-[15px]"><span className="font-semibold">{t.name}</span> <span className="text-muted">· {t.role}</span></span>
-                </figcaption>
-              </figure>
-            ))}
-          </Ticker>
+    <Rail id="testimonials" inner="px-5 py-16 md:px-10 md:py-24">
+      <SectionHead label={testimonials.eyebrow} icon={<HugeiconsIcon icon={QuoteDownIcon} size={16} />} title={testimonials.title} />
+      <Reveal className="mt-12 grid gap-3.5 lg:grid-cols-3">
+        {testimonials.items.map((t) => (
+          <RevealItem key={t.name} className="h-full">
+            <figure className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-card">
+              <blockquote className="flex-1 px-6 pt-6">
+                <img src={asset('svg/' + t.logo)} alt="" className="h-8 w-auto opacity-80 dark:invert-[.85]" draggable={false} />
+                <p className="t-heading mt-6 text-ink">“{t.heading}”</p>
+                <p className="t-body mt-3 text-ink-2 [text-wrap:pretty]">{t.text}</p>
+              </blockquote>
+              <figcaption className="mt-6 flex items-center gap-3 px-6 pb-5">
+                <img src={asset('images/' + t.avatar)} alt="" className="size-10 rounded-full object-cover" draggable={false} />
+                <span className="t-small"><span className="block font-semibold text-ink">{t.name}</span><span className="text-muted">{t.role}</span></span>
+              </figcaption>
+              <a href={href('/work/' + t.work)} className="press group/w flex items-center gap-4 border-t border-line p-3 pr-5 hover:bg-fill focus-visible:-outline-offset-2">
+                <span className="aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-tag bg-paper-2"><img src={coverOf(t.work).thumb} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover object-top transition-transform duration-300 ease-[var(--ease-smooth-out)] group-hover/w:scale-[1.08]" /></span>
+                <span className="t-small flex-1 text-ink">See the work<span className="sr-only"> for {t.role.replace('Founder, ', '')}</span></span>
+                <Arrow className="text-muted transition-transform duration-200 ease-[var(--ease-ui)] group-hover/w:translate-x-1 group-hover/w:text-ink" />
+              </a>
+            </figure>
+          </RevealItem>
         ))}
-      </div>
+      </Reveal>
     </Rail>
   )
 }
