@@ -1,16 +1,11 @@
 import * as React from 'react'
-import { flushSync } from 'react-dom'
 import { MotionConfig } from 'motion/react'
 import { PullCord } from 'pullcord'
 import { TooltipProvider } from '@/components/fabricui/tooltip'
-import { ThemeProvider, useTheme } from '@/lib/theme'
+import { ThemeProvider, switchTheme, useTheme } from '@/lib/theme'
 import { Nav } from '@/sections/Nav'
 import { SectionNav } from '@/components/SectionNav'
 import { Hero } from '@/sections/Hero'
-/* the home page below the hero, the footer and the orange underlay load after the first paint */
-const Below = React.lazy(() => import('@/sections/Below'))
-const Footer = React.lazy(() => import('@/sections/Footer').then((m) => ({ default: m.Footer })))
-const Underlay = React.lazy(() => import('@/sections/Closing').then((m) => ({ default: m.Underlay })))
 /** true once the browser is idle after the first paint (at once if the address points at a section) */
 function useLater() {
   const [ok, setOk] = React.useState(() => !!window.location.hash)
@@ -26,40 +21,16 @@ function useLater() {
 import { installSound, sfx } from '@/lib/sfx'
 import { useCalm } from '@/lib/calm'
 import { usePath, navigate, href as routeHref } from '@/lib/route'
-const CaseStudy = React.lazy(() => import('@/pages/CaseStudy').then((m) => ({ default: m.CaseStudy })))
-const BookPage = React.lazy(() => import('@/pages/Book').then((m) => ({ default: m.BookPage })))
-const Playground = React.lazy(() => import('@/pages/Playground').then((m) => ({ default: m.Playground })))
-const SystemPage = React.lazy(() => import('@/pages/System').then((m) => ({ default: m.SystemPage })))
-import { caseSlug, caseOf, spyOf } from '@/lib/cases'
-type Page = 'home' | 'case' | 'book' | 'playground' | 'system'
-const pageOf = (p: string): Page => (caseSlug(p) ? 'case' : p === '/system' ? 'system' : p.startsWith('/book') ? 'book' : (p.startsWith('/playground') || p.startsWith('/swipe-files')) ? 'playground' : 'home')
-/* the scroll spy's sections on a case study */
+import { Below, Footer, Underlay, CaseStudy, WorkPage, BookPage, Playground, SystemPage, pageOf, preload } from '@/lib/pages'
+import { caseSlug } from '@/cases'
 const HOME_TITLE = document.title
-
-/** The new theme opens as a circle from the pull cord (top right) and
- *  grows until it covers the page. Falls back to a plain swap. */
-function switchTheme(next: boolean, setDark: (v: boolean) => void) {
-  /* the cord is a switch, so Tonette plays on and off; the light itself passes as air */
-  sfx('air', { transpose: next ? -3 : 3, gain: 0.8 })
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } }
-  const apply = () => { flushSync(() => setDark(next)); document.documentElement.dataset.theme = next ? 'dark' : 'light' }
-  if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply()
-  const knob = document.querySelector('.pullcord-knob')?.getBoundingClientRect()
-  const x = knob ? knob.left + knob.width / 2 : window.innerWidth - 40
-  const y = knob ? knob.top + knob.height / 2 : 60
-  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
-  const root = document.documentElement
-  root.classList.add('vt-theme')
-  const vt = doc.startViewTransition(apply)
-  vt.ready.then(() => {
-    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 520, easing: 'cubic-bezier(.55,0,.2,1)', pseudoElement: '::view-transition-new(root)' })
-  })
-  vt.finished.finally(() => root.classList.remove('vt-theme'))
-}
 
 function Shell() {
   const { dark, setDark } = useTheme()
   const path = usePath()
+  /* on a phone the cord is over the page, so it winds itself up as soon as you read on */
+  const [up, setUp] = React.useState(false)
+  React.useEffect(() => { const on = () => setUp(window.scrollY > 72); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on) }, [])
   const page = pageOf(path)
   const later = useLater()
   React.useEffect(() => { if (page === 'home') document.title = HOME_TITLE }, [page])
@@ -90,13 +61,18 @@ function Shell() {
     document.addEventListener('click', on)
     return () => document.removeEventListener('click', on)
   }, [page])
-  React.useEffect(() => installSound(), [])
-  /* The tab calls you back when you leave. */
+  /* a page is fetched as soon as you reach for its link, so it is there by the time you press */
   React.useEffect(() => {
-    const home = document.title
+    const on = (e: Event) => { const h = (e.target as Element | null)?.closest?.('a')?.getAttribute('href') ?? '', base = routeHref(''); if (h.startsWith('/') && !h.startsWith('//')) preload((h.startsWith(base + '/') ? h.slice(base.length) : h).split('#')[0]) }
+    document.addEventListener('pointerover', on, { passive: true }); document.addEventListener('focusin', on); document.addEventListener('touchstart', on, { passive: true })
+    return () => { document.removeEventListener('pointerover', on); document.removeEventListener('focusin', on); document.removeEventListener('touchstart', on) }
+  }, [])
+  React.useEffect(() => installSound(), [])
+  /* The tab calls you back when you leave, and takes its own name again when you return. */
+  React.useEffect(() => {
     const away = ['Come back, we were mid-sentence', 'Psst… your brand is waiting', 'Still here when you are']
-    let n = 0
-    const on = () => { document.title = document.hidden ? away[n++ % away.length] : home }
+    let n = 0, was = ''
+    const on = () => { if (document.hidden) { was = document.title; document.title = away[n++ % away.length] } else if (was) { document.title = was; was = '' } }
     document.addEventListener('visibilitychange', on)
     return () => document.removeEventListener('visibilitychange', on)
   }, [])
@@ -124,12 +100,11 @@ function Shell() {
     <TooltipProvider>
       <a href="#main" className="skip" onClick={(e) => { e.preventDefault(); e.stopPropagation(); document.getElementById('main')?.focus() }}>Skip to the content</a>
       {/* Pull-cord light switch (FeralUI): yank it to swap light/dark */}
-      <PullCord className="pullcord--sway" pulled={!dark} ariaLabel={dark ? 'Switch to light theme' : 'Switch to dark theme'} onPull={() => switchTheme(!dark, setDark)} />
-      <Nav />
+      <PullCord className={up ? 'pullcord--sway pullcord--up' : 'pullcord--sway'} pulled={!dark} ariaLabel={dark ? 'Switch to light theme' : 'Switch to dark theme'} onPull={() => switchTheme(!dark, setDark)} />
+      <Nav path={path} />
       {page === 'home' && <SectionNav key="home" />}
-      {page === 'case' && <SectionNav key={path} sections={spyOf(caseOf(caseSlug(path)!)!)} />}
       <div ref={sheet} data-sheet className="relative z-10 rounded-b-[28px] bg-paper shadow-[0_30px_60px_-20px_rgb(0_0_0/.35)] md:rounded-b-[40px]">
-      {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'case' ? <CaseStudy key={path} slug={caseSlug(path)!} /> : page === 'book' ? <BookPage /> : page === 'system' ? <SystemPage /> : <Playground />}</React.Suspense> : <>
+      {page !== 'home' ? <React.Suspense fallback={<div className="min-h-screen" />}>{page === 'case' ? <CaseStudy key={path} slug={caseSlug(path)!} /> : page === 'work' ? <WorkPage /> : page === 'book' ? <BookPage /> : page === 'system' ? <SystemPage /> : <Playground />}</React.Suspense> : <>
       <main id="main" tabIndex={-1} className="overflow-x-clip outline-none">
         <Hero />
         {later ? <React.Suspense fallback={<div className="h-[200vh]" />}><Below /></React.Suspense> : <div className="h-[200vh]" />}

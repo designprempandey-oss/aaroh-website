@@ -6,6 +6,7 @@ import { Process } from '@/sections/Process'
 import { Pricing } from '@/sections/Pricing'
 import { Guarantee } from '@/sections/Guarantee'
 import { Testimonials, Faq, FinalCta } from '@/sections/Closing'
+import { returningTo } from '@/lib/route'
 
 const PARTS = [Problems, Services, Work, Process, Pricing, Testimonials, Guarantee, Faq, FinalCta]
 
@@ -13,7 +14,7 @@ const PARTS = [Problems, Services, Work, Process, Pricing, Testimonials, Guarant
    scroll toward them, so the first screen never waits on the rest of the page. A link to a section
    that isn't there yet (#pricing, the section nav) mounts everything and then goes there. */
 export default function Below() {
-  const [n, setN] = React.useState(() => (window.location.hash ? PARTS.length : 1))
+  const [n, setN] = React.useState(() => (window.location.hash || returningTo() ? PARTS.length : 1))
   const [goTo, setGoTo] = React.useState(() => window.location.hash.slice(1))
   const edge = React.useRef<HTMLDivElement>(null)
 

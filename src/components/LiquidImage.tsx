@@ -6,18 +6,19 @@ import { cn } from '@/lib/utils'
  * surface ripples like cloth and swells toward the cursor, then settles back
  * flat. `strength` scales the ripple; `parallax` lets the picture drift a
  * little toward the cursor. One small WebGL canvas; a video keeps drawing
- * while it is on screen, a still only while it moves. Falls back to the
- * plain element without WebGL or with reduced motion.
+ * while it is on screen, a still only while it moves. The still ripples until
+ * the loop is ready, then melts into it. Falls back to the plain element
+ * without WebGL or with reduced motion.
  */
 
 const VERT = `attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; v.y = 1. - v.y; gl_Position = vec4(p, 0., 1.); }`
 const FRAG = `precision mediump float;
 varying vec2 v;
-uniform sampler2D img;
-uniform vec2 res, isz, m, px;
-uniform float t, h, k, z;
-vec2 cover(vec2 uv){
-  float ra = res.x / res.y, ia = isz.x / isz.y;
+uniform sampler2D img, vid;
+uniform vec2 res, isz, vsz, m, px;
+uniform float t, h, k, z, f, q;
+vec2 cover(vec2 uv, vec2 sz){
+  float ra = res.x / res.y, ia = sz.x / sz.y;
   vec2 s = ra > ia ? vec2(1., ia / ra) : vec2(ra / ia, 1.);
   uv = (uv - .5) / z + .5 + px;
   return vec2((uv.x - .5) * s.x + .5, clamp(uv.y, 0., 1.) * s.y);   // object-fit: cover, anchored to the top
@@ -29,12 +30,13 @@ void main(){
   float bulge = exp(-r * r * 7.) * h;
   float w1 = sin(uv.y * 8. + t * 4.2 + uv.x * 2.5), w2 = cos(uv.x * 6. - t * 3.4 + uv.y * 2.);
   vec2 off = (vec2(w1, w2) * .009 * h + vec2(w2, w1) * .016 * bulge - normalize(d + 1e-4) * bulge * .022) * k;
-  gl_FragColor = vec4(texture2D(img, cover(uv + off)).rgb, 1.);
+  vec2 b = cover(uv + off, vec2(vsz.x, vsz.y * q));
+  gl_FragColor = vec4(mix(texture2D(img, cover(uv + off, isz)).rgb, texture2D(vid, vec2(b.x, b.y * q)).rgb, f), 1.);
 }`
 
-type Props = { src: string; video?: string; /** sample this already-playing video instead of loading one */ from?: () => HTMLVideoElement | null; alt?: string; active: boolean; className?: string; strength?: number; parallax?: number }
+type Props = { src: string; video?: string; /** sample this already-playing video instead of loading one */ from?: () => HTMLVideoElement | null; alt?: string; active: boolean; className?: string; strength?: number; parallax?: number; /** where the loop begins, in seconds: skips an opening card */ start?: number; /** how much of the loop's height to show, from the top */ keep?: number }
 
-export function LiquidImage({ src, video, from, alt = '', active, className, strength = 1, parallax = 0 }: Props) {
+export function LiquidImage({ src, video, from, alt = '', active, className, strength = 1, parallax = 0, start = 0, keep = 1 }: Props) {
   const host = React.useRef<HTMLDivElement>(null)
   const st = React.useRef({ on: false, wake: () => {} })
   const [gl, setGl] = React.useState(true)
@@ -48,7 +50,7 @@ export function LiquidImage({ src, video, from, alt = '', active, className, str
     const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); cleanup = setup() } }, { rootMargin: '300px' })
     near.observe(el)
     return () => { near.disconnect(); cleanup?.() }
-  }, [src, video])
+  }, [src, video]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setup = (): (() => void) | void => {
     const el = host.current
@@ -66,24 +68,32 @@ export function LiquidImage({ src, video, from, alt = '', active, className, str
     const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW)
     const loc = g.getAttribLocation(prog, 'p'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0)
     const U = (n: string) => g.getUniformLocation(prog, n)
-    const u = { res: U('res'), isz: U('isz'), m: U('m'), px: U('px'), t: U('t'), h: U('h'), k: U('k'), z: U('z') }
-    const tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, tex)
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE)
+    const u = { res: U('res'), isz: U('isz'), vsz: U('vsz'), m: U('m'), px: U('px'), t: U('t'), h: U('h'), k: U('k'), z: U('z'), f: U('f'), q: U('q') }
+    /* 0 is the still, 1 is the loop */
+    const texs = [0, 1].map((i) => {
+      const x = g.createTexture(); g.activeTexture(i ? g.TEXTURE1 : g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, x)
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE)
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGB, 1, 1, 0, g.RGB, g.UNSIGNED_BYTE, new Uint8Array(3))
+      return x
+    })
+    g.uniform1i(U('img'), 0); g.uniform1i(U('vid'), 1); g.uniform1f(u.q, keep)
 
-    let iw = 1, ih = 1, ready = false, raf = 0, h = 0, t = 0, last = 0, seen = false, shown = false
+    const dim = [[1, 1], [1, 1]], has = [false, false]
+    let fade = 0, raf = 0, h = 0, t = 0, last = 0, seen = false, shown = false
     const m = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 }
     let vid: HTMLVideoElement | null = from?.() ?? null
     const own = !vid && !!video
-    if (own) { vid = document.createElement('video'); vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = 'auto'; vid.src = video! }
-    const upload = (s: TexImageSource, w: number, hh: number) => { iw = w; ih = hh; g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, s); ready = true }
+    if (own) { vid = document.createElement('video'); vid.muted = true; vid.loop = !start; vid.playsInline = true; vid.preload = 'auto'; vid.src = video! }
+    if (own && start) { const v = vid!; v.addEventListener('loadedmetadata', () => { v.currentTime = start }); v.addEventListener('ended', () => { v.currentTime = start; v.play().catch(() => {}) }) }
+    const upload = (i: 0 | 1, s: TexImageSource, w: number, hh: number) => { dim[i] = [w, hh]; g.activeTexture(i ? g.TEXTURE1 : g.TEXTURE0); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, s); has[i] = true }
     const im = new Image(); im.crossOrigin = 'anonymous'; im.src = src
-    im.onload = () => { if (!vid || vid.readyState < 2) { upload(im, im.naturalWidth, im.naturalHeight); size(); draw() } }
+    im.onload = () => { upload(0, im, im.naturalWidth, im.naturalHeight); size(); draw() }
 
     const size = () => { const d = Math.min(1.5, devicePixelRatio || 1); canvas.width = Math.max(1, el.clientWidth * d); canvas.height = Math.max(1, el.clientHeight * d); g.viewport(0, 0, canvas.width, canvas.height) }
     const draw = () => {
-      if (!ready) return
+      if (!has[0] && !has[1]) return
       const { strength: k, parallax: p } = opts.current
-      g.uniform2f(u.res, el.clientWidth, el.clientHeight); g.uniform2f(u.isz, iw, ih); g.uniform2f(u.m, m.x, m.y); g.uniform1f(u.t, t); g.uniform1f(u.h, h)
+      g.uniform2f(u.res, el.clientWidth, el.clientHeight); g.uniform2f(u.isz, dim[0][0], dim[0][1]); g.uniform2f(u.vsz, dim[1][0], dim[1][1]); g.uniform1f(u.f, has[0] ? fade * fade * (3 - 2 * fade) : 1); g.uniform2f(u.m, m.x, m.y); g.uniform1f(u.t, t); g.uniform1f(u.h, h)
       g.uniform1f(u.k, k); g.uniform1f(u.z, 1 + p * 2); g.uniform2f(u.px, (m.x - 0.5) * p * h, (m.y - 0.5) * p * h)
       g.drawArrays(g.TRIANGLES, 0, 3)
       if (!shown) { shown = true; canvas.style.opacity = '1' }
@@ -92,7 +102,8 @@ export function LiquidImage({ src, video, from, alt = '', active, className, str
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt
       h += ((st.current.on ? 1 : 0) - h) * Math.min(1, dt * 9)
       m.x += (m.tx - m.x) * Math.min(1, dt * 14); m.y += (m.ty - m.y) * Math.min(1, dt * 14)
-      if (vid && vid.readyState >= 2 && !vid.paused) upload(vid, vid.videoWidth, vid.videoHeight)
+      if (vid && vid.readyState >= 2 && !vid.paused && vid.currentTime >= start) upload(1, vid, vid.videoWidth, vid.videoHeight)
+      if (has[1] && fade < 1) fade = Math.min(1, fade + dt * 3.4)
       draw()
       raf = (vid && (seen || !own)) || st.current.on || h > 0.003 ? requestAnimationFrame(frame) : 0
       if (!raf) { h = 0; draw() }
@@ -111,7 +122,7 @@ export function LiquidImage({ src, video, from, alt = '', active, className, str
     return () => {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); el.removeEventListener('pointermove', move); im.onload = null
       if (vid && own) { vid.pause(); vid.removeAttribute('src'); vid.load() }
-      g.deleteTexture(tex); g.deleteProgram(prog); g.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove()
+      texs.forEach((x) => g.deleteTexture(x)); g.deleteProgram(prog); g.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove()
     }
   }
 
@@ -120,7 +131,7 @@ export function LiquidImage({ src, video, from, alt = '', active, className, str
   return (
     <div ref={host} className={cn('relative overflow-hidden', className)}>
       {!gl && video
-        ? <video src={video} poster={src} muted loop autoPlay playsInline aria-label={alt} className="absolute inset-0 size-full object-cover object-top" />
+        ? <video src={video} poster={src} muted loop autoPlay playsInline aria-label={alt} className="absolute inset-0 size-full object-cover object-top" style={keep < 1 ? { transform: `scale(${1 / keep})`, transformOrigin: '50% 0' } : undefined} />
         : <img src={src} alt={alt} loading="lazy" draggable={false} className="absolute inset-0 size-full object-cover object-top" />}
     </div>
   )

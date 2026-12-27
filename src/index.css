@@ -252,7 +252,12 @@ body {
 /* Pull-cord (FeralUI) */
 :root { --pullcord-top: 0px; --pullcord-right: clamp(1rem, 3vw, 2.5rem); --pullcord-z: 60; --pullcord-ink: rgb(23 23 23 / .5); }
 [data-theme="dark"] { --pullcord-ink: rgb(244 244 245 / .55); }
-@media (max-width: 767px) { :root { --pullcord-right: 0.3rem; } }
+/* phones: the cord hangs in the margin, behind the nav (never across its button), and winds up when you scroll */
+@media (max-width: 767px) {
+  :root { --pullcord-right: -0.5rem; --pullcord-z: 45; }
+  .pullcord { transition: translate 420ms var(--ease-smooth-out); }
+  .pullcord--up { translate: 0 -110%; pointer-events: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
@@ -323,6 +328,7 @@ html[data-sweep] [data-underlay] { visibility: hidden !important; }
    ========================================================================== */
 @utility t-title { font-size: clamp(1.75rem, 3.3vw, 2.75rem); line-height: 1.07; letter-spacing: -0.042em; font-weight: 600; text-wrap: balance; }
 @utility t-page { font-size: clamp(1.625rem, 2.75vw, 2.25rem); line-height: 1.16; letter-spacing: -0.034em; font-weight: 600; text-wrap: balance; }
+@utility t-chapter { font-size: clamp(1.5rem, 2.3vw, 1.875rem); line-height: 1.18; letter-spacing: -0.032em; font-weight: 600; text-wrap: balance; }
 @utility t-heading { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.026em; font-weight: 600; text-wrap: balance; }
 @utility t-sub { font-size: 1.0625rem; line-height: 1.32; letter-spacing: -0.02em; font-weight: 600; }
 @utility t-lead { font-size: 1.1875rem; line-height: 1.52; letter-spacing: -0.014em; text-wrap: pretty; }
@@ -338,6 +344,10 @@ html[data-sweep] [data-underlay] { visibility: hidden !important; }
 
 /* the drafting floor every illustration and stage stands on */
 @utility stage-dots { background-image: radial-gradient(circle at center, var(--hairline-lo) 0.9px, transparent 1.1px); background-size: 16px 16px; background-position: center; }
+
+/* the ground a project's work stands on: its own colour, and only a trace of it in the dark */
+.canvas { background: var(--tone); transition: background-color .5s var(--ease-ui); }
+[data-theme=dark] .canvas { background: color-mix(in oklab, var(--tone) 13%, var(--card)); }
 
 /* a marker stroke that draws under a phrase (see <Mark>) */
 .marked { background-image: linear-gradient(color-mix(in oklab, var(--orange) 26%, transparent), color-mix(in oklab, var(--orange) 26%, transparent)); background-repeat: no-repeat; background-size: 0% 42%; background-position: 0 88%; transition: background-size .9s cubic-bezier(.65,0,.2,1); }

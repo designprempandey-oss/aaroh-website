@@ -7,6 +7,13 @@
     { "source": "/kiwi-redesign/:path*", "destination": "https://aaroh-kiwi-redesign.vercel.app/kiwi-redesign/:path*" },
     { "source": "/book{/}?", "destination": "/book.html" },
     { "source": "/playground{/}?", "destination": "/playground.html" },
+    { "source": "/work{/}?", "destination": "/work.html" },
+    { "source": "/work/apptics{/}?", "destination": "/work-apptics.html" },
+    { "source": "/work/pcos-pal{/}?", "destination": "/work-pcos-pal.html" },
+    { "source": "/work/devlop-ai{/}?", "destination": "/work-devlop-ai.html" },
+    { "source": "/work/spacesheep{/}?", "destination": "/work-spacesheep.html" },
+    { "source": "/work/almanac{/}?", "destination": "/work-almanac.html" },
+    { "source": "/work/nodex{/}?", "destination": "/work-nodex.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

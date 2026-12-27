@@ -17,6 +17,19 @@ const SHARE_PAGES: { file: string; url: string; title: string; description: stri
     title: 'Playground · Aaroh', alt: 'Aaroh Playground: experiments, ideas & things we made',
     description: 'Experiments, ideas & things we made.',
   },
+  {
+    file: 'work.html', url: 'https://aaroh.studio/work', image: 'https://aaroh.studio/og-image.jpg',
+    title: 'Work · Aaroh', alt: 'Aaroh',
+    description: 'Six projects, start to finish: brands, websites and products for SaaS and AI startups.',
+  },
+  ...([
+    ['apptics', 'Apptics', 'Seven landing pages and one new brand for a family of Shopify growth products.'],
+    ['pcos-pal', 'PCOS Pal', 'A women’s health app that earns trust from the first scroll: site, character, Framer build and App Store page.'],
+    ['devlop-ai', 'DevlopAI', 'Making “build an app with one prompt” feel real, in one landing page.'],
+    ['spacesheep', 'SpaceSheep', 'A concept: two brand directions and a live site for the reading layer for agent work.'],
+    ['almanac', 'Almanac', 'A concept: a site that shows an AI employee at work instead of describing one.'],
+    ['nodex', 'Nodex', 'A concept: a name, a brand, a dashboard and a site, from a blank page.'],
+  ] as const).map(([slug, name, description]) => ({ file: `work-${slug}.html`, url: `https://aaroh.studio/work/${slug}`, title: `${name} · Case study · Aaroh`, description, image: 'https://aaroh.studio/og-image.jpg', alt: 'Aaroh' })),
 ]
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
@@ -34,6 +47,8 @@ function sharePages(): Plugin {
       const base = String(index.source)
       for (const p of SHARE_PAGES) {
         let html = base.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${p.url}$2`)
+        html = html.replace(/<title>[^<]*<\/title>/, `<title>${esc(p.title)}</title>`)
+        html = meta(html, 'name', 'description', p.description)
         html = meta(html, 'property', 'og:url', p.url)
         html = meta(html, 'property', 'og:title', p.title)
         html = meta(html, 'property', 'og:description', p.description)
